@@ -27,6 +27,50 @@
     "8.1 Write property test for the Feature_Loader": {
       "status": "passed",
       "lastRunTimestamp": 1796320422491
+    },
+    "23.2 Write property test for the wand gesture classifiers": {
+      "status": "passed",
+      "lastRunTimestamp": 1796325742990
+    },
+    "23.3 Write property test for the Touchpad movement": {
+      "status": "passed",
+      "lastRunTimestamp": 1796325743297
+    },
+    "24.2 Write property tests for the versioned parts": {
+      "status": "passed",
+      "lastRunTimestamp": 1796325946614
+    },
+    "24.3 Write property test for the scene-change check": {
+      "status": "passed",
+      "lastRunTimestamp": 1796325946740
+    },
+    "25.3 Write property test for Picture_Tracking": {
+      "status": "passed",
+      "lastRunTimestamp": 1796326619274
+    },
+    "25.4 Write tests for the Scene_Fingerprint": {
+      "status": "passed",
+      "lastRunTimestamp": 1796326620328
+    },
+    "25.9 Write property test for the Marker_Frame decision": {
+      "status": "passed",
+      "lastRunTimestamp": 1796326621328
+    },
+    "28.2 Write property test for answer bookkeeping": {
+      "status": "passed",
+      "lastRunTimestamp": 1796327214699
+    },
+    "22.2 Write property test for the Phone_Pose": {
+      "status": "passed",
+      "lastRunTimestamp": 1796327881304
+    },
+    "22.3 Write property test for the Gyro_Bridge": {
+      "status": "passed",
+      "lastRunTimestamp": 1796327882220
+    },
+    "29.2 Write property test for the Measurement_Summary": {
+      "status": "passed",
+      "lastRunTimestamp": 1796328552588
     }
   },
   "executionHistory": {
@@ -504,6 +548,11 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796321973339
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882001
       }
     ],
     "11. Build thumb-reach controls (`thumb`)": [
@@ -511,6 +560,11 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796321977141
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882123
       }
     ],
     "12. Build the drawing board (`draw`)": [
@@ -518,6 +572,11 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796321977276
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882214
       }
     ],
     "13. Build the numbers panel (`numbers`)": [
@@ -525,6 +584,11 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796321977954
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882299
       }
     ],
     "14. Build the microphone blow (`mic`)": [
@@ -532,6 +596,11 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796321978642
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882392
       }
     ],
     "10.1 Implement `lib/core/features/zoom/index.js`": [
@@ -574,6 +643,16 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796322749280
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882815
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796325256911
       }
     ],
     "11.1 Implement `lib/core/features/thumb/layout.js` and `index.js`": [
@@ -707,6 +786,11 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796322771592
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882495
       }
     ],
     "16. Build the flashlight (`flashlight`)": [
@@ -714,6 +798,11 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796322871198
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882582
       }
     ],
     "17. Build the shared clock (`clock`)": [
@@ -721,6 +810,11 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796322872282
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882664
       }
     ],
     "18. Build the realistic simulator camera (`realistic-camera`)": [
@@ -740,6 +834,11 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796322874442
+      },
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324882741
       }
     ],
     "17.4 Write page tests for `clock`": [
@@ -890,6 +989,447 @@
         "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796324172126
+      }
+    ],
+    "21. Vendor three.js": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796325262387
+      },
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329885476
+      }
+    ],
+    "20. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796325273006
+      }
+    ],
+    "23. Build the wand, wand gestures and Touchpad (`wand`)": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796325273160
+      }
+    ],
+    "24. Build the sharp copy (`sharp`)": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796325273529
+      }
+    ],
+    "25. Build tracking by picture (`picture-tracking`)": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796325274977
+      }
+    ],
+    "26. Build faint markers (`faint-markers`)": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796325275612
+      },
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329628107
+      }
+    ],
+    "25.7 Write page tests for `picture-tracking`": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796326935973
+      },
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329912618
+      }
+    ],
+    "22. Build the 3D layer and the Gyro_Bridge (`layer3d`)": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796326942153
+      }
+    ],
+    "28. Build class mode (`class-mode`)": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796326942608
+      }
+    ],
+    "27. Build the 3D showcase (`showcase`)": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796328197910
+      },
+      {
+        "executionId": "d9c6eba1-bddc-471f-a5ec-651dde17ed77",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796328645275
+      },
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329627745
+      }
+    ],
+    "29. Build the guided measurement run (`measure`)": [
+      {
+        "executionId": "2bf6c62d-adb8-4b28-9e63-bd6e6de47a03",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796328198834
+      },
+      {
+        "executionId": "d9c6eba1-bddc-471f-a5ec-651dde17ed77",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796328644487
+      },
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329627959
+      }
+    ],
+    "21.1 Vendor three.js `r187` into `lib/vendor/three/`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329884630
+      }
+    ],
+    "21.2 Write the three.js vendoring test": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329885406
+      }
+    ],
+    "22.1 Implement `lib/core/features/layer3d/pose.js`, `gyro.js` and `index.js`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329886220
+      }
+    ],
+    "22.2 Write property test for the Phone_Pose": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329887309
+      }
+    ],
+    "22.3 Write property test for the Gyro_Bridge": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329888126
+      }
+    ],
+    "22.4 Write unit tests for the default Focal_Length": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329889175
+      }
+    ],
+    "22.5 Implement `lib/features/layer3d/index.js` and its Test_App": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329890222
+      }
+    ],
+    "22.6 Write page tests for `layer3d`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329891077
+      }
+    ],
+    "22.7 Add the `layer3d` browser check": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329892188
+      }
+    ],
+    "23.1 Implement `lib/core/features/wand/index.js`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329892958
+      }
+    ],
+    "23.2 Write property test for the wand gesture classifiers": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329894024
+      }
+    ],
+    "23.3 Write property test for the Touchpad movement": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329895122
+      }
+    ],
+    "23.4 Implement `lib/features/wand/index.js` and its Test_App": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329895911
+      }
+    ],
+    "23.5 Write page tests for `wand`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329897011
+      }
+    ],
+    "23.6 Add the `wand` browser check": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329898034
+      }
+    ],
+    "24.1 Implement `lib/core/features/sharp/index.js`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329898840
+      }
+    ],
+    "24.2 Write property tests for the versioned parts": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329899924
+      }
+    ],
+    "24.3 Write property test for the scene-change check": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329900729
+      }
+    ],
+    "24.4 Implement `lib/features/sharp/index.js` and its Test_App": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329901777
+      }
+    ],
+    "24.5 Write page tests for `sharp`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329902579
+      }
+    ],
+    "24.6 Add the `sharp` browser check": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329903431
+      }
+    ],
+    "25.1 Implement the Keypoint logic in `lib/core/features/picture-tracking/fast.js`, `brief.js` and `match.js`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329906409
+      }
+    ],
+    "25.2 Implement tracking, the Scene_Fingerprint and the frame decision in `fingerprint.js`, `report.js` and `index.js`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329907524
+      }
+    ],
+    "25.3 Write property test for Picture_Tracking": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329908560
+      }
+    ],
+    "25.4 Write tests for the Scene_Fingerprint": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329909363
+      }
+    ],
+    "25.5 Write the Picture_Tracking timing test": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329910410
+      }
+    ],
+    "25.6 Implement `lib/features/picture-tracking/index.js` and its Test_App": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329911524
+      }
+    ],
+    "25.9 Write property test for the Marker_Frame decision": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329913709
+      }
+    ],
+    "26.1 Implement `lib/core/features/faint-markers/index.js`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329914830
+      }
+    ],
+    "26.2 Write property test for the faint-markers luminance check": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329915893
+      }
+    ],
+    "26.3 Write the plain-frame Faint_Markers detection test": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329916972
+      }
+    ],
+    "26.4 Write the Realistic_Camera Faint_Markers detection test": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329919110
+      }
+    ],
+    "26.5 Implement `lib/features/faint-markers/index.js` and its Test_App": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329919410
+      }
+    ],
+    "26.6 Write page tests for `faint-markers`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329920511
+      }
+    ],
+    "26.7 Write the realistic Simulator test for `faint-markers`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329921558
+      }
+    ],
+    "27.1 Implement `lib/core/features/showcase/index.js`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329922710
+      }
+    ],
+    "27.2 Write property test for showcase arbitration and transforms": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329923770
+      }
+    ],
+    "27.3 Implement `lib/features/showcase/index.js` and its Test_App": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329924874
+      }
+    ],
+    "27.4 Write page tests for `showcase`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329925970
+      }
+    ],
+    "28.1 Implement `lib/core/features/class-mode/index.js`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329926761
+      }
+    ],
+    "28.2 Write property test for answer bookkeeping": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329927818
+      }
+    ],
+    "28.3 Implement `lib/features/class-mode/index.js` and its Test_App": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329928861
+      }
+    ],
+    "28.4 Write page tests for `class-mode`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329929970
+      }
+    ],
+    "29.1 Implement `lib/core/features/measure/summary.js` and `index.js`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329931006
+      }
+    ],
+    "29.2 Write property test for the Measurement_Summary": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329932111
+      }
+    ],
+    "29.3 Implement `lib/features/measure/index.js` and its Test_App": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329933209
+      }
+    ],
+    "29.4 Write page tests for `measure`": [
+      {
+        "executionId": "e47987f5-a8eb-43ff-8e81-99b2405de211",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796329934304
       }
     ]
   }
