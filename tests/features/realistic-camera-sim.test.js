@@ -108,6 +108,40 @@ test('the `realistic` URL parameter turns the effects on, and the lens tracks wi
   await s.close();
 });
 
+test('with a slow import, window.loupeSim appears only once the realistic Feature has started', async () => {
+  const room = 'realistic-slow';
+  const screen = await host(server, room);
+  const { win, doc } = createFakeWindow();
+  const origin = `http://127.0.0.1:${server.port}`;
+  const location = { origin, protocol: 'http:', host: `127.0.0.1:${server.port}`, href: `${origin}/`, search: '' };
+  const root = doc.createElement('div');
+  doc.body.appendChild(root);
+  const inner = createFakeDocument();
+  inner.body.dataset.room = room;
+  win.iframeDocument = inner;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const pending = startSimulator({
+    root, app: APP, location, search: new URLSearchParams('realistic&test'), importModule: importFromProject,
+    importFeature: async () => {
+      await gate;
+      return realisticCamera;
+    },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(win.loupeSim, undefined, 'the handle is not published while the Feature is still loading');
+  release();
+  const sim = await pending;
+  assert.equal(sim.ok, true, sim.error);
+  assert.equal(win.loupeSim, sim, 'published when ready');
+  assert.equal(win.loupeSim.realistic, true);
+  assert.equal(win.loupeSim.features['realistic-camera'].state, 'on');
+  assert.ok(win.loupeSim.results.some((r) => r.name === 'realistic-camera' && r.ok));
+  assert.equal(win.loupeSim.camera.filterCount, 1);
+  sim.stop();
+  await screen.client.close();
+});
+
 test('the Realistic_Camera control turns the effects on and off', async () => {
   const s = await openSimulator('realistic-toggle');
   assert.equal(s.sim.realistic, false);

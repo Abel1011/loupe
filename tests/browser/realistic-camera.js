@@ -4,14 +4,18 @@
 
 export default async function realisticCameraChecks(kit) {
   const { check, assert, until, sleep } = kit;
-  const { loupeSim, lens } = await kit.startSimulator('/tests/apps/counter-app.js', { realistic: '' });
+  const { loupeSim, lens, sim } = await kit.startSimulator('/tests/apps/counter-app.js', { realistic: '' });
 
   await check('realistic-camera: the `realistic` parameter turns the effects on and shows the controls', async () => {
-    await until(() => lens.status === 'tracking', 10000, 'the lens to track the screen');
-    assert(loupeSim.realistic === true, 'the Realistic_Camera is on');
-    assert(loupeSim.features['realistic-camera']?.state === 'on', 'the Feature is on');
-    assert(loupeSim.results.some((r) => r.name === 'realistic-camera' && r.ok), 'it started without an error');
-    assert(loupeSim.camera.filterCount === 1, 'one frame filter is added');
+    const seen = () => `realistic=${loupeSim.realistic}, features=[${Object.keys(loupeSim.features)}], results=${JSON.stringify(loupeSim.results)}, filters=${loupeSim.camera.filterCount}`;
+    // The Feature is imported dynamically: wait for it to start before reading.
+    await until(() => loupeSim.results.some((r) => r.name === 'realistic-camera'), 10000, `the realistic-camera Feature to start (${seen()})`);
+    assert(loupeSim.realistic === true, `the Realistic_Camera is on (${seen()})`);
+    assert(loupeSim.features['realistic-camera']?.state === 'on', `the Feature is on (${seen()})`);
+    assert(loupeSim.results.some((r) => r.name === 'realistic-camera' && r.ok), `it started without an error (${seen()})`);
+    assert(loupeSim.camera.filterCount === 1, `one frame filter is added (${seen()})`);
+    await kit.frames(sim, 3);
+    await until(() => lens.status === 'tracking', 10000, 'the lens to track the screen through the filter');
   });
 
   await check('realistic-camera: the lens tracks the real screen within 1.5 px RMS', async () => {
