@@ -25,7 +25,7 @@ The requirements invited the design to revise provisional numbers where justifie
 4. **Simulator two-finger input (Req 22.6).** Fixed here: hold **Shift** to place a fixed second finger mirrored across the pointer (pinch distance follows the pointer); hold **Alt** to make the pointer orbit the centre (twist). Stated because the requirement left the modifier unspecified.
 5. **Out-of-scene touch flag (Req 18.6).** Fixed here as a boolean field **`outside`** on every gesture event, with the (possibly out-of-range) scene coordinates still filled in. Kept as provisional, named concretely.
 6. **Reconnect timers (Req 28, A14, A15, A16).** The host `Grace_Period` and the `Phone_Grace_Period` are both **30 s**. The `Reconnect_Backoff` starts at **500 ms**, doubles after each failed attempt, caps at **8 s**, never gives up, and resets to 500 ms after a success. A test-only option on the server and the clients (`graceMs`, `phoneGraceMs`, `backoffMin/backoffMax`) shortens these so the reconnect tests finish within 10 s (Req 24.15); production code uses the fixed values.
-7. **Block count (Req 10.7, 19.6, A19).** `BLOCK_COUNT = 5` with 120+ codes. Up to five Live_Hosts per server get disjoint blocks; a sixth shares a block with an earlier one. The user accepted this.
+7. **Block count (Req 10.7, 19.6, A19).** `BLOCK_COUNT = floor(DICTIONARY.length / 24)`, at least 5; the user accepted five screens per server. The generator's seed 26 gives 197 codes (the largest table among seeds 1 to 60, which gave 111 to 197), so `BLOCK_COUNT = 8`: up to eight Live_Hosts per server get disjoint blocks, and a ninth shares a block with an earlier one.
 
 ## Architecture
 
