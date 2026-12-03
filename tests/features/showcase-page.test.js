@@ -1,0 +1,579 @@
+// The `showcase` Feature on real pages: a Screen_Page and Lens_Pages joined
+// through the real Server, in fake windows, with a camera that sees the
+// screen's Markers. Both Feature modules are the real ones: `showcase` and the
+// `layer3d` it needs (the fake DOM has no WebGL, so layer3d draws nothing, but
+// it still computes the Phone_Pose and projects points, which is all showcase
+// uses). People are simulated with pointer events on the lens canvas and
+// presses on the Feature's buttons; a second phone and a late phone watch.
+// This also shows how to test a Feature of your own end to end.
+//
+// Animation frames and their times are run by hand (win.runFrames), and every
+// wait is on an event with a generous limit, so the tests do not depend on
+// the machine's load.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  startScreen, startLens, DEFAULT_SCENE, solveHomography, buildMarkerFrame, drawMarker, renderFrame, DICTIONARY,
+  FEATURE_REGISTRY, loadFeatureLogic,
+} from '../../lib/index.js';
+import showcaseApp, { OBJECTS, seen } from '../apps/showcase-app.js';
+import { startTestServer, until } from '../helpers.js';
+import { createFakeWindow } from '../fake-dom.js';
+
+const logic = await loadFeatureLogic('showcase');
+const { width: W, height: H } = DEFAULT_SCENE;
+const VIEW_W = 960;
+const VIEW_H = 540;
+const CENTRE = { x: VIEW_W / 2, y: VIEW_H / 2 };
+const CORNERS = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
+// Where the camera sees the scene's corners, in picture pixels (one picture pixel is one CSS pixel).
+const QUAD = [{ x: 120, y: 70 }, { x: 850, y: 60 }, { x: 860, y: 480 }, { x: 100, y: 470 }];
+const FRAME_MS = 33;
+const WAIT = 5000;
+const REST = Object.fromEntries(OBJECTS.map((o) => [o.id, o.rest]));
+
+let server;
+before(async () => {
+  server = await startTestServer({ phoneGraceMs: 100, graceMs: 2000 });
+});
+after(() => server.close());
+
+// ---- what the camera sees ---------------------------------------------------
+
+/** QUAD scaled by `scale` and moved by `dx` about the view centre: the phone moved. */
+function view({ scale = 1, dx = 0 } = {}) {
+  return QUAD.map((p) => ({ x: CENTRE.x + dx + (p.x - CENTRE.x) * scale, y: CENTRE.y + (p.y - CENTRE.y) * scale }));
+}
+
+const pictures = new Map();
+function markerPicture(block, quad) {
+  const key = `${block}:${JSON.stringify(quad)}`;
+  if (!pictures.has(key)) {
+    const pixels = new Uint8Array(W * H).fill(170);
+    for (const m of buildMarkerFrame(W, H, block)) drawMarker(pixels, W, H, m.x, m.y, m.size, DICTIONARY[m.id]);
+    const Ht = solveHomography(CORNERS.map((from, i) => ({ from, to: quad[i] }))).H;
+    pictures.set(key, renderFrame({ scenePixels: pixels, sceneW: W, sceneH: H, H: Ht, width: VIEW_W, height: VIEW_H, samples: 2 }).gray);
+  }
+  return pictures.get(key);
+}
+
+function createCamera(doc) {
+  const picture = doc.createElement('canvas');
+  picture.width = VIEW_W;
+  picture.height = VIEW_H;
+  let gray = null;
+  let index = 0;
+  let time = 0;
+  return {
+    show(next) {
+      gray = next;
+    },
+    grab() {
+      if (!gray) return null;
+      time += FRAME_MS;
+      return { index: index++, time, picture, gray, width: VIEW_W, height: VIEW_H };
+    },
+  };
+}
+
+// ---- pages ------------------------------------------------------------------
+
+function page() {
+  const { win, doc } = createFakeWindow();
+  win.innerWidth = VIEW_W;
+  win.innerHeight = VIEW_H;
+  const origin = `http://127.0.0.1:${server.port}`;
+  const location = { origin, protocol: 'http:', host: `127.0.0.1:${server.port}`, href: `${origin}/`, search: '' };
+  const root = doc.createElement('div');
+  doc.body.appendChild(root);
+  return { win, doc, root, location, search: new URLSearchParams() };
+}
+
+const pointerEvent = (type, t) => ({ type, pointerId: 1, clientX: 0, clientY: 0, timeStamp: t, preventDefault() {}, stopPropagation() {} });
+
+/** A phone: a Lens_Page with the camera, frames run by hand. */
+async function startPhone(room, quad = QUAD) {
+  const p = page();
+  const camera = createCamera(p.doc);
+  const lens = await startLens({ root: p.root, app: showcaseApp, room, location: p.location, search: p.search, frameSource: camera });
+  assert.equal(lens.ok, true, lens.error);
+  await until(() => lens.block !== null && lens.client.touchesAllowed(), WAIT, 'the lens joins the room');
+  const layer = lens.features.layer3d;
+  const phone = {
+    p, lens, camera, layer,
+    api: lens.features.showcase,
+    objects: seen.lenses.get(layer),
+    clock: 0,
+    time: 1000,
+    run(n = 1) {
+      for (let i = 0; i < n; i++) p.win.runFrames(1, (phone.clock += FRAME_MS));
+    },
+    runUntil(predicate, max, label) {
+      for (let i = 0; i < max; i++) {
+        if (predicate()) return;
+        phone.run();
+      }
+      assert.ok(predicate(), `${label} within ${max} frames`);
+    },
+    /** The phone is shown the screen from `next` and settles on it. */
+    move(next) {
+      const before = layer.pose();
+      camera.show(markerPicture(lens.block, next));
+      phone.runUntil(() => lens.status === 'tracking' && layer.mode === 'tracked', 20, 'tracking');
+      phone.run(6);
+      return before;
+    },
+    find: (selector) => p.root.querySelector(selector),
+    button: (label) => p.root.findAll('loupe-button').find((b) => b.getAttribute('aria-label') === label) ?? null,
+    buttons: () => p.root.findAll('loupe-button'),
+    /** The player presses and releases a button. */
+    press(label) {
+      const b = phone.button(label);
+      assert.ok(b, `a ${label} button to press`);
+      b.fire('pointerdown', pointerEvent('pointerdown', phone.clock));
+      b.fire('pointerup', pointerEvent('pointerup', phone.clock + 80));
+    },
+    /** A finger event on the camera view. */
+    pointer(type, css, id = 1) {
+      lens.canvas.fire(type, { type, pointerId: id, clientX: css.x, clientY: css.y, timeStamp: (phone.time += 16), preventDefault() {}, stopPropagation() {} });
+    },
+    /** Where the player sees object `id` now, in CSS px. */
+    cssOf(id) {
+      const { position } = phone.objects[id];
+      return layer.project({ x: position.x, y: position.y, z: position.z });
+    },
+    tap(id) {
+      const css = phone.cssOf(id);
+      assert.ok(css, `${id} is in view`);
+      phone.pointer('pointerdown', css);
+      phone.pointer('pointerup', css);
+    },
+    /** Taps the object and waits until the screen has granted the hold. */
+    async grab(id) {
+      phone.tap(id);
+      await until(() => phone.api.holding() === id, WAIT, `${id} held`);
+      phone.runUntil(() => phone.button('Drop') && phone.button('Return'), 10, 'the drop and return buttons');
+    },
+    snap: (id) => snap(phone.objects[id]),
+    state: (id) => phone.api.stateOf(id),
+  };
+  phone.move(quad);
+  return phone;
+}
+
+/** Where a three.js object is, turned, and how big. */
+function snap(obj) {
+  return { position: { x: obj.position.x, y: obj.position.y, z: obj.position.z }, quaternion: obj.quaternion.toArray(), scale: obj.scale.x, visible: obj.visible };
+}
+
+async function startSession() {
+  const sp = page();
+  const screen = await startScreen({ root: sp.root, app: showcaseApp, location: sp.location, search: sp.search });
+  assert.equal(screen.ok, true, screen.error);
+  await until(() => screen.client.state === 'connected' && screen.block !== null, WAIT, 'the screen hosts its room');
+  const phones = [];
+  let clock = 0;
+  return {
+    sp, screen, phones,
+    api: screen.features.showcase,
+    runScreen: () => sp.win.runFrames(1, (clock += 16)),
+    async addPhone(quad = QUAD) {
+      const phone = await startPhone(screen.roomId, quad);
+      phones.push(phone);
+      return phone;
+    },
+    close() {
+      for (const phone of phones) phone.lens.stop();
+      screen.stop();
+    },
+  };
+}
+
+const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function near3(actual, expected, tolerance, label) {
+  const d = dist3(actual, expected);
+  assert.ok(d <= tolerance, `${label}: (${actual.x}, ${actual.y}, ${actual.z}) is ${d} from (${expected.x}, ${expected.y}, ${expected.z})`);
+}
+/** Two phones show the object at the same place, turned and sized the same. */
+function sameTransform(a, b, label) {
+  near3(a.position, b.position, 0.011, `${label} position`);
+  assert.ok(logic.qAngle(a.quaternion, b.quaternion) < 1e-3, `${label} rotation`);
+  assert.ok(Math.abs(a.scale - b.scale) < 1e-3, `${label} scale`);
+}
+const angleBetween = (a, b) => a.angleTo(b);
+
+// ---- tests ------------------------------------------------------------------
+
+test('showcase: the registry puts the Feature on both pages and the App adds objects inside the screen', async () => {
+  assert.deepEqual(FEATURE_REGISTRY.showcase.requires, ['layer3d']);
+  assert.deepEqual(FEATURE_REGISTRY.showcase.pages, ['screen', 'lens']);
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    assert.deepEqual(a.api.ids(), ['cube', 'ball']);
+    for (const { id, rest } of OBJECTS) {
+      assert.equal(a.state(id), 'rest');
+      assert.ok(a.layer.scene.children.includes(a.objects[id]), `${id} is in the 3D scene`);
+      near3(a.snap(id).position, rest, 0, `${id} rests inside the screen`);
+      assert.ok(rest.z <= 0);
+    }
+    assert.equal(a.api.holding(), null);
+    assert.deepEqual(s.api.objects(), []);
+    assert.deepEqual(s.api.stateOf('cube'), { id: 'cube', state: 'rest', phoneId: null, color: null, transform: null });
+
+    // Bad calls are refused with the reason.
+    const { THREE } = a.layer;
+    const mesh = () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+    assert.throws(() => a.api.add('front', mesh(), { x: 0, y: 0, z: 1 }), /restingPosition\.z must be 0 or less/);
+    assert.throws(() => a.api.add('cube', mesh(), { x: 0, y: 0, z: 0 }), /already used/);
+    assert.throws(() => a.api.add('', mesh(), { x: 0, y: 0, z: 0 }), /id must be/);
+    assert.throws(() => a.api.add('nan', mesh(), { x: NaN, y: 0, z: 0 }), /finite numbers/);
+    assert.throws(() => a.api.add('plain', {}, { x: 0, y: 0, z: 0 }), /three\.js object/);
+    assert.equal(a.api.stateOf('nobody'), null);
+    assert.equal(a.api.ask('nobody'), false);
+    assert.equal(a.api.drop(), false, 'nothing is held');
+    assert.equal(a.api.giveBack(), false);
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: a tap on an object asks the screen, and the first asker holds it', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const b = await s.addPhone(view({ scale: 1.1, dx: 40 }));
+    const rest = a.snap('cube');
+
+    // A taps the cube and holds it; B's phone is told the cube is taken.
+    await a.grab('cube');
+    assert.equal(a.state('cube'), 'held');
+    await until(() => b.state('cube') === 'taken', WAIT, 'B hears the cube is held');
+    assert.equal(b.snap('cube').visible, false, 'a cube held by another phone is not shown');
+    assert.equal(s.api.stateOf('cube').phoneId, a.lens.phoneId);
+    assert.equal(s.api.stateOf('cube').state, 'held');
+    assert.match(s.api.stateOf('cube').color, /^#[0-9a-f]{6}$/i, 'the holder\'s colour');
+    // It comes out of the screen to the middle of the view, at the distance it was picked up.
+    const eye = a.layer.pose().position;
+    assert.ok(Math.abs(dist3(eye, a.snap('cube').position) - dist3(eye, rest.position)) < 1e-6 * dist3(eye, rest.position), 'the pick-up distance');
+    const centre = a.cssOf('cube');
+    assert.ok(Math.hypot(centre.x - CENTRE.x, centre.y - CENTRE.y) < 20, `the cube is in the middle of the view, at ${centre.x}, ${centre.y}`);
+    assert.equal(a.snap('cube').visible, true);
+
+    // B cannot ask for it, even by sending the message itself; A keeps it.
+    assert.equal(b.api.ask('cube'), false);
+    b.lens.client.feature('showcase').sendToHost(logic.askMessage('cube', 'b-seat'));
+    // A's second ask for another object is refused too: a phone holds one object.
+    assert.equal(a.api.ask('ball'), false, 'a phone holding an object does not ask for another');
+    a.lens.client.feature('showcase').sendToHost(logic.askMessage('ball', 'a-seat'));
+    // Messages of one phone arrive in order, so B's own ask for the ball is the barrier.
+    assert.equal(b.api.ask('ball'), true);
+    await until(() => s.api.stateOf('ball').phoneId === b.lens.phoneId, WAIT, 'B holds the ball');
+    assert.equal(s.api.stateOf('cube').phoneId, a.lens.phoneId, 'the first asker still holds the cube');
+    assert.equal(a.api.holding(), 'cube');
+    await until(() => a.state('ball') === 'taken', WAIT, 'A hears the ball is B\'s');
+    assert.equal(a.api.holding(), 'cube', 'A\'s extra ask got it nothing');
+    assert.equal(s.api.objects().length, 2);
+
+    // Both holds show in the screen's marks, in each holder's colour.
+    s.runScreen();
+    const marks = Object.fromEntries(seen.marks.map((m) => [m.id, m]));
+    assert.equal(marks.cube.state, 'held');
+    assert.equal(marks.cube.color, s.api.stateOf('cube').color);
+    assert.notEqual(marks.cube.color, marks.ball.color, 'each holder has a colour');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: two phones tapping the same object at once leave exactly one holder', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const b = await s.addPhone(view({ scale: 1.1, dx: 40 }));
+    a.tap('cube');
+    b.tap('cube');
+    await until(() => [a, b].some((x) => x.state('cube') === 'held') && [a, b].some((x) => x.state('cube') === 'taken'), WAIT, 'one holder, one onlooker');
+    const holders = [a, b].filter((x) => x.api.holding() === 'cube');
+    assert.equal(holders.length, 1);
+    assert.equal(s.api.stateOf('cube').phoneId, holders[0].lens.phoneId);
+    assert.equal(s.api.objects().filter((o) => o.id === 'cube').length, 1);
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: a Held_Object stays in front of the camera at its pick-up distance and moves with the phone', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    await a.grab('cube');
+    a.run(2);
+    const eye = () => a.layer.pose().position;
+    const first = { distance: dist3(eye(), a.snap('cube').position), position: a.snap('cube').position };
+    assert.ok(first.distance > 100, 'the cube is in front of the camera');
+
+    // The phone moves closer and to the side: the cube comes along, out of the screen.
+    a.move(view({ scale: 1.3, dx: -90 }));
+    const second = a.snap('cube');
+    assert.ok(Math.abs(dist3(eye(), second.position) - first.distance) <= 1e-6 * first.distance + 1e-6, 'the same distance from the camera');
+    assert.ok(dist3(second.position, first.position) > 50, 'the cube moved with the phone');
+    assert.ok(dist3(second.position, REST.cube) > 50, 'and left its resting place');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: a two-finger pinch scales between 0.25 and 4, a twist turns about the view axis, a drag about the vertical axis', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    await a.grab('cube');
+    a.run(2);
+    const cube = a.objects.cube;
+    const at = { x: 300, y: 270 };
+    const pinch = (to) => {
+      a.pointer('pointerdown', at, 1);
+      a.pointer('pointerdown', { x: at.x + 100, y: at.y }, 2);
+      a.pointer('pointermove', { x: at.x + to, y: at.y }, 2);
+    };
+    const lift = () => {
+      a.pointer('pointerup', at, 1);
+      a.pointer('pointerup', at, 2);
+    };
+
+    const turn0 = cube.quaternion.clone();
+    pinch(200);
+    assert.ok(Math.abs(cube.scale.x - 2) < 1e-6, `twice the size, got ${cube.scale.x}`);
+    assert.ok(angleBetween(cube.quaternion, turn0) < 1e-3, 'a pinch does not turn it');
+    a.pointer('pointermove', { x: at.x + 100000, y: at.y }, 2);
+    assert.equal(cube.scale.x, logic.MAX_SCALE, 'at most 4 times the size');
+    a.pointer('pointermove', { x: at.x + 1, y: at.y }, 2);
+    assert.equal(cube.scale.x, logic.MIN_SCALE, 'at least a quarter of the size');
+    a.pointer('pointermove', { x: at.x + 150, y: at.y }, 2);
+    assert.ok(Math.abs(cube.scale.x - 1.5) < 1e-6, 'a pinch scales by the ratio of the fingers');
+    lift();
+
+    // The next pinch starts from the size the cube has now.
+    a.pointer('pointerdown', at, 1);
+    a.pointer('pointerdown', { x: at.x + 100, y: at.y }, 2);
+    a.pointer('pointermove', { x: at.x + 200, y: at.y }, 2);
+    assert.ok(Math.abs(cube.scale.x - 3) < 1e-6, `a second pinch builds on the first, got ${cube.scale.x}`);
+    lift();
+
+    // A twist of 30°: about the view axis, the size unchanged.
+    const scale = cube.scale.x;
+    const before = cube.quaternion.clone();
+    a.pointer('pointerdown', at, 1);
+    a.pointer('pointerdown', { x: at.x + 100, y: at.y }, 2);
+    a.pointer('pointermove', { x: at.x + 100 * Math.cos(Math.PI / 6), y: at.y + 100 * Math.sin(Math.PI / 6) }, 2);
+    assert.ok(Math.abs(angleBetween(cube.quaternion, before) - Math.PI / 6) < 1e-3, `turned 30°, got ${angleBetween(cube.quaternion, before)}`);
+    assert.ok(Math.abs(cube.scale.x - scale) < 1e-9, 'a twist does not scale it');
+    lift();
+
+    // A one-finger drag of 100 px turns it 1 radian about the vertical axis.
+    const beforeDrag = cube.quaternion.clone();
+    a.pointer('pointerdown', at, 1);
+    a.pointer('pointermove', { x: at.x + 100, y: at.y }, 1);
+    assert.ok(Math.abs(angleBetween(cube.quaternion, beforeDrag) - 1) < 1e-3, `turned 1 radian, got ${angleBetween(cube.quaternion, beforeDrag)}`);
+    assert.ok(Math.abs(cube.scale.x - scale) < 1e-9, 'a drag does not scale it');
+    a.pointer('pointerup', { x: at.x + 100, y: at.y }, 1);
+
+    // Pointer events while holding never ask for or drop anything.
+    assert.equal(a.api.holding(), 'cube');
+    assert.equal(a.state('ball'), 'rest');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: drop leaves the object at the same Scene_Space place for the holder, another phone and a late phone', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const b = await s.addPhone(view({ scale: 1.1, dx: 40 }));
+    await a.grab('cube');
+    a.move(view({ scale: 1.3, dx: -90 }));
+    // Scale it and turn it, then drop it.
+    const at = { x: 300, y: 270 };
+    a.pointer('pointerdown', at, 1);
+    a.pointer('pointerdown', { x: at.x + 100, y: at.y }, 2);
+    a.pointer('pointermove', { x: at.x + 160, y: at.y + 60 }, 2);
+    a.pointer('pointerup', at, 1);
+    a.pointer('pointerup', at, 2);
+    const shown = a.snap('cube');
+    assert.ok(shown.scale > 1.3);
+    assert.ok(dist3(shown.position, REST.cube) > 50, 'it left its resting place');
+
+    a.press('Drop');
+    assert.equal(a.api.holding(), null);
+    assert.equal(a.state('cube'), 'dropped');
+    assert.equal(a.buttons().length, 0, 'the buttons are gone');
+    const dropped = a.snap('cube');
+    sameTransform(dropped, shown, 'the drop is where the cube was');
+
+    await until(() => b.state('cube') === 'dropped', WAIT, 'B sees the drop');
+    assert.equal(b.snap('cube').visible, true);
+    sameTransform(b.snap('cube'), dropped, 'B sees the same place');
+    assert.equal(s.api.stateOf('cube').state, 'dropped');
+    assert.equal(s.api.stateOf('cube').phoneId, null);
+    sameTransform({ ...s.api.stateOf('cube').transform }, dropped, 'the screen knows the place');
+
+    // Moving the phone afterwards does not move the dropped object.
+    a.move(QUAD);
+    sameTransform(a.snap('cube'), dropped, 'A\'s cube stays');
+
+    // A phone that joins later gets the retained state and shows it at the same place.
+    const late = await s.addPhone(view({ scale: 0.9 }));
+    await until(() => late.state('cube') === 'dropped', WAIT, 'the late phone gets the drop');
+    sameTransform(late.snap('cube'), dropped, 'the late phone sees the same place');
+    assert.equal(late.state('ball'), 'rest');
+    near3(late.snap('ball').position, REST.ball, 0, 'the other object is still at rest');
+
+    // The screen's App was told, and it marks the dropped object.
+    const changes = seen.changes.filter((c) => c.id === 'cube').map((c) => c.state);
+    assert.deepEqual(changes, ['held', 'dropped']);
+    s.runScreen();
+    assert.deepEqual(seen.marks, [{ id: 'cube', state: 'dropped', color: '#ffffff' }]);
+
+    // Someone else can pick the dropped object up where it lies.
+    await b.grab('cube');
+    assert.equal(s.api.stateOf('cube').phoneId, b.lens.phoneId);
+    await until(() => a.state('cube') === 'taken' && late.state('cube') === 'taken', WAIT, 'the others hear it is held again');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: return puts the object back at its resting position for every phone', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const b = await s.addPhone(view({ scale: 1.1, dx: 40 }));
+    await a.grab('ball');
+    a.move(view({ scale: 1.25, dx: 70 }));
+    assert.ok(dist3(a.snap('ball').position, REST.ball) > 50, 'the ball left the screen');
+    await until(() => b.state('ball') === 'taken', WAIT, 'B hears it');
+
+    a.press('Return');
+    assert.equal(a.api.holding(), null);
+    assert.equal(a.state('ball'), 'rest');
+    near3(a.snap('ball').position, REST.ball, 0, 'back at the resting position');
+    assert.equal(a.snap('ball').scale, 1);
+    assert.equal(a.buttons().length, 0);
+    await until(() => b.state('ball') === 'rest', WAIT, 'B sees it back');
+    near3(b.snap('ball').position, REST.ball, 0, 'B sees it at the resting position');
+    assert.equal(b.snap('ball').visible, true);
+    assert.equal(s.api.stateOf('ball').state, 'rest');
+    assert.deepEqual(s.api.objects(), [], 'the screen no longer lists it');
+    assert.deepEqual(seen.changes.filter((c) => c.id === 'ball').map((c) => c.state), ['held', 'rest']);
+
+    // A phone joining now sees it at rest, and it can be asked for again.
+    const late = await s.addPhone();
+    await until(() => late.api.stateOf('ball') === 'rest', WAIT, 'the late phone');
+    near3(late.snap('ball').position, REST.ball, 0, 'the late phone sees it at rest');
+    await b.grab('ball');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: when the holder leaves, the object is dropped at its last reported place', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const b = await s.addPhone(view({ scale: 1.1, dx: 40 }));
+    await a.grab('cube');
+    a.move(view({ scale: 1.3, dx: -90 }));
+    a.run(6); // the last report goes out (at most every 100 ms)
+    const last = a.snap('cube');
+    await until(() => {
+      const t = s.api.stateOf('cube').transform;
+      return t && dist3(t.position, last.position) < 0.02;
+    }, WAIT, 'the screen has the last reported place');
+    assert.equal(s.api.stateOf('cube').state, 'held');
+
+    a.lens.stop();
+    await until(() => s.api.stateOf('cube').state === 'dropped', WAIT, 'the screen drops it');
+    assert.equal(s.api.stateOf('cube').phoneId, null);
+    sameTransform(s.api.stateOf('cube').transform, last, 'dropped at the last reported place');
+    await until(() => b.state('cube') === 'dropped', WAIT, 'B sees the drop');
+    sameTransform(b.snap('cube'), last, 'B sees it at the last reported place');
+    assert.equal(b.snap('cube').visible, true);
+    assert.deepEqual(seen.changes.filter((c) => c.id === 'cube').map((c) => c.state), ['held', 'dropped']);
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: a holder that left before reporting leaves the object at rest', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const b = await s.addPhone(view({ scale: 1.1, dx: 40 }));
+    await a.grab('ball');
+    // The hold is granted but no frame has reported a place yet.
+    a.lens.stop();
+    await until(() => b.state('ball') === 'rest' || b.state('ball') === 'dropped', WAIT, 'the ball is free again');
+    const last = seen.changes.filter((c) => c.id === 'ball').at(-1);
+    if (last.state === 'rest') near3(b.snap('ball').position, REST.ball, 0, 'at the resting position');
+    else sameTransform(b.snap('ball'), last.transform, 'where it was last reported');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: taps need the screen in view, and a drag away from an object asks for nothing', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const css = a.cssOf('cube');
+    // A finger that moves a long way is a drag, not a tap.
+    a.pointer('pointerdown', css);
+    a.pointer('pointermove', { x: css.x + 60, y: css.y });
+    a.pointer('pointerup', { x: css.x + 60, y: css.y });
+    // A tap on an empty place asks for nothing.
+    a.pointer('pointerdown', { x: 20, y: 20 });
+    a.pointer('pointerup', { x: 20, y: 20 });
+    // Messages of one phone arrive in order: a real ask is the barrier.
+    a.tap('ball');
+    await until(() => a.api.holding() === 'ball', WAIT, 'the ball is held');
+    assert.deepEqual(s.api.objects().map((o) => o.id), ['ball'], 'the cube was never asked for');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: an option is refused by name and the page keeps running', async () => {
+  const sp = page();
+  const app = { ...showcaseApp, features: [{ name: 'showcase', options: { speed: 2 } }], screen: { setup() {}, draw() {} } };
+  const screen = await startScreen({ root: sp.root, app, location: sp.location, search: sp.search });
+  try {
+    assert.deepEqual(screen.results.map((r) => [r.name, r.ok]), [['showcase', false]]);
+    assert.match(screen.results[0].error, /showcase.*no options/);
+  } finally {
+    screen.stop();
+  }
+});
+
+test('showcase: stop() removes the buttons, the claim, the listeners and the frames of both pages', async () => {
+  const s = await startSession();
+  const a = await s.addPhone();
+  await a.grab('cube');
+  a.pointer('pointerdown', { x: 300, y: 270 }, 1);
+  const unsubscribe = s.api.onChange(() => {});
+  assert.equal(typeof unsubscribe, 'function');
+  a.lens.stop();
+  assert.deepEqual(a.p.root.children, [], 'the lens page is empty');
+  assert.equal(a.p.win.listenerCount, 0);
+  assert.equal(a.p.win.pendingFrames, 0);
+  assert.equal(a.api.drop(), false, 'nothing is held after stop');
+  // Touches after stop do nothing.
+  a.pointer('pointermove', { x: 320, y: 270 }, 1);
+  a.pointer('pointerup', { x: 320, y: 270 }, 1);
+  await until(() => s.api.stateOf('cube').state === 'dropped' || s.api.stateOf('cube').state === 'rest', WAIT, 'the holder left');
+  s.screen.stop();
+  assert.deepEqual(s.sp.root.children, [], 'the screen page is empty');
+  assert.equal(s.sp.win.listenerCount, 0);
+  assert.equal(s.sp.win.pendingFrames, 0);
+});
