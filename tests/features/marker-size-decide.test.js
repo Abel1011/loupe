@@ -7,7 +7,7 @@
 // a plain reference model of the rules; the scale must match after every event.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadFeatureLogic, markerSize, buildMarkerFrame, maxMarkerScale, DEFAULT_SCENE } from '../../lib/index.js';
+import { loadFeatureLogic, markerSize, buildMarkerFrame, DEFAULT_SCENE } from '../../lib/index.js';
 import { forAll, int, float, bool, pick } from '../rng.js';
 
 const logic = await loadFeatureLogic('marker-size');
@@ -97,9 +97,10 @@ test('property: the scale follows the reference rules and stays within 1 to 2.6,
   });
 });
 
-test('property: Marker_Size is round(scale x shorter side / 10) and equals the default size at scale 1', async () => {
+test('property: Marker_Size is the frame marker side for the scale (round(shorter side x 6.8% x scale / 6) x 6, 36 px to 22%) and equals the default size at scale 1', async () => {
   await forAll(1801, (rng) => ({ w: int(rng, 400, 4000), h: int(rng, 400, 4000), scale: float(rng, 1, 2.6) }), 200, ({ w, h, scale }) => {
-    assert.equal(markerSizeForScale(scale, w, h), Math.round((scale * Math.min(w, h)) / 10));
+    const side = Math.min(Math.max(6, Math.floor((Math.min(w, h) * 0.22) / 6) * 6), Math.max(36, Math.round((Math.min(w, h) * 0.068 * scale) / 6) * 6));
+    assert.equal(markerSizeForScale(scale, w, h), side);
     assert.equal(markerSizeForScale(1, w, h), markerSize(w, h));
   });
 });
@@ -120,7 +121,7 @@ test('a phone without Markers for 2.5 s grows the scale by 1.2, and the next gro
   r = decideMarkerScale(r.state, report(4500, { tracking: false, medianPx: 0, sinceMarkersMs: 5900 }));
   assert.ok(Math.abs(r.scale - 1.44) < 1e-12);
   s = r.state;
-  assert.equal(markerSizeForScale(r.scale, 1920, 1080), 156);
+  assert.equal(markerSizeForScale(r.scale, 1920, 1080), 108);
 });
 
 test('a median Marker side under 18 px grows; the scale stops at 2.6', () => {
@@ -197,13 +198,13 @@ test('a report older than 5 s is ignored, and the controller does not change the
   assert.equal(stale.changed, false);
 });
 
-test('the layout re-export gives the 24-Marker frame at the default size and fewer at larger sizes, up to the largest scale the frame allows', () => {
+test('the layout re-export gives the 24-Marker frame at the default size and fewer at larger sizes, up to the largest scale, 2.6', () => {
   const { width: W, height: H } = DEFAULT_SCENE;
   const base = logic.markerLayout(W, H, 0, markerSize(W, H));
   assert.deepEqual(base, buildMarkerFrame(W, H, 0));
   assert.equal(base.length, 24);
   let last = 24;
-  for (let s = 1; s <= maxMarkerScale(); s *= 1.2) {
+  for (let s = 1; s <= 2.6; s *= 1.2) {
     const n = logic.markerLayout(W, H, 0, markerSizeForScale(s, W, H)).length;
     assert.ok(n <= last && n <= 24 && n >= 4);
     last = n;

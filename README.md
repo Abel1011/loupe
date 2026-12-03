@@ -55,8 +55,8 @@ export default {
   scene: { width: 1920, height: 1080 }, // optional; scene coordinates, 1920 x 1080 by default
 
   screen: {
-    paper: '#fff',      // optional; CSS colour of the strip that holds the markers (white by default)
-    background: '#fff', // optional; CSS colour of the room between the strip and the scene (white by default)
+    paper: '#fff',          // optional; CSS colour of the strip that holds the markers (white by default)
+    background: '#10141c', // optional; CSS colour of the room between the strip and the scene (dark #10141c by default). Use your scene's own colour so the letterbox blends in.
     setup(api) {
       api.sendRetained('state', { taps: 0 }); // phones that join later get this at once
     },
@@ -97,14 +97,15 @@ export default {
 
 ### The marker frame
 
-The screen page draws a frame around the **whole window**, not on the scene: a strip in the app's paper colour along the four window edges, with the markers inside it, evenly spaced along each edge (corners included). The scene keeps its aspect ratio and is centred inside the strip. Any room left between the strip and the scene (the letterbox) is painted in the app's ackground colour. Markers never sit on the scene.
+The screen page draws a frame around the **whole window** (the screen canvas), not on the scene. The whole canvas is painted in the app's paper colour, the rectangle inside the strip in the app's background colour, the scene is fitted and centred in that rectangle, and the markers are drawn in ink (black) on the paper strip, centred on the strip's middle line and evenly spaced along each edge (corners included). Any room left between the strip and the scene (the letterbox) shows the app's background colour. Markers never sit on the scene. All sizes are in device pixels of the canvas, `W x H`.
 
-- **Size.** A marker's side is a tenth of the window's shorter side, times the *marker scale*. The strip is one marker's quiet zone plus a light margin deep: 4/3 + 0.75 = 2.08 marker sides. On a 1920 x 1080 window that is 108 px markers in a 225 px strip, and a 16:9 scene fills about 58% of the window height.
-- **Count.** As many markers fit along each edge as the size allows, at most 24 in all. At scale 1 a 16:9 window gets 24 (8 along the top and bottom, 6 down each side) and a square window gets 20. Larger markers give fewer.
-- **Scale.** The marker-size Feature grows the scale by 1.2 up to 2.6 when a phone cannot see the markers, and shrinks it again. A bigger marker means a deeper strip and a smaller scene, so the screen stops at the scale that still leaves the scene a tenth of the window's shorter side (about 2.16).
-- **Colours.** paper should be a light colour: it is also the markers' own light colour. With the aint-markers Feature the strip is the light faint colour and the markers are the dark faint colour, so the strip is the one light band; there is no separate band.
-- **Phones.** The screen sends the marker side and the window rectangle (both in scene units, the rectangle usually reaching below zero and past the scene's width and height) in the retained marker-frame message { size, seq, win: [x, y, w, h] } on loupe:phone. The phones build the same layout from it, so what they map to the scene is exact. Touches and your layer still use scene coordinates.
-
+- **Marker side.** `side = round(min(W, H) * base * scale / 6) * 6`, so a whole number of 6-cell markers, with `base = 0.068` (`0.10` for a projector) and `scale = 1` until the marker-size Feature changes it. The side is kept between 36 px and `floor(min(W, H) * 0.22 / 6) * 6`. On a 1366 x 768 window that is 54 px, on 1920 x 1080 it is 72 px.
+- **Strip.** `q = side / 6` is the quiet zone, one cell of white on each side of the marker, so `strip = side + 2q`: 72 px on 1366 x 768 and 96 px on 1920 x 1080. The scene is the largest `sceneW x sceneH` that fits in `{ x: strip, y: strip, w: W - 2 * strip, h: H - 2 * strip }`: about 1109 x 624 on 1366 x 768. While faint colours are on, the strip is `0.75 * side` deeper, because faint markers need more light around them.
+- **Count.** At most 24 markers, as many as fit with no two quiet zones touching. The 12 gaps of a full frame are shared between the long and the short edges in proportion to their length, so the spacing is about the same all round: on 1366 x 768 that is 9 along the top and bottom and 5 down each side.
+- **Scale.** The marker-size Feature grows the scale by 1.2 up to 2.6 when a phone cannot see the markers, and shrinks it again. Only the 22% limit on the side applies. On 1366 x 768 at scale 2.6 the side is 138 px and the scene is 711 x 400, about half of the window's height (18 markers).
+- **Projector.** For a big, far-away picture, start the screen with `startScreen({ projector: true })` or open the screen page with `?projector=1` (or `?projector=true`): the markers are 10% of the shorter side instead of 6.8%.
+- **Colours.** `paper` should be a light colour: it is the strip and the markers' own light colour. With the faint-markers Feature the paper is the light faint colour and the markers are the dark faint colour; there is no separate band. The Test_Apps set `background` to their scene colour.
+- **Phones.** The screen sends the marker side and the window rectangle (both in scene units, the rectangle usually reaching below zero and past the scene's width and height) in the retained `marker-frame` message `{ size, seq, win: [x, y, w, h] }` on `loupe:phone`, plus `faint: true` while the deeper strip is on. The phones build the same layout from it, so what they map to the scene is exact. Touches and your layer still use scene coordinates.
 Open it with `?app=/apps/hello.js` on the screen page or the simulator. The screen page owns the app's state; the relay only passes messages and keeps the last retained message per key. Messages are JSON and at most 64 KB. Sound starts off: call `api.audio.enable()` from a tap before playing sounds.
 
 If an app needs helpers from the library, it imports them from `lib/index.js` only, never from deeper paths. [`tests/apps/minimal-app.js`](tests/apps/minimal-app.js) is the smallest valid app, and [`tests/apps/counter-app.js`](tests/apps/counter-app.js) shows messages, retained state and per-phone state.
@@ -120,7 +121,7 @@ Loupe works inside React, Vue, Svelte, Next or any other page. A few things to k
 
 `startScreen`, `startLens` and `startSimulator` take the element to render into and resolve to a handle whose `stop()` removes everything they added: canvases, messages, listeners, the camera and the room link. Mount them when the component mounts and stop them when it unmounts. Pass the app module itself as `app`. Give the element a size: Loupe fills it.
 
-Options for `startScreen({ root, app, relay, publicUrl, lensPath })`: `publicUrl` is the HTTPS address phones open, and `lensPath` is the path of your lens page there (the join QR code points to `publicUrl + lensPath + ?room=…`). Options for `startLens({ root, app, relay, room })`: `room` defaults to the `room` parameter of the join link. Include `loupe/loupe.css` (or `lib/ui/loupe.css`) for the join panel and the status messages.
+Options for `startScreen({ root, app, relay, publicUrl, lensPath, projector })`: `publicUrl` is the HTTPS address phones open, `lensPath` is the path of your lens page there (the join QR code points to `publicUrl + lensPath + ?room=…`), and `projector` makes the markers larger (see the marker frame). Options for `startLens({ root, app, relay, room })`: `room` defaults to the `room` parameter of the join link. Include `loupe/loupe.css` (or `lib/ui/loupe.css`) for the join panel and the status messages.
 
 If a handle's `ok` is false, `error` says why (for example, the camera permission was denied) and the message is shown in the element.
 

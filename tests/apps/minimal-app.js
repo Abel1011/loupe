@@ -5,6 +5,7 @@
 export default {
   id: 'minimal',
   screen: {
+    background: '#234', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#234';

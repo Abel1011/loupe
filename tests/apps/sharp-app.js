@@ -15,6 +15,7 @@ export default {
   meta: { title: 'Sharp copy test app' },
   features: ['sharp'],
   screen: {
+    background: look.background, // the letterbox matches the scene as first drawn
     setup() {},
     draw(g, api) {
       const { width, height } = api.scene;

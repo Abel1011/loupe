@@ -53,6 +53,7 @@ export default {
   meta: { title: 'Marker size test app' },
   features: ['marker-size'],
   screen: {
+    background: '#1d2b3a', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#1d2b3a';

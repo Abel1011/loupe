@@ -14,6 +14,7 @@ export default {
   meta: { title: 'Draw test app' },
   features: [{ name: 'draw', options: { width: 10 } }],
   screen: {
+    background: '#f7f4ec', // the letterbox matches the scene
     setup(api) {
       finished = [];
       api.features.draw.onStroke((stroke) => finished.push(stroke));

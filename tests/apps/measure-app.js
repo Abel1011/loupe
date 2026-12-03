@@ -11,6 +11,7 @@ export default {
   meta: { title: 'Measure test app' },
   features: ['measure'],
   screen: {
+    background: '#1c2833', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#1c2833';

@@ -18,9 +18,11 @@ import faintApp, { faintMarkersApp } from '../apps/faint-markers-app.js';
 import { startTestServer, host, until } from '../helpers.js';
 import { createFakeWindow } from '../fake-dom.js';
 
-// The outer square of a Marker, in scene units, in the 1600 x 900 window of these pages.
-const GEO = frameGeometry({ sceneW: DEFAULT_SCENE.width, sceneH: DEFAULT_SCENE.height, winW: 1600, winH: 900 });
+// The outer square of a Marker, in scene units, in the 1600 x 900 window of these pages (faint colours: the deeper strip).
+const GEO = frameGeometry({ sceneW: DEFAULT_SCENE.width, sceneH: DEFAULT_SCENE.height, winW: 1600, winH: 900, faint: true });
 const SIDE = GEO.size;
+// The same window with the regular strip (colours that are rejected leave the Markers black and white).
+const PLAIN_SIDE = frameGeometry({ sceneW: DEFAULT_SCENE.width, sceneH: DEFAULT_SCENE.height, winW: 1600, winH: 900 }).size;
 
 let server;
 before(async () => {
@@ -42,7 +44,7 @@ function page() {
 }
 
 /** The Marker squares (the outer dark square of each Marker) the screen drew in `style`. */
-const markerSquares = (canvas, style) => canvas.ops.filter((o) => o.op === 'fillRect' && o.fillStyle === style && o.w === SIDE && o.h === SIDE);
+const markerSquares = (canvas, style, side = SIDE) => canvas.ops.filter((o) => o.op === 'fillRect' && o.fillStyle === style && o.w === side && o.h === side);
 
 async function openScreen(app) {
   const p = page();
@@ -93,11 +95,10 @@ test('faint-markers: without options the screen draws every Marker in #a4a4a4 on
     assert.equal(markerSquares({ ops }, '#a4a4a4').length, 24, 'the 24 Markers are dark gray');
     assert.equal(markerSquares({ ops }, '#000').length, 0, 'no black Marker is left');
     assert.ok(ops.some((o) => o.op === 'fillRect' && o.fillStyle === '#c8c8c8' && o.w < SIDE), 'the 0 bits are light gray');
-    // The light colour is also the strip along the four window edges (the one light band; there is no separate one).
-    const d = GEO.stripPx;
-    const light = ops.filter((o) => o.op === 'fillRect' && o.fillStyle === '#c8c8c8');
-    const piece = (x, y, w, h) => light.some((o) => Math.abs(o.x - x) < 1e-6 && Math.abs(o.y - y) < 1e-6 && Math.abs(o.w - w) < 1e-6 && Math.abs(o.h - h) < 1e-6);
-    assert.ok(piece(0, 0, 1600, d) && piece(0, 900 - d, 1600, d) && piece(0, d, d, 900 - 2 * d) && piece(1600 - d, d, d, 900 - 2 * d), 'the strip is the light colour');
+    // The light colour is also the paper: the whole canvas, with the App's background inside the deeper strip.
+    const { inner } = GEO;
+    assert.ok(ops.some((o) => o.op === 'fillRect' && o.fillStyle === '#c8c8c8' && o.x === 0 && o.y === 0 && o.w >= 1600 && o.h >= 900), 'the paper is the light colour');
+    assert.ok(ops.some((o) => o.op === 'fillRect' && o.x === inner.x && o.y === inner.y && o.w === inner.w && o.h === inner.h), 'the inside of the strip is the App background');
   } finally {
     screen.stop();
   }
@@ -126,7 +127,7 @@ test('faint-markers: colours below 32 gray levels are rejected with both colours
     }
     assert.equal(screen.features['faint-markers'].state, 'unavailable');
     const ops = draw();
-    assert.equal(markerSquares({ ops }, '#000').length, 24, 'the Markers keep their black and white');
+    assert.equal(markerSquares({ ops }, '#000', PLAIN_SIDE).length, 24, 'the Markers keep their black and white');
   } finally {
     screen.stop();
   }

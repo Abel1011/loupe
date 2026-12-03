@@ -13,6 +13,7 @@ export default {
   meta: { title: 'Thumb test app' },
   features: ['thumb', 'clock'],
   screen: {
+    background: '#243b2c', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#243b2c';

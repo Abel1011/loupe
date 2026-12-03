@@ -28,6 +28,7 @@ export default {
   meta: { title: 'Zoom test app' },
   features: ['zoom'],
   screen: {
+    background: '#16202c', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#16202c';

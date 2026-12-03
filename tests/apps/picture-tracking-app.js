@@ -126,6 +126,7 @@ export function createPictureTrackingApp({ texture = 'rich', options = null } = 
     meta: { title: 'Picture tracking test app' },
     features: [options ? { name: 'picture-tracking', options } : 'picture-tracking'],
     screen: {
+      background: `rgb(${BACKGROUND},${BACKGROUND},${BACKGROUND})`, // the letterbox matches the scene
       setup(api) {
         showOnScreen = makeHud('screen', { left: '9%', top: '19%', maxWidth: '60%' });
         if (showOnScreen) {

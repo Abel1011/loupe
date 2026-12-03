@@ -40,7 +40,7 @@ function screenFilter(context, pixels, canvasW, canvasH, fit) {
 }
 
 async function openSimulator(room, canvasW, canvasH) {
-  const frame = windowSetup(W, H, canvasW, canvasH);
+  const frame = windowSetup(W, H, canvasW, canvasH, { faint: false });
   const { fit } = frame.geo;
   const screen = await host(server, room);
   const { win, doc } = createFakeWindow();
@@ -61,7 +61,7 @@ async function openSimulator(room, canvasW, canvasH) {
   // What the screen announces to the phones.
   screen.client.send({ t: 'all', channel: 'loupe:phone', retain: 'marker-frame', body: { size: frame.geo.size, seq: 1, win: frame.geo.win } });
   const { pixels } = fm.renderFaintScene(canvasW, canvasH, blockIndexForScreen(screen.number), {
-    dark: '#000', light: '#fff', background: 150, size: frame.geo.sizePx,
+    dark: '#000', light: '#fff', background: 150, size: frame.geo.sizePx, faint: false,
   });
   const importModule = (url) => import(pathToFileURL(path.join(ROOT, new URL(url).pathname)).href);
   const sim = await startSimulator({

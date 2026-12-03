@@ -70,6 +70,7 @@ export default {
   meta: { title: 'Mic test app' },
   features: ['mic'],
   screen: {
+    background: '#1d2b3a', // the letterbox matches the scene
     setup() {
       levels.clear();
     },

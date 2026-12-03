@@ -90,12 +90,12 @@ test('markers sit along all four sides without overlapping', () => {
   const markers = buildMarkerFrame(1920, 1080, 0);
   const size = markers[0].size;
   const cell = size / 6;
-  const edge = cell + 0.75 * size; // a Marker's distance from the window edge: its quiet-zone cell and the light margin
+  const edge = cell; // a Marker's distance from the window edge: its quiet-zone cell (the strip is the marker and two quiet zones deep)
   const near = (v, t) => Math.abs(v - t) < 1e-6;
-  assert.equal(markers.filter((m) => near(m.y, edge)).length, 8);
-  assert.equal(markers.filter((m) => near(m.y, 1080 - edge - size)).length, 8);
-  assert.equal(markers.filter((m) => near(m.x, edge)).length, 6);
-  assert.equal(markers.filter((m) => near(m.x, 1920 - edge - size)).length, 6);
+  assert.equal(markers.filter((m) => near(m.y, edge)).length, 9);
+  assert.equal(markers.filter((m) => near(m.y, 1080 - edge - size)).length, 9);
+  assert.equal(markers.filter((m) => near(m.x, edge)).length, 5);
+  assert.equal(markers.filter((m) => near(m.x, 1920 - edge - size)).length, 5);
   for (const a of markers) {
     for (const b of markers) {
       if (a === b) continue;

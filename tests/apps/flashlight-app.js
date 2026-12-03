@@ -14,6 +14,7 @@ export default {
   meta: { title: 'Flashlight test app' },
   features: ['flashlight'],
   screen: {
+    background: '#2a2a1d', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#2a2a1d';

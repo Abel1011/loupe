@@ -19,7 +19,7 @@ import * as realisticCamera from '../../lib/features/realistic-camera/index.js';
 import { faintMarkersApp } from '../apps/faint-markers-app.js';
 import { startTestServer, host, until } from '../helpers.js';
 import { createFakeWindow, createFakeDocument } from '../fake-dom.js';
-import { windowSetup } from './faint-window.js';
+import { windowSetup, FAINT_TEST_SCALE } from './faint-window.js';
 
 const fm = await loadFeatureLogic('faint-markers');
 
@@ -27,10 +27,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const APP = '/tests/apps/faint-markers-app.js';
 const { width: W, height: H } = DEFAULT_SCENE;
 const FRAMES = 20;
-// The screen canvas of the fake page is 960 x 540: the strip and the Markers along its edges, the scene inside.
-const CANVAS_W = 960;
-const CANVAS_H = 540;
-const frame = windowSetup(W, H, CANVAS_W, CANVAS_H);
+// The screen canvas of the fake page is 1920 x 1080: the strip and the Markers along its edges, the scene inside.
+const CANVAS_W = 1920;
+const CANVAS_H = 1080;
+// Faint Markers are harder to read than black ones: the screen's Marker_Size Feature would grow them,
+// so the window is set up at FAINT_TEST_SCALE.
+const frame = windowSetup(W, H, CANVAS_W, CANVAS_H, { scale: FAINT_TEST_SCALE });
 const { fit } = frame.geo;
 let server;
 
@@ -68,8 +70,8 @@ async function openSimulator(room, options) {
   inner.body.appendChild(canvas);
   win.iframeDocument = inner;
 
-  // What the screen announces: the Marker size and the window rectangle (the strip's outer edge) in scene units.
-  screen.client.send({ t: 'all', channel: 'loupe:phone', retain: 'marker-frame', body: { size: frame.geo.size, seq: 1, win: frame.geo.win } });
+  // What the screen announces: the Marker size, the window rectangle (the strip's outer edge) in scene units, and the deeper faint strip.
+  screen.client.send({ t: 'all', channel: 'loupe:phone', retain: 'marker-frame', body: { size: frame.geo.size, seq: 1, win: frame.geo.win, faint: true } });
   const scene = fm.renderFaintScene(CANVAS_W, CANVAS_H, blockIndexForScreen(screen.number), { ...colors, size: frame.geo.sizePx });
   // The lens imports the Test_App with the asked colours; anything else comes from the project.
   const importModule = (url) => (new URL(url).pathname === APP

@@ -17,6 +17,7 @@ export default {
   // Screen: clock, numbers. Lens: clock, tilt, numbers.
   features: ['clock', 'tilt', { name: 'numbers', options: { label: 'second' } }],
   screen: {
+    background: '#1d2b3a', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#1d2b3a';

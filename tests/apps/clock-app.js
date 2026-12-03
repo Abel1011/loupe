@@ -163,6 +163,7 @@ export default {
   meta: { title: 'Clock test app' },
   features: [{ name: 'clock', options: { pollMs: 200 } }],
   screen: {
+    background: '#222', // the letterbox matches the scene
     setup(api) {
       apis.screen = api;
       flashes.screen = [];

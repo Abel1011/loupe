@@ -105,6 +105,7 @@ export default {
   meta: { title: 'Class mode test app' },
   features: ['class-mode'],
   screen: {
+    background: '#14202c', // the letterbox matches the scene
     setup(api) {
       screenApi = api;
       placeButtons = [

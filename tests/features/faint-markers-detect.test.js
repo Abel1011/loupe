@@ -13,14 +13,14 @@ import {
   loadFeatureLogic, renderFrame, detectMarkers, blockIds, markerCornerPairs, solveHomography, BLOCK_COUNT,
 } from '../../lib/index.js';
 import { createRng, int, bool, homography } from '../rng.js';
-import { windowSetup } from './faint-window.js';
+import { windowSetup, FAINT_TEST_SCALE } from './faint-window.js';
 
 const fm = await loadFeatureLogic('faint-markers');
 
 // The window is the screen canvas: the strip and the Markers along its edges, the 1920 x 1080 scene inside.
 const W = 1920;
 const H = 1080;
-const win = windowSetup(W, H, 1920, 1080);
+const win = windowSetup(W, H, 1920, 1080, { scale: FAINT_TEST_SCALE });
 const VIEWS = 12;
 const SIM_OUTSIDE = 70; // what the Simulated_Camera sees past the screen
 /** Views like a phone held at the screen: landscape or portrait, perspective and roll. */

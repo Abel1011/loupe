@@ -504,7 +504,7 @@ test('lens: a Sensor_Source from the start options replaces the phone sensors fo
 test('lens: the Marker layout hook and the screen Marker_Frame message set the Marker_Size the lens matches against', async () => {
   const s = await startSession('lens-hooks-layout');
   try {
-    const size = Math.round(markerSize(W, H) * 1.5);
+    const size = markerSize(W, H, { scale: 2.6 });
     const big = buildMarkerFrame(W, H, s.block, size);
     const normal = buildMarkerFrame(W, H, s.block);
     assert.ok(big.length < normal.length, 'larger Markers, fewer of them');
@@ -529,7 +529,7 @@ test('lens: the Marker layout hook and the screen Marker_Frame message set the M
     s.ctx.markerLayout.onFrame((m) => announced.push(m));
     s.screen.client.send({ t: 'all', channel: 'loupe:phone', retain: 'marker-frame', body: { size, seq: 1 } });
     await until(() => announced.length === 1, 2000, 'the Marker_Frame message');
-    assert.deepEqual(announced, [{ size, seq: 1, win: null, layout: big }], 'without a window the frame lies along the scene edge');
+    assert.deepEqual(announced, [{ size, seq: 1, win: null, faint: false, layout: big }], 'without a window the frame lies along the scene edge');
     assert.deepEqual(s.ctx.markerLayout.get(), [big]);
     s.camera.show(markerPicture(s.block, size));
     s.run(3);
@@ -541,7 +541,7 @@ test('lens: the Marker layout hook and the screen Marker_Frame message set the M
     s.screen.client.send({ t: 'all', channel: 'loupe:phone', retain: 'marker-frame', body: { size: winSize, seq: 2, win } });
     await until(() => announced.length === 2, 2000, 'the Marker_Frame message with a window');
     const framed = buildWindowFrame(win, s.block, winSize);
-    assert.deepEqual(announced[1], { size: winSize, seq: 2, win, layout: framed });
+    assert.deepEqual(announced[1], { size: winSize, seq: 2, win, faint: false, layout: framed });
     assert.deepEqual(s.ctx.markerLayout.get(), [framed]);
     assert.ok(framed.every((m) => m.x < 0 || m.y < 0 || m.x + m.size > W || m.y + m.size > H), 'the Markers lie outside the scene');
     s.camera.show(windowPicture(s.block));

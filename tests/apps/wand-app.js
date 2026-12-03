@@ -15,6 +15,7 @@ export default {
   meta: { title: 'Wand test app' },
   features: ['wand'],
   screen: {
+    background: '#14202c', // the letterbox matches the scene
     setup(api) {
       seen.screen.length = 0;
       const wand = api.features.wand;

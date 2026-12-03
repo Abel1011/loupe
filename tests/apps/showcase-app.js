@@ -27,6 +27,7 @@ export default {
   meta: { title: 'Showcase test app' },
   features: ['showcase'],
   screen: {
+    background: '#1d2b3a', // the letterbox matches the scene
     setup(api) {
       seen.changes = [];
       seen.marks = [];

@@ -40,8 +40,8 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 6.1, 6.7, 6.9, 7.7_
 
   - [x] 1.4 Make the Marker layout in `lib/core/markers/frame.js` follow the Marker_Size
-    - Add the pure `markerLayout(W, H, block, size)` of design Adjustment 4; `buildMarkerFrame(W, H, block, sizeScenePx?)` calls it with the size defaulting to `markerSize(W, H)`, so without a size the result is today's 24-Marker frame, unchanged
-    - Rule: quiet-zone box side `q = 4·size/3`, `fit(E) = floor(E / q)`; `kS = fit(shorter side)` Markers along each shorter edge and `kL = min(fit(longer side), 14 − kS)` along each longer edge, corners included and evenly spaced, so the total `2·kS + 2·kL − 4` is at most 24 and never grows as the size grows
+    - Add the pure `markerLayout(W, H, block, size)` of design Adjustment 4; `buildMarkerFrame(W, H, block, sizeScenePx?)` calls it with the size defaulting to `markerSize(W, H)`, so without a size the result is the frame of that window (markerSize: 6.8% of the shorter side, 36 px at least, 22% at most)
+    - Rule: marker centres on the strip's centre line (strip = `size + 2·size/6`, plus `0.75·size` with `faint`), `fit(span) = floor(span / (4·size/3)) + 1` with span = edge − strip, corners included and evenly spaced; at most 12 gaps (24 Markers), shared between the two edge directions in proportion to their spans, so the total never grows as the size grows
     - Number the Markers clockwise from the top-left corner with ids taken from the start of the Screen_Page's Marker_Block of 24 ids; throw when not even the four corner Markers fit
     - The layout is a pure function of the scene size and the Marker_Size; there is no fixed step set and no special 16-Marker frame
     - _Requirements: 3.3, 3.4, 4.14, 14.3, 14.8, 14.9, 14.11_
@@ -71,10 +71,10 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
   - [x] 1.9 Write property test for the variable Marker layout
     - **Property 19: The Marker layout fits the scene at every scale and loses Markers as it grows**
     - **Validates: Requirements 14.3, 14.8, 14.9, 14.11**
-    - File: `tests/marker-layout.test.js`; for generated scene sizes and Marker_Scales from 1 to 2.6 (Marker_Size = Marker_Scale × `markerSize(W, H)`), `buildMarkerFrame` through `lib/index.js` keeps a Marker at each of the four corners, at most 24 Markers with distinct ids from the block, every quiet zone inside the scene, no two quiet zones overlapping, and a Marker count that never grows as the Marker_Scale grows
+    - File: `tests/marker-layout.test.js`; for generated scene sizes and Marker_Scales from 1 to 2.6 (Marker_Size = `markerSize(W, H, { scale })`), `buildMarkerFrame` through `lib/index.js` keeps a Marker at each of the four corners, at most 24 Markers with distinct ids from the block, every quiet zone inside the scene, no two quiet zones overlapping, and a Marker count that never grows as the Marker_Scale grows
 
   - [x] 1.10 Write unit tests for the variable Marker layout
-    - Without a size, `buildMarkerFrame` returns today's 24-Marker frame; on 1920×1080 the Marker_Scales 1, 1.2, 1.44, 1.728, 2.074, 2.488 and 2.6 give 24, 24, 24, 18, 14, 12 and 10 Markers with the four corners kept; a size where the corners do not fit throws
+    - Without a size, `buildMarkerFrame` returns the default frame of the window; on 1920×1080 the Marker_Scales 1, 1.2, 1.44, 1.728, 2.074 and 2.6 give 24, 24, 24, 24, 24 and 18 Markers (24, 24, 24, 24, 22 and 14 with faint colours) with the four corners kept; a size where the corners do not fit throws
     - File: `tests/marker-layout.test.js`
     - _Requirements: 3.3, 14.3, 14.8, 14.11_
 

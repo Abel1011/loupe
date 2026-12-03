@@ -14,6 +14,7 @@ export default {
   id: 'counter',
   meta: { title: 'Counter test app' },
   screen: {
+    background: '#f4f1ea', // the letterbox matches the scene
     setup(api) {
       state = { ...emptyCounts(), perPhone: {} };
       api.sendRetained('state', state);

@@ -58,16 +58,16 @@ test('a module without a default export is rejected', () => {
   assert.throws(() => validateApp({ notDefault: 1 }), /default export/);
 });
 
-test('screen.paper and screen.background are optional CSS colours, white by default, and a wrong value is named', () => {
+test('screen.paper and screen.background are optional CSS colours, a white paper and a dark background by default, and a wrong value is named', () => {
   const noop = () => {};
   const app = (screen = {}) => ({ id: 'looks', screen: { setup: noop, draw: noop, ...screen }, lens: { setup: noop, draw: noop } });
 
-  // Without them the strip and the letterbox are white, and the App's own object is not changed.
-  assert.deepEqual(validateApp({ default: app() }).look, { paper: '#fff', background: '#fff' });
-  assert.deepEqual(DEFAULT_LOOK, { paper: '#fff', background: '#fff' });
+  // Without them the strip is white and the letterbox is dark (#10141c), and the App's own object is not changed.
+  assert.deepEqual(validateApp({ default: app() }).look, { paper: '#fff', background: '#10141c' });
+  assert.deepEqual(DEFAULT_LOOK, { paper: '#fff', background: '#10141c' });
 
   // Either one, or both; the value is kept as given (trimmed).
-  assert.deepEqual(validateApp({ default: app({ paper: '#f5f0e6' }) }).look, { paper: '#f5f0e6', background: '#fff' });
+  assert.deepEqual(validateApp({ default: app({ paper: '#f5f0e6' }) }).look, { paper: '#f5f0e6', background: '#10141c' });
   assert.deepEqual(validateApp({ default: app({ background: ' rgb(10, 20, 30) ' }) }).look, { paper: '#fff', background: 'rgb(10, 20, 30)' });
   assert.deepEqual(validateApp({ default: app({ paper: '#eee', background: '#102030' }) }).look, { paper: '#eee', background: '#102030' });
 

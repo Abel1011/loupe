@@ -22,6 +22,7 @@ export default {
   meta: { title: '3D layer test app' },
   features: ['layer3d'],
   screen: {
+    background: '#1d2b3a', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#1d2b3a';

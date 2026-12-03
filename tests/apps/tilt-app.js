@@ -14,6 +14,7 @@ export default {
   meta: { title: 'Tilt test app' },
   features: ['tilt'],
   screen: {
+    background: '#1d2b3a', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#1d2b3a';

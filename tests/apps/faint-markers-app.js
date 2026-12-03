@@ -22,6 +22,7 @@ export function faintMarkersApp(options = {}) {
     meta: { title: 'Faint markers test app' },
     features: Object.keys(options).length ? [{ name: 'faint-markers', options }] : ['faint-markers'],
     screen: {
+      background, // the letterbox matches the scene (the light colour)
       setup() {},
       draw(g, api) {
         g.fillStyle = background;

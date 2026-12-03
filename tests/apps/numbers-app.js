@@ -10,6 +10,7 @@ export default {
   meta: { title: 'Numbers test app' },
   features: ['numbers'],
   screen: {
+    background: '#20303f', // the letterbox matches the scene
     setup() {},
     draw(g, api) {
       g.fillStyle = '#20303f';

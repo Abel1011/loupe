@@ -18,8 +18,8 @@ export default async function sharpChecks(kit) {
 
   // The middle of the left border of each corner Marker, in scene units (the Markers lie outside the scene, in the strip).
   const borderPoints = () => {
-    const { size, win } = screenWin.loupeScreen.frame;
-    const markers = buildWindowFrame(win, lens.block, size);
+    const { size, win, faint } = screenWin.loupeScreen.frame;
+    const markers = buildWindowFrame(win, lens.block, size, { faint });
     const corners = [
       markers.reduce((a, m) => (m.x + m.y < a.x + a.y ? m : a)),
       markers.reduce((a, m) => (m.x - m.y > a.x - a.y ? m : a)),
