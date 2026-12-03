@@ -10,29 +10,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  loadFeatureLogic, renderFrame, detectMarkers, buildMarkerFrame, blockIds, markerSize, markerCornerPairs, solveHomography, mapPoint, BLOCK_COUNT,
+  loadFeatureLogic, renderFrame, detectMarkers, blockIds, markerCornerPairs, solveHomography, BLOCK_COUNT,
 } from '../../lib/index.js';
 import { createRng, int, bool, homography } from '../rng.js';
+import { windowSetup } from './faint-window.js';
 
 const fm = await loadFeatureLogic('faint-markers');
 
+// The window is the screen canvas: the strip and the Markers along its edges, the 1920 x 1080 scene inside.
 const W = 1920;
 const H = 1080;
+const win = windowSetup(W, H, 1920, 1080);
 const VIEWS = 12;
 const SIM_OUTSIDE = 70; // what the Simulated_Camera sees past the screen
-const CORNERS = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
-
-/** Tracking_Error: RMS distance in picture pixels between the scene corners mapped by the two homographies. */
-function trackingError(Hest, Htrue) {
-  let sum = 0;
-  for (const c of CORNERS) {
-    const a = mapPoint(Hest, c);
-    const b = mapPoint(Htrue, c);
-    sum += (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
-  }
-  return Math.sqrt(sum / CORNERS.length);
-}
-
 /** Views like a phone held at the screen: landscape or portrait, perspective and roll. */
 function views(seed) {
   const rng = createRng(seed);
@@ -42,7 +32,7 @@ function views(seed) {
     const height = landscape ? 540 : 960;
     const block = int(rng, 0, BLOCK_COUNT - 1);
     const { H: Hm } = homography(rng, {
-      sceneW: W, sceneH: H, width, height, solve: solveHomography,
+      sceneW: win.winW, sceneH: win.winH, width, height, solve: solveHomography,
       fill: landscape ? [0.6, 0.95] : [0.85, 1.0], tilt: 0.06, roll: 0.25,
     });
     return { width, height, block, Hm };
@@ -55,12 +45,12 @@ test('faint-markers: plain Simulated_Camera frames at a Faint_Contrast of 32 are
   const options = fm.faintDetectorOptions();
   const scenes = new Map();
   const results = views(26003).map(({ width, height, block, Hm }) => {
-    if (!scenes.has(block)) scenes.set(block, fm.renderFaintScene(W, H, block, colors));
-    const frame = renderFrame({ scenePixels: scenes.get(block).pixels, sceneW: W, sceneH: H, H: Hm, width, height, outside: SIM_OUTSIDE, samples: 2 });
+    if (!scenes.has(block)) scenes.set(block, fm.renderFaintScene(win.winW, win.winH, block, { ...colors, size: win.geo.sizePx }));
+    const frame = renderFrame({ scenePixels: scenes.get(block).pixels, sceneW: win.winW, sceneH: win.winH, H: Hm, width, height, outside: SIM_OUTSIDE, samples: 2 });
     const found = detectMarkers(frame.gray, width, height, blockIds(block), options);
     if (found.length < 4) return { found: found.length, error: null };
-    const solved = solveHomography(markerCornerPairs(found, buildMarkerFrame(W, H, block, undefined, markerSize(W, H))));
-    return { found: found.length, error: solved.ok ? trackingError(solved.H, Hm) : null };
+    const solved = solveHomography(markerCornerPairs(found, win.markers(block)));
+    return { found: found.length, error: solved.ok ? win.trackingError(solved.H, Hm) : null };
   });
   const summary = results.map((r) => `${r.found} Markers, ${r.error === null ? 'no Homography' : `${r.error.toFixed(3)} px`}`).join('; ');
   for (const r of results) {

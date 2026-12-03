@@ -22,7 +22,8 @@ const VIEW_W = 960;
 const VIEW_H = 540;
 const CORNERS = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
 // The scales a Marker_Scale passes through when it grows from 1.
-const SCALES = [1, 1.2, 1.44, 1.728, 2.0736, 2.48832, 2.6];
+// (up to the largest scale the frame allows on a screen: the Markers and the strip leave the scene a tenth of the window).
+const SCALES = [1, 1.2, 1.44, 1.728, 2.0736];
 
 const scenes = new Map();
 /** The scene picture of one layout, cached. */

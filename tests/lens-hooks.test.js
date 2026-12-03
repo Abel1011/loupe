@@ -10,7 +10,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  startLens, DEFAULT_SCENE, solveHomography, mapPoint, buildMarkerFrame, markerSize, drawMarker, renderFrame,
+  startLens, DEFAULT_SCENE, solveHomography, mapPoint, buildMarkerFrame, buildWindowFrame, frameGeometry, markerSize, drawMarker, renderFrame,
   DICTIONARY, blockIndexForScreen,
 } from '../lib/index.js';
 import featuresApp from './apps/features-app.js';
@@ -53,6 +53,25 @@ function markerPicture(block, size = markerSize(W, H)) {
   return pictures.get(key);
 }
 
+// A screen window of 1600 x 700 px with the strip and the Markers along its edges and the scene inside.
+// The camera sees the window's corners at WINDOW_QUAD; `frame.truth` is where it then sees the scene's corners.
+const WINDOW = frameGeometry({ sceneW: W, sceneH: H, winW: 1600, winH: 700 });
+const WINDOW_QUAD = [{ x: 40, y: 70 }, { x: 920, y: 60 }, { x: 930, y: 480 }, { x: 30, y: 470 }];
+const WINDOW_TO_PICTURE = solveHomography([{ x: 0, y: 0 }, { x: 1600, y: 0 }, { x: 1600, y: 700 }, { x: 0, y: 700 }].map((from, i) => ({ from, to: WINDOW_QUAD[i] }))).H;
+const WINDOW_TRUTH = CORNERS.map((c) => mapPoint(WINDOW_TO_PICTURE, { x: WINDOW.fit.offsetX + WINDOW.fit.scale * c.x, y: WINDOW.fit.offsetY + WINDOW.fit.scale * c.y }));
+
+/** The camera picture of the screen window holding the Marker_Frame of `block`. */
+function windowPicture(block) {
+  const { fit, stripPx, win, size } = WINDOW;
+  const pixels = new Uint8Array(1600 * 700).fill(170);
+  for (let y = 0; y < 700; y++) {
+    for (let x = 0; x < 1600; x++) if (x < stripPx || y < stripPx || x >= 1600 - stripPx || y >= 700 - stripPx) pixels[y * 1600 + x] = 255;
+  }
+  for (const m of buildWindowFrame(win, block, size)) {
+    drawMarker(pixels, 1600, 700, fit.offsetX + fit.scale * m.x, fit.offsetY + fit.scale * m.y, fit.scale * m.size, DICTIONARY[m.id]);
+  }
+  return renderFrame({ scenePixels: pixels, sceneW: 1600, sceneH: 700, H: WINDOW_TO_PICTURE, width: VIEW_W, height: VIEW_H, samples: 2 }).gray;
+}
 /** A frame source like the real camera: show(gray) sets what it sees from the next frame. */
 function createCamera(doc) {
   const picture = doc.createElement('canvas');
@@ -510,11 +529,24 @@ test('lens: the Marker layout hook and the screen Marker_Frame message set the M
     s.ctx.markerLayout.onFrame((m) => announced.push(m));
     s.screen.client.send({ t: 'all', channel: 'loupe:phone', retain: 'marker-frame', body: { size, seq: 1 } });
     await until(() => announced.length === 1, 2000, 'the Marker_Frame message');
-    assert.deepEqual(announced, [{ size, seq: 1 }]);
+    assert.deepEqual(announced, [{ size, seq: 1, win: null, layout: big }], 'without a window the frame lies along the scene edge');
     assert.deepEqual(s.ctx.markerLayout.get(), [big]);
     s.camera.show(markerPicture(s.block, size));
     s.run(3);
     glued(s.lens.sceneToCss, 'the announced Marker_Size');
+
+    // With a window rectangle the Markers lie in a strip around the scene, outside it, and the
+    // lens still maps the scene exactly.
+    const { win, size: winSize } = WINDOW;
+    s.screen.client.send({ t: 'all', channel: 'loupe:phone', retain: 'marker-frame', body: { size: winSize, seq: 2, win } });
+    await until(() => announced.length === 2, 2000, 'the Marker_Frame message with a window');
+    const framed = buildWindowFrame(win, s.block, winSize);
+    assert.deepEqual(announced[1], { size: winSize, seq: 2, win, layout: framed });
+    assert.deepEqual(s.ctx.markerLayout.get(), [framed]);
+    assert.ok(framed.every((m) => m.x < 0 || m.y < 0 || m.x + m.size > W || m.y + m.size > H), 'the Markers lie outside the scene');
+    s.camera.show(windowPicture(s.block));
+    s.run(3);
+    CORNERS.forEach((c, i) => near(s.lens.sceneToCss(c), WINDOW_TRUTH[i], 2, `the announced window, corner ${i}`));
   } finally {
     await s.close();
   }

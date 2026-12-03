@@ -67,10 +67,10 @@ test('Feature: loupe-core, Property 12: Marker frame ids are distinct, within bl
     screen: int(rng, 0, 1000),
   }), 300, ({ w, h, block, other, screen }) => {
     const markers = buildMarkerFrame(w, h, block);
-    assert.equal(markers.length, MARKERS_PER_FRAME);
+    assert.ok(markers.length >= 20 && markers.length <= MARKERS_PER_FRAME, 'a square window gets 20 Markers, others up to 24');
     const { start, end } = blockRange(block);
     const ids = new Set(markers.map((m) => m.id));
-    assert.equal(ids.size, MARKERS_PER_FRAME);
+    assert.equal(ids.size, markers.length);
     for (const m of markers) {
       assert.ok(m.id >= start && m.id < end && end <= DICTIONARY.length);
       const cell = m.size / 6;
@@ -90,11 +90,12 @@ test('markers sit along all four sides without overlapping', () => {
   const markers = buildMarkerFrame(1920, 1080, 0);
   const size = markers[0].size;
   const cell = size / 6;
+  const edge = cell + 0.75 * size; // a Marker's distance from the window edge: its quiet-zone cell and the light margin
   const near = (v, t) => Math.abs(v - t) < 1e-6;
-  assert.equal(markers.filter((m) => near(m.y, cell)).length, 7);
-  assert.equal(markers.filter((m) => near(m.y, 1080 - cell - size)).length, 7);
-  assert.equal(markers.filter((m) => near(m.x, cell)).length, 7);
-  assert.equal(markers.filter((m) => near(m.x, 1920 - cell - size)).length, 7);
+  assert.equal(markers.filter((m) => near(m.y, edge)).length, 8);
+  assert.equal(markers.filter((m) => near(m.y, 1080 - edge - size)).length, 8);
+  assert.equal(markers.filter((m) => near(m.x, edge)).length, 6);
+  assert.equal(markers.filter((m) => near(m.x, 1920 - edge - size)).length, 6);
   for (const a of markers) {
     for (const b of markers) {
       if (a === b) continue;

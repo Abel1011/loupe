@@ -14,11 +14,12 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { startSimulator, blockIndexForScreen, markerSize, renderFrame, loadFeatureLogic, DEFAULT_SCENE } from '../../lib/index.js';
+import { startSimulator, blockIndexForScreen, renderFrame, loadFeatureLogic, multiply3, DEFAULT_SCENE } from '../../lib/index.js';
 import * as realisticCamera from '../../lib/features/realistic-camera/index.js';
 import { faintMarkersApp } from '../apps/faint-markers-app.js';
 import { startTestServer, host, until } from '../helpers.js';
 import { createFakeWindow, createFakeDocument } from '../fake-dom.js';
+import { windowSetup } from './faint-window.js';
 
 const fm = await loadFeatureLogic('faint-markers');
 
@@ -26,6 +27,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const APP = '/tests/apps/faint-markers-app.js';
 const { width: W, height: H } = DEFAULT_SCENE;
 const FRAMES = 20;
+// The screen canvas of the fake page is 960 x 540: the strip and the Markers along its edges, the scene inside.
+const CANVAS_W = 960;
+const CANVAS_H = 540;
+const frame = windowSetup(W, H, CANVAS_W, CANVAS_H);
+const { fit } = frame.geo;
 let server;
 
 before(async () => {
@@ -33,11 +39,13 @@ before(async () => {
 });
 after(() => server.close());
 
-/** A stand-in Simulator Feature: replaces each frame with the faint Marker scene through the frame's True_Pose. */
+/** A stand-in Simulator Feature: replaces each frame with the faint screen picture (strip, Markers) through the frame's True_Pose. */
 function faintScreenFilter(context, scenePixels) {
+  // Window pixels -> scene units, then the True_Pose's scene -> picture homography.
+  const toScene = [1 / fit.scale, 0, -fit.offsetX / fit.scale, 0, 1 / fit.scale, -fit.offsetY / fit.scale, 0, 0, 1];
   return context.addFrameFilter(({ width, height, truePose }) => {
     if (!truePose?.H) return undefined;
-    return renderFrame({ scenePixels, sceneW: W, sceneH: H, H: truePose.H, width, height, outside: 70, samples: 2 }).gray;
+    return renderFrame({ scenePixels, sceneW: CANVAS_W, sceneH: CANVAS_H, H: multiply3(truePose.H, toScene), width, height, outside: 70, samples: 2 }).gray;
   });
 }
 
@@ -54,16 +62,15 @@ async function openSimulator(room, options) {
   inner.body.dataset.room = room;
   const canvas = inner.createElement('canvas');
   canvas.className = 'loupe-screen-canvas';
-  canvas.width = 960;
-  canvas.height = 540;
-  canvas.dataset.scene = `${W} ${H} 0.5 0 0`;
+  canvas.width = CANVAS_W;
+  canvas.height = CANVAS_H;
+  canvas.dataset.scene = `${W} ${H} ${fit.scale} ${fit.offsetX} ${fit.offsetY}`;
   inner.body.appendChild(canvas);
   win.iframeDocument = inner;
 
-  // What the screen's faint-markers part announces: the light band, one Marker_Size wide.
-  const size = markerSize(W, H);
-  screen.client.send({ t: 'all', channel: 'loupe:phone', retain: 'marker-frame', body: { size, seq: 1, inset: size } });
-  const scene = fm.renderFaintScene(W, H, blockIndexForScreen(screen.number), colors);
+  // What the screen announces: the Marker size and the window rectangle (the strip's outer edge) in scene units.
+  screen.client.send({ t: 'all', channel: 'loupe:phone', retain: 'marker-frame', body: { size: frame.geo.size, seq: 1, win: frame.geo.win } });
+  const scene = fm.renderFaintScene(CANVAS_W, CANVAS_H, blockIndexForScreen(screen.number), { ...colors, size: frame.geo.sizePx });
   // The lens imports the Test_App with the asked colours; anything else comes from the project.
   const importModule = (url) => (new URL(url).pathname === APP
     ? Promise.resolve({ default: app })

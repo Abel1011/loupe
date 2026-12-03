@@ -15,6 +15,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startScreen, startLens, loadFeatureLogic, DEFAULT_SCENE, solveHomography, mapPoint, drawMarker, renderFrame, DICTIONARY,
+  frameGeometry, buildWindowFrame,
 } from '../../lib/index.js';
 import markerSizeApp from '../apps/marker-size-app.js';
 import { startTestServer, host, join, until } from '../helpers.js';
@@ -32,8 +33,39 @@ const CORNERS = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }]
 // Where the camera sees the scene's corners, in picture pixels (one picture pixel is one CSS pixel).
 const QUAD = [{ x: 120, y: 70 }, { x: 850, y: 60 }, { x: 860, y: 480 }, { x: 100, y: 470 }];
 const TRUE_H = solveHomography(CORNERS.map((from, i) => ({ from, to: QUAD[i] }))).H;
-const BASE = markerSizeForScale(1, W, H); // 108
-const GROWN = markerSizeForScale(1.2, W, H); // 130
+const BASE = markerSizeForScale(1, W, H); // 108: the Marker_Size of a frame laid along the scene's own edge (a screen with no window)
+
+// The screen page of the main test is a 1600 x 700 window: the strip and the Markers along its edges,
+// the scene inside. The camera is fixed: it sees the four window corners at WINDOW_QUAD, in picture pixels.
+const WIN_W = 1600;
+const WIN_H = 700;
+const WINDOW_QUAD = [{ x: 40, y: 70 }, { x: 920, y: 60 }, { x: 930, y: 480 }, { x: 30, y: 470 }];
+const WINDOW_CORNERS = [{ x: 0, y: 0 }, { x: WIN_W, y: 0 }, { x: WIN_W, y: WIN_H }, { x: 0, y: WIN_H }];
+const WINDOW_H = solveHomography(WINDOW_CORNERS.map((from, i) => ({ from, to: WINDOW_QUAD[i] }))).H;
+const geoOf = (scale) => frameGeometry({ sceneW: W, sceneH: H, winW: WIN_W, winH: WIN_H, scale });
+const GROWN = geoOf(1.2).size; // the Marker_Size in scene units after the first grow step
+/** Where the camera sees the scene's corners, in picture pixels, while the screen shows the frame of scale. */
+function truthAt(scale) {
+  const { fit } = geoOf(scale);
+  return CORNERS.map((c) => mapPoint(WINDOW_H, { x: fit.offsetX + fit.scale * c.x, y: fit.offsetY + fit.scale * c.y }));
+}
+const windowPictures = new Map();
+/** The camera picture of the screen window showing the frame of scale: strip, Markers and the scene in between. */
+function windowPicture(block, scale) {
+  const key = `${block}:${scale}`;
+  if (!windowPictures.has(key)) {
+    const { fit, stripPx, win, size } = geoOf(scale);
+    const pixels = new Uint8Array(WIN_W * WIN_H).fill(170);
+    for (let y = 0; y < WIN_H; y++) {
+      for (let x = 0; x < WIN_W; x++) if (x < stripPx || y < stripPx || x >= WIN_W - stripPx || y >= WIN_H - stripPx) pixels[y * WIN_W + x] = 255;
+    }
+    for (const m of buildWindowFrame(win, block, size)) {
+      drawMarker(pixels, WIN_W, WIN_H, fit.offsetX + fit.scale * m.x, fit.offsetY + fit.scale * m.y, fit.scale * m.size, DICTIONARY[m.id]);
+    }
+    windowPictures.set(key, renderFrame({ scenePixels: pixels, sceneW: WIN_W, sceneH: WIN_H, H: WINDOW_H, width: VIEW_W, height: VIEW_H, samples: 2 }).gray);
+  }
+  return windowPictures.get(key);
+}
 
 let server;
 before(async () => {
@@ -45,7 +77,7 @@ after(() => server.close());
 
 const BLANK = new Uint8Array(VIEW_W * VIEW_H).fill(90);
 const pictures = new Map();
-/** The camera picture of a scene showing the Marker_Frame of `block` at `size`. */
+/** The camera picture of a scene whose frame lies along its own edge (no window), for a screen that sends no window. */
 function markerPicture(block, size) {
   const key = `${block}:${size}`;
   if (!pictures.has(key)) {
@@ -117,13 +149,13 @@ async function startPhone(room, { show = null } = {}) {
   return phone;
 }
 
-/** RMS distance in CSS px between where the lens puts the scene corners and where the camera sees them; null when it has no Homography. */
-function trackingError(lens) {
+/** RMS distance in CSS px between where the lens puts the scene corners and where the camera sees them (	ruth, four picture points); null when it has no Homography. */
+function trackingError(lens, truth) {
   let sum = 0;
   for (let i = 0; i < CORNERS.length; i++) {
     const at = lens.sceneToCss(CORNERS[i]);
     if (!at) return null;
-    sum += (at.x - QUAD[i].x) ** 2 + (at.y - QUAD[i].y) ** 2;
+    sum += (at.x - truth[i].x) ** 2 + (at.y - truth[i].y) ** 2;
   }
   return Math.sqrt(sum / CORNERS.length);
 }
@@ -217,8 +249,9 @@ test('marker-size: a phone without Markers for 2.5 s grows the Marker_Scale by 1
   };
   const before = drawScreen();
   assert.equal(before.length, 24);
-  assert.equal(before[0].w, BASE);
+  assert.equal(before[0].w, geoOf(1).size);
   assert.equal(feature.scale, 1);
+  assert.equal(feature.size, geoOf(1).size);
 
   // A watcher in the room, like a phone that only listens.
   const watcher = await join(server, screen.roomId);
@@ -226,7 +259,12 @@ test('marker-size: a phone without Markers for 2.5 s grows the Marker_Scale by 1
   const seeing = [await startPhone(screen.roomId), await startPhone(screen.roomId)];
   const blind = await startPhone(screen.roomId);
   const phones = [...seeing, blind];
-  for (const ph of seeing) ph.camera.show(markerPicture(ph.lens.block, BASE));
+  // Each seeing phone starts with the camera on the screen's first frame; 	ruth is where the camera sees the scene's corners now.
+  const show = (ph, scale) => {
+    ph.camera.show(windowPicture(ph.lens.block, scale));
+    ph.truth = truthAt(scale);
+  };
+  for (const ph of seeing) show(ph, 1);
   blind.camera.show(BLANK);
   assert.equal(seeing[0].lens.block, screen.block);
 
@@ -246,13 +284,13 @@ test('marker-size: a phone without Markers for 2.5 s grows the Marker_Scale by 1
         t.sinceStart++;
       }
       if (t.started && !t.finished) {
-        const error = trackingError(ph.lens);
+        const error = trackingError(ph.lens, ph.truth);
         t.frames++;
         if (error === null) t.lost++;
         else t.worst = Math.max(t.worst, error);
         if (!ph.api.changing) t.finished = true;
       }
-      if (screenShowsNew && afterDraw > delays[i]) ph.camera.show(markerPicture(ph.lens.block, GROWN));
+      if (screenShowsNew && afterDraw > delays[i]) show(ph, 1.2);
     });
   });
   try {
@@ -264,8 +302,8 @@ test('marker-size: a phone without Markers for 2.5 s grows the Marker_Scale by 1
     assert.equal(screen.canvas.ops.length, 0, 'the screen has drawn nothing since');
 
     // The retained size reaches the watcher while the screen still shows the old frame.
-    const announced = await watcher.client.waitFor((m) => m.t === 'all' && m.channel === PHONE && m.retain === 'marker-frame', 3000, 'the retained size');
-    assert.deepEqual(announced.body, { size: GROWN, seq: 1 });
+    const announced = await watcher.client.waitFor((m) => m.t === 'all' && m.channel === PHONE && m.retain === 'marker-frame' && m.body.seq === 2, 3000, 'the retained size');
+    assert.deepEqual(announced.body, { size: GROWN, seq: 2, win: geoOf(1.2).win }, 'the size and the window of the grown frame');
     assert.equal(screen.canvas.ops.length, 0, 'the size is announced before any new Marker is drawn');
     for (const ph of seeing) await until(() => ph.api.changing, 2000, 'a phone hears of the new size');
 
@@ -275,7 +313,7 @@ test('marker-size: a phone without Markers for 2.5 s grows the Marker_Scale by 1
     assert.ok(after.length <= before.length, `${after.length} Markers after, ${before.length} before`);
     assert.ok(after.length >= 4);
     assert.ok(after.every((o) => o.w === GROWN), 'every Marker has the new size');
-    assert.deepEqual(after.map((o) => [o.x, o.y]), markerLayout(W, H, screen.block, GROWN).map((m) => [m.x, m.y]));
+    assert.deepEqual(after.map((o) => [o.x, o.y]), buildWindowFrame(geoOf(1.2).win, screen.block, GROWN).map((m) => [m.x, m.y]));
 
     // Every phone follows the change: the lens solves against both layouts, then the new one alone.
     for (const [i, ph] of seeing.entries()) {
@@ -287,12 +325,12 @@ test('marker-size: a phone without Markers for 2.5 s grows the Marker_Scale by 1
       assert.ok(trace[i].worst <= 1.0, `phone ${i}: Tracking_Error ${trace[i].worst.toFixed(3)} px RMS`);
     }
     assert.equal(feature.scale, 1.2, 'one change only');
-    assert.equal(sizeMessages(watcher.client).length, 1, 'the size was announced once');
+    assert.deepEqual(sizeMessages(watcher.client).map((m) => m.body.seq), [1, 2], 'the frame was announced at the start and once for the change');
 
     // A phone that joins later is told the size at once.
     const late = await join(server, screen.roomId);
     const replay = await late.client.waitFor((m) => m.t === 'all' && m.channel === PHONE && m.retain === 'marker-frame');
-    assert.deepEqual(replay.body, { size: GROWN, seq: 1 });
+    assert.deepEqual(replay.body, { size: GROWN, seq: 2, win: geoOf(1.2).win });
     await late.client.close();
 
     // A phone that sees nothing ends the change on its own after 2 s of camera time.

@@ -1,7 +1,7 @@
 // App contract: a wrong app shape is reported at once, naming every fault.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateApp, DEFAULT_SCENE, LIBRARY_CHANNEL } from '../lib/index.js';
+import { validateApp, DEFAULT_SCENE, DEFAULT_LOOK, LIBRARY_CHANNEL } from '../lib/index.js';
 import { forAll, appObject, int, pick } from './rng.js';
 
 // Ways to break an app, each with the property name the error must mention.
@@ -56,4 +56,25 @@ test('Feature: loupe-core, Property 25: Contract validation accepts valid apps a
 
 test('a module without a default export is rejected', () => {
   assert.throws(() => validateApp({ notDefault: 1 }), /default export/);
+});
+
+test('screen.paper and screen.background are optional CSS colours, white by default, and a wrong value is named', () => {
+  const noop = () => {};
+  const app = (screen = {}) => ({ id: 'looks', screen: { setup: noop, draw: noop, ...screen }, lens: { setup: noop, draw: noop } });
+
+  // Without them the strip and the letterbox are white, and the App's own object is not changed.
+  assert.deepEqual(validateApp({ default: app() }).look, { paper: '#fff', background: '#fff' });
+  assert.deepEqual(DEFAULT_LOOK, { paper: '#fff', background: '#fff' });
+
+  // Either one, or both; the value is kept as given (trimmed).
+  assert.deepEqual(validateApp({ default: app({ paper: '#f5f0e6' }) }).look, { paper: '#f5f0e6', background: '#fff' });
+  assert.deepEqual(validateApp({ default: app({ background: ' rgb(10, 20, 30) ' }) }).look, { paper: '#fff', background: 'rgb(10, 20, 30)' });
+  assert.deepEqual(validateApp({ default: app({ paper: '#eee', background: '#102030' }) }).look, { paper: '#eee', background: '#102030' });
+
+  // Not a colour string: the error names the property.
+  for (const [key, value] of [['paper', 42], ['paper', ''], ['paper', '   '], ['background', {}], ['background', null], ['paper', ['#fff']]]) {
+    assert.throws(() => validateApp({ default: app({ [key]: value }) }), new RegExp(`screen\\.${key}: expected a CSS colour string`), `${key} = ${JSON.stringify(value)}`);
+  }
+  // Both wrong: both are named.
+  assert.throws(() => validateApp({ default: app({ paper: 1, background: 2 }) }), /screen\.paper:.*screen\.background:/);
 });

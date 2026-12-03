@@ -12,13 +12,15 @@
 // window by hand, and read the fake canvas's drawing operations.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startScreen, startLens, markerSize, DEFAULT_SCENE } from '../../lib/index.js';
+import { startScreen, startLens, frameGeometry, DEFAULT_SCENE } from '../../lib/index.js';
 import * as faintMarkers from '../../lib/features/faint-markers/index.js';
 import faintApp, { faintMarkersApp } from '../apps/faint-markers-app.js';
 import { startTestServer, host, until } from '../helpers.js';
 import { createFakeWindow } from '../fake-dom.js';
 
-const SIDE = markerSize(DEFAULT_SCENE.width, DEFAULT_SCENE.height); // 108: the outer square of a Marker
+// The outer square of a Marker, in scene units, in the 1600 x 900 window of these pages.
+const GEO = frameGeometry({ sceneW: DEFAULT_SCENE.width, sceneH: DEFAULT_SCENE.height, winW: 1600, winH: 900 });
+const SIDE = GEO.size;
 
 let server;
 before(async () => {
@@ -91,6 +93,11 @@ test('faint-markers: without options the screen draws every Marker in #a4a4a4 on
     assert.equal(markerSquares({ ops }, '#a4a4a4').length, 24, 'the 24 Markers are dark gray');
     assert.equal(markerSquares({ ops }, '#000').length, 0, 'no black Marker is left');
     assert.ok(ops.some((o) => o.op === 'fillRect' && o.fillStyle === '#c8c8c8' && o.w < SIDE), 'the 0 bits are light gray');
+    // The light colour is also the strip along the four window edges (the one light band; there is no separate one).
+    const d = GEO.stripPx;
+    const light = ops.filter((o) => o.op === 'fillRect' && o.fillStyle === '#c8c8c8');
+    const piece = (x, y, w, h) => light.some((o) => Math.abs(o.x - x) < 1e-6 && Math.abs(o.y - y) < 1e-6 && Math.abs(o.w - w) < 1e-6 && Math.abs(o.h - h) < 1e-6);
+    assert.ok(piece(0, 0, 1600, d) && piece(0, 900 - d, 1600, d) && piece(0, d, d, 900 - 2 * d) && piece(1600 - d, d, d, 900 - 2 * d), 'the strip is the light colour');
   } finally {
     screen.stop();
   }

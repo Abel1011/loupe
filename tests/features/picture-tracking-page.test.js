@@ -21,7 +21,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  startScreen, startLens, loadFeatureLogic, DEFAULT_SCENE, solveHomography, buildMarkerFrame, drawMarker, renderFrame, DICTIONARY,
+  startScreen, startLens, loadFeatureLogic, DEFAULT_SCENE, solveHomography, mapPoint, buildWindowFrame, frameGeometry, drawMarker, renderFrame, DICTIONARY,
 } from '../../lib/index.js';
 import { createPictureTrackingApp } from '../apps/picture-tracking-app.js';
 import { startTestServer, join, until } from '../helpers.js';
@@ -35,9 +35,16 @@ const VIEW_H = 540;
 const FRAME_MS = 33;
 const CHANNEL = 'loupe:picture-tracking';
 const CORNERS = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
-// Where the camera sees the scene's corners, in picture pixels (one picture pixel is one CSS pixel).
-const QUAD = [{ x: 120, y: 70 }, { x: 850, y: 60 }, { x: 860, y: 480 }, { x: 100, y: 470 }];
-const TRUE_H = solveHomography(CORNERS.map((from, i) => ({ from, to: QUAD[i] }))).H;
+// The screen page is a 1600 x 700 window: the strip and the Markers along its edges, the scene inside.
+// The camera is fixed: it sees the window's corners at WINDOW_QUAD, in picture pixels (one picture pixel is one CSS pixel).
+const WIN_W = 1600;
+const WIN_H = 700;
+const GEO = frameGeometry({ sceneW: W, sceneH: H, winW: WIN_W, winH: WIN_H });
+const WINDOW_QUAD = [{ x: 40, y: 70 }, { x: 920, y: 60 }, { x: 930, y: 480 }, { x: 30, y: 470 }];
+const WINDOW_CORNERS = [{ x: 0, y: 0 }, { x: WIN_W, y: 0 }, { x: WIN_W, y: WIN_H }, { x: 0, y: WIN_H }];
+const WINDOW_H = solveHomography(WINDOW_CORNERS.map((from, i) => ({ from, to: WINDOW_QUAD[i] }))).H;
+// Where the camera sees the scene's corners.
+const QUAD = CORNERS.map((c) => mapPoint(WINDOW_H, { x: GEO.fit.offsetX + GEO.fit.scale * c.x, y: GEO.fit.offsetY + GEO.fit.scale * c.y }));
 const BLANK = new Uint8Array(VIEW_W * VIEW_H).fill(90);
 
 let server;
@@ -73,9 +80,21 @@ const pictures = new Map();
 function cameraPicture(sceneApp, block) {
   const key = `${sceneApp.texture}:${block}`;
   if (!pictures.has(key)) {
-    const pixels = Uint8Array.from(sceneApp.paint(W, H));
-    if (block !== null) for (const m of buildMarkerFrame(W, H, block)) drawMarker(pixels, W, H, m.x, m.y, m.size, DICTIONARY[m.id]);
-    pictures.set(key, renderFrame({ scenePixels: pixels, sceneW: W, sceneH: H, H: TRUE_H, width: VIEW_W, height: VIEW_H, samples: 2 }).gray);
+    // The window: white, the scene painted at its place inside it, then the Markers in the strip.
+    const { fit } = GEO;
+    const pixels = new Uint8Array(WIN_W * WIN_H).fill(255);
+    const sw = Math.round(W * fit.scale);
+    const sh = Math.round(H * fit.scale);
+    const scene = sceneApp.paint(sw, sh);
+    const ox = Math.round(fit.offsetX);
+    const oy = Math.round(fit.offsetY);
+    for (let y = 0; y < sh; y++) pixels.set(scene.subarray(y * sw, (y + 1) * sw), (oy + y) * WIN_W + ox);
+    if (block !== null) {
+      for (const m of buildWindowFrame(GEO.win, block, GEO.size)) {
+        drawMarker(pixels, WIN_W, WIN_H, fit.offsetX + fit.scale * m.x, fit.offsetY + fit.scale * m.y, fit.scale * m.size, DICTIONARY[m.id]);
+      }
+    }
+    pictures.set(key, renderFrame({ scenePixels: pixels, sceneW: WIN_W, sceneH: WIN_H, H: WINDOW_H, width: VIEW_W, height: VIEW_H, samples: 2 }).gray);
   }
   return pictures.get(key);
 }

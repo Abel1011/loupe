@@ -4,7 +4,7 @@ Loupe is a template for apps where a phone becomes a magic lens over a big scree
 
 The library does the hard parts:
 
-- finding the screen in the phone's camera, using coded markers drawn along the screen's border;
+- finding the screen in the phone's camera, using coded markers drawn in a light strip along the edges of the whole window;
 - computing the homography (the perspective transform) every frame, and smoothing it;
 - the shared room that joins the screen and the phones, with automatic reconnect;
 - touch: tap, drag, pinch and twist, reported in scene coordinates.
@@ -55,12 +55,14 @@ export default {
   scene: { width: 1920, height: 1080 }, // optional; scene coordinates, 1920 x 1080 by default
 
   screen: {
+    paper: '#fff',      // optional; CSS colour of the strip that holds the markers (white by default)
+    background: '#fff', // optional; CSS colour of the room between the strip and the scene (white by default)
     setup(api) {
       api.sendRetained('state', { taps: 0 }); // phones that join later get this at once
     },
     draw(g, api, time) {
-      // g is a 2D canvas context in scene coordinates. The marker frame is drawn
-      // on top, along the border, so keep important things away from the edges.
+      // g is a 2D canvas context in scene coordinates, clipped to the scene. The marker
+      // frame lies outside the scene, in the strip around it, so the whole scene is yours.
       g.fillStyle = '#123';
       g.fillRect(0, 0, api.scene.width, api.scene.height);
     },
@@ -92,6 +94,16 @@ export default {
   },
 };
 ```
+
+### The marker frame
+
+The screen page draws a frame around the **whole window**, not on the scene: a strip in the app's paper colour along the four window edges, with the markers inside it, evenly spaced along each edge (corners included). The scene keeps its aspect ratio and is centred inside the strip. Any room left between the strip and the scene (the letterbox) is painted in the app's ackground colour. Markers never sit on the scene.
+
+- **Size.** A marker's side is a tenth of the window's shorter side, times the *marker scale*. The strip is one marker's quiet zone plus a light margin deep: 4/3 + 0.75 = 2.08 marker sides. On a 1920 x 1080 window that is 108 px markers in a 225 px strip, and a 16:9 scene fills about 58% of the window height.
+- **Count.** As many markers fit along each edge as the size allows, at most 24 in all. At scale 1 a 16:9 window gets 24 (8 along the top and bottom, 6 down each side) and a square window gets 20. Larger markers give fewer.
+- **Scale.** The marker-size Feature grows the scale by 1.2 up to 2.6 when a phone cannot see the markers, and shrinks it again. A bigger marker means a deeper strip and a smaller scene, so the screen stops at the scale that still leaves the scene a tenth of the window's shorter side (about 2.16).
+- **Colours.** paper should be a light colour: it is also the markers' own light colour. With the aint-markers Feature the strip is the light faint colour and the markers are the dark faint colour, so the strip is the one light band; there is no separate band.
+- **Phones.** The screen sends the marker side and the window rectangle (both in scene units, the rectangle usually reaching below zero and past the scene's width and height) in the retained marker-frame message { size, seq, win: [x, y, w, h] } on loupe:phone. The phones build the same layout from it, so what they map to the scene is exact. Touches and your layer still use scene coordinates.
 
 Open it with `?app=/apps/hello.js` on the screen page or the simulator. The screen page owns the app's state; the relay only passes messages and keeps the last retained message per key. Messages are JSON and at most 64 KB. Sound starts off: call `api.audio.enable()` from a tap before playing sounds.
 

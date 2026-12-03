@@ -7,7 +7,7 @@
 // a plain reference model of the rules; the scale must match after every event.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadFeatureLogic, markerSize, buildMarkerFrame, DEFAULT_SCENE } from '../../lib/index.js';
+import { loadFeatureLogic, markerSize, buildMarkerFrame, maxMarkerScale, DEFAULT_SCENE } from '../../lib/index.js';
 import { forAll, int, float, bool, pick } from '../rng.js';
 
 const logic = await loadFeatureLogic('marker-size');
@@ -197,13 +197,13 @@ test('a report older than 5 s is ignored, and the controller does not change the
   assert.equal(stale.changed, false);
 });
 
-test('the layout re-export gives the 24-Marker frame at the default size and fewer at larger sizes', () => {
+test('the layout re-export gives the 24-Marker frame at the default size and fewer at larger sizes, up to the largest scale the frame allows', () => {
   const { width: W, height: H } = DEFAULT_SCENE;
   const base = logic.markerLayout(W, H, 0, markerSize(W, H));
   assert.deepEqual(base, buildMarkerFrame(W, H, 0));
   assert.equal(base.length, 24);
   let last = 24;
-  for (let s = 1; s <= 2.6; s *= 1.2) {
+  for (let s = 1; s <= maxMarkerScale(); s *= 1.2) {
     const n = logic.markerLayout(W, H, 0, markerSizeForScale(s, W, H)).length;
     assert.ok(n <= last && n <= 24 && n >= 4);
     last = n;

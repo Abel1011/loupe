@@ -7,7 +7,7 @@
 // and join phones through the real relay (tests/helpers.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startScreen, buildMarkerFrame, markerSize, featureChannel } from '../lib/index.js';
+import { startScreen, buildWindowFrame, frameGeometry, maxMarkerScale, featureChannel } from '../lib/index.js';
 import featuresApp from './apps/features-app.js';
 import { createProbeFeature } from './features/probe-feature.js';
 import { startTestServer, join, until } from './helpers.js';
@@ -142,13 +142,16 @@ test('draw stages run in order, scene stages in scene coordinates under the fram
   screen.stop();
 });
 
-test('Marker_Frame size, colours and shown setting apply from the next frame; a late phone gets the size', async () => {
+test('Marker_Frame scale, colours and shown setting apply from the next frame; a late phone gets the size and window', async () => {
   const p = page();
   const { screen, probe } = await startWith(p);
   const [clock] = contexts(probe);
   const { markerFrame } = clock;
-  const base = markerSize(W, H);
-  assert.equal(markerFrame.getSize(), base);
+  // The fake window is 400 x 800: the Marker side is a tenth of the shorter side, in pixels.
+  const geoAt = (scale) => frameGeometry({ sceneW: W, sceneH: H, winW: p.win.innerWidth, winH: p.win.innerHeight, scale });
+  const base = geoAt(1);
+  assert.equal(markerFrame.getScale(), 1);
+  assert.equal(markerFrame.getSize(), base.size);
   assert.deepEqual(markerFrame.getColors(), { dark: '#000', light: '#fff' });
   assert.equal(markerFrame.isShown(), true);
 
@@ -166,22 +169,26 @@ test('Marker_Frame size, colours and shown setting apply from the next frame; a 
   assert.ok(fills(screen.canvas, '#e0f0ff').length > 24, 'quiet zones and 0 bits in the new light colour');
   assert.equal(fills(screen.canvas, '#000').length, 0);
 
-  // Size: the layout is rebuilt with fewer, bigger Markers.
-  const size = Math.round(base * 1.728);
-  const expected = buildMarkerFrame(W, H, screen.block, size);
+  // Scale: the layout is rebuilt with fewer, bigger Markers, a deeper strip and a smaller scene.
+  const grown = geoAt(1.728);
+  const expected = buildWindowFrame(grown.win, screen.block, grown.size);
   assert.ok(expected.length < 24);
-  markerFrame.setSize(size);
-  assert.equal(markerFrame.getSize(), size);
+  assert.ok(grown.fit.scale < base.fit.scale && grown.stripPx > base.stripPx);
+  markerFrame.setScale(1.728);
+  assert.equal(markerFrame.getScale(), 1.728);
+  assert.equal(markerFrame.getSize(), grown.size);
   screen.canvas.ops.length = 0;
   p.win.runFrames(1);
   const squares = fills(screen.canvas, '#203040');
   assert.equal(squares.length, expected.length, 'the frame has the new layout\'s Marker count');
   assert.deepEqual(squares.map((o) => [o.x, o.y, o.w]), expected.map((m) => [m.x, m.y, m.size]), 'each Marker at its new place and size');
-  assert.equal(screen.metrics.entries().find((e) => e.name === 'marker size').value, size, 'the Marker_Size metric follows');
+  assert.equal(screen.metrics.entries().find((e) => e.name === 'marker size').value, grown.size, 'the Marker_Size metric follows');
 
-  // A size whose corner Markers do not fit is refused and changes nothing.
-  assert.throws(() => markerFrame.setSize(H));
-  assert.equal(markerFrame.getSize(), size);
+  // Not a positive number: refused, nothing changes.
+  assert.throws(() => markerFrame.setScale(0), TypeError);
+  assert.throws(() => markerFrame.setScale('big'), TypeError);
+  assert.equal(markerFrame.getScale(), 1.728);
+  assert.equal(markerFrame.getSize(), grown.size);
 
   // Shown: hidden from the next frame on.
   markerFrame.setShown(false);
@@ -195,14 +202,107 @@ test('Marker_Frame size, colours and shown setting apply from the next frame; a 
   p.win.runFrames(1);
   assert.equal(fills(screen.canvas, '#203040').length, expected.length);
 
-  // A phone that joins later gets the retained Marker_Size on "loupe:phone".
+  // A phone that joins later gets the latest retained marker-frame message on "loupe:phone".
   const phone = await join(server, screen.roomId);
   const sizeMessage = await phone.client.waitFor((m) => m.t === 'all' && m.channel === PHONE && m.retain === 'marker-frame');
-  assert.deepEqual(sizeMessage.body, { size, seq: 1 });
+  assert.deepEqual(sizeMessage.body, { size: grown.size, seq: 2, win: grown.win }, 'size and window, after the first message made at start');
   screen.stop();
   await phone.client.close();
 });
 
+test('a scale above the largest the frame allows is limited to it, so the scene keeps room', async () => {
+  const p = page();
+  const { screen, probe } = await startWith(p);
+  const [clock] = contexts(probe);
+  const { markerFrame } = clock;
+  const largest = maxMarkerScale();
+  markerFrame.setScale(2.6); // what the marker-size Feature reaches after its last grow step
+  assert.equal(markerFrame.getScale(), largest);
+  const geo = frameGeometry({ sceneW: W, sceneH: H, winW: p.win.innerWidth, winH: p.win.innerHeight, scale: largest });
+  assert.equal(markerFrame.getSize(), geo.size);
+  const { scale } = sceneInCanvas(screen.canvas);
+  assert.ok(Math.abs(scale - geo.fit.scale) < 1e-12 && scale > 0, 'the scene is still drawn');
+  assert.ok(H * scale >= 0.1 * p.win.innerHeight - 1e-6 || W * scale >= 0.1 * p.win.innerWidth - 1e-6, 'a tenth of the window is left for the scene');
+  p.win.runFrames(1);
+  screen.stop();
+});
+
+test('the page draws a strip in the paper colour along all four window edges with the Markers inside it, and the letterbox in the background colour', async () => {
+  const p = page();
+  // features-app with its own paper and background colours (the optional screen.paper and screen.background).
+  const app = { ...featuresApp, screen: { ...featuresApp.screen, paper: '#f5f0e6', background: '#203040' } };
+  const probe = createProbeFeature({ document: p.doc, window: p.win });
+  const screen = await startScreen({
+    root: p.root, app, location: p.location, search: p.search, importFeature: async () => probe,
+  });
+  assert.equal(screen.ok, true, screen.error);
+  await until(() => screen.client.state === 'connected' && screen.block !== null, 2000, 'the screen hosts its room');
+  const winW = p.win.innerWidth;
+  const winH = p.win.innerHeight;
+  const geo = frameGeometry({ sceneW: W, sceneH: H, winW, winH });
+  const d = geo.stripPx;
+
+  screen.canvas.ops.length = 0;
+  p.win.runFrames(1);
+  const ops = screen.canvas.ops.filter((o) => o.op === 'fillRect');
+  const at = (pred) => ops.findIndex(pred);
+  const near = (a, b) => Math.abs(a - b) < 1e-6;
+
+  // The App's background covers the whole window first.
+  const back = at((o) => o.fillStyle === '#203040');
+  assert.equal(back, 0, 'the background is painted first');
+  assert.ok(ops[back].x === 0 && ops[back].y === 0 && ops[back].w >= winW && ops[back].h >= winH, 'and covers the whole window');
+
+  // The paper strip: four pieces along the window edges, edge to edge, one quiet-zone box deep.
+  const paper = ops.filter((o) => o.fillStyle === '#f5f0e6');
+  const piece = (x, y, w, h) => paper.some((o) => near(o.x, x) && near(o.y, y) && near(o.w, w) && near(o.h, h));
+  assert.ok(piece(0, 0, winW, d), 'top piece');
+  assert.ok(piece(0, winH - d, winW, d), 'bottom piece');
+  assert.ok(piece(0, d, d, winH - 2 * d), 'left piece');
+  assert.ok(piece(winW - d, d, d, winH - 2 * d), 'right piece');
+  assert.ok(at((o) => near(o.w, winW) && near(o.h, d) && o.fillStyle === '#f5f0e6') > back, 'the strip is drawn over the background');
+
+  // The scene sits inside the strip, with the room left over showing the background.
+  const { scale, offsetX, offsetY } = sceneInCanvas(screen.canvas);
+  assert.ok(offsetX >= d - 1e-6 && offsetY >= d - 1e-6 && offsetX + W * scale <= winW - d + 1e-6 && offsetY + H * scale <= winH - d + 1e-6, 'the scene is inside the strip');
+  assert.ok(offsetY > d + 1, 'a letterbox is left above and below the scene');
+  assert.ok(at((o) => o.fillStyle === APP_FILL) > at((o) => near(o.w, winW) && near(o.h, d) && o.fillStyle === '#f5f0e6'), 'the scene is drawn after the strip');
+
+  // The Markers are drawn in the paper colour's quiet zones, inside the strip and not over the scene.
+  const darkSquares = ops.filter((o) => o.fillStyle === '#000');
+  assert.equal(darkSquares.length, 24);
+  for (const o of darkSquares) {
+    const x0 = offsetX + scale * o.x;
+    const y0 = offsetY + scale * o.y;
+    const x1 = x0 + scale * o.w;
+    const y1 = y0 + scale * o.w;
+    const overScene = x1 > offsetX + 1e-6 && x0 < offsetX + W * scale - 1e-6 && y1 > offsetY + 1e-6 && y0 < offsetY + H * scale - 1e-6;
+    assert.equal(overScene, false, 'no Marker lies over the scene');
+    const insideStrip = x0 >= -1e-6 && y0 >= -1e-6 && x1 <= winW + 1e-6 && y1 <= winH + 1e-6
+      && !(x1 > d + 1e-6 && x0 < winW - d - 1e-6 && y1 > d + 1e-6 && y0 < winH - d - 1e-6);
+    assert.ok(insideStrip, 'every Marker lies inside the strip');
+  }
+  assert.deepEqual(screen.canvas.dataset.scene.split(' ').slice(0, 2).map(Number), [W, H]);
+
+  // The phones are told the Marker size and the window rectangle, in scene units.
+  const phone = await join(server, screen.roomId);
+  const message = await phone.client.waitFor((m) => m.t === 'all' && m.channel === PHONE && m.retain === 'marker-frame');
+  assert.deepEqual(message.body, { size: geo.size, seq: 1, win: geo.win });
+  assert.ok(geo.win[0] < 0 && geo.win[1] < 0 && geo.win[2] > W && geo.win[3] > H, 'the window reaches past the scene on every side');
+  screen.stop();
+  await phone.client.close();
+});
+
+test('without screen.paper and screen.background the strip and the background are white', async () => {
+  const p = page();
+  const { screen } = await startWith(p);
+  p.win.runFrames(1);
+  const ops = screen.canvas.ops.filter((o) => o.op === 'fillRect');
+  assert.equal(ops[0].fillStyle, '#fff', 'the default background is white');
+  assert.ok(ops.some((o) => o.fillStyle === '#fff' && o.x === 0 && o.y === 0 && o.w === p.win.innerWidth), 'the default strip is white');
+  assert.equal(ops.filter((o) => o.fillStyle === '#000').length, 24);
+  screen.stop();
+});
 test('renderScene draws the App\'s scene and the scene stages at the asked size, with or without the frame', async () => {
   const p = page();
   const { screen, probe } = await startWith(p);
@@ -327,6 +427,10 @@ test('a screen button sits outside the scene, at least 32×32 CSS px, and calls 
   const overlaps = box.left < scene.left + scene.width && scene.left < box.left + box.width
     && box.top < scene.top + scene.height && scene.top < box.top + box.height;
   assert.equal(overlaps, false, 'the button is outside the scene area');
+  // The frame leaves a column at the right edge for the button, so no Marker is under it.
+  const reduced = frameGeometry({ sceneW: W, sceneH: H, winW: p.win.innerWidth - 44, winH: p.win.innerHeight });
+  assert.ok(box.left >= p.win.innerWidth - 44 - 1e-6, 'the button is in the column outside the frame');
+  assert.equal(screen.metrics.entries().find((e) => e.name === 'marker size').value, reduced.size, 'the frame follows the narrower window');
 
   button.click();
   assert.equal(presses, 1);
@@ -353,7 +457,7 @@ test('the screen writes its baseline metrics', async () => {
   assert.ok(Math.abs(value('fps').value - 63.5) < 1, `drawn frames per second: ${value('fps').value}`);
   assert.equal(value('fps').unit, 'frames/s');
   assert.equal(value('phones').value, 1);
-  assert.equal(value('marker size').value, markerSize(W, H));
+  assert.equal(value('marker size').value, frameGeometry({ sceneW: W, sceneH: H, winW: p.win.innerWidth, winH: p.win.innerHeight }).size);
   assert.ok(value('room messages').value > 0, 'the join and the colour were counted');
   screen.stop();
   await phone.client.close();

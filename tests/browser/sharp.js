@@ -1,10 +1,11 @@
 // Browser check for `sharp`, run by tests/browser-tests.js with the kit. With
-// the Simulated_Camera, the Sharp_Copy is drawn over the screen area of the
-// camera picture. The copy is the scene without the Marker_Frame, so where the
-// camera shows a Marker's dark border, the lens shows the App's green board
-// while the copy is on, and the dark border again when it is off.
+// the Simulated_Camera, the Sharp_Copy is drawn over the scene area of the
+// camera picture. The copy is the scene alone: the Marker_Frame (the strip and
+// the Markers along the window edges, outside the scene) is never covered, so a
+// Marker's dark border stays visible whether the copy is on or off, and the
+// scene area shows the App's green board.
 
-import { buildMarkerFrame } from '/lib/index.js';
+import { buildWindowFrame } from '/lib/index.js';
 
 const APP = '/tests/apps/sharp-app.js';
 
@@ -14,9 +15,10 @@ export default async function sharpChecks(kit) {
   const scene = { width: 1920, height: 1080 }; // DEFAULT_SCENE, the scene of sharp-app
   const sharp = () => lens.features.sharp;
 
-  // The middle of the left border of each corner Marker, in scene units.
+  // The middle of the left border of each corner Marker, in scene units (the Markers lie outside the scene, in the strip).
   const borderPoints = () => {
-    const markers = buildMarkerFrame(scene.width, scene.height, lens.block);
+    const { size, win } = screenWin.loupeScreen.frame;
+    const markers = buildWindowFrame(win, lens.block, size);
     const corners = [
       markers.reduce((a, m) => (m.x + m.y < a.x + a.y ? m : a)),
       markers.reduce((a, m) => (m.x - m.y > a.x - a.y ? m : a)),
@@ -46,21 +48,21 @@ export default async function sharpChecks(kit) {
     assert(copy.v === sent.v, `the lens shows copy ${copy.v}, the screen sent ${sent.v}`);
   });
 
-  await check('sharp: the copy covers the screen area, Markers included, in perspective', async () => {
+  await check('sharp: the copy covers the scene area in perspective and leaves the Markers in the strip alone', async () => {
     sharp().setShown(true);
     await sleep(300);
     await frames(sim);
     const points = borderPoints();
     points.forEach((p, i) => {
       const px = pixelAt(p);
-      assert(isGreen(px), `corner ${i}: the copy's green board is drawn over the Marker, got rgb(${px})`);
+      assert(isDark(px), `corner ${i}: the Marker in the strip stays visible under the copy, got rgb(${px})`);
     });
     // Inside the scene too: the board colour, away from the text lines and the lens ring.
     const inside = pixelAt({ x: scene.width * 0.2, y: scene.height * 0.85 });
     assert(isGreen(inside), `inside the screen area the copy shows, got rgb(${inside})`);
   });
 
-  await check('sharp: with the tool off the camera picture shows again', async () => {
+  await check('sharp: with the tool off the Markers are still seen and the scene area shows the board', async () => {
     sim.document.querySelector('.loupe-tool[aria-label="Sharp copy"]').click();
     assert(!sharp().isShown(), 'the tool turned the copy off');
     await frames(sim);
@@ -69,6 +71,8 @@ export default async function sharpChecks(kit) {
       const px = pixelAt(p);
       assert(isDark(px), `corner ${i}: the camera shows the Marker's dark border, got rgb(${px})`);
     });
+    const inside = pixelAt({ x: scene.width * 0.2, y: scene.height * 0.85 });
+    assert(isGreen(inside), `the scene area shows the board, got rgb(${inside})`);
     sim.document.querySelector('.loupe-tool[aria-label="Sharp copy"]').click();
     assert(sharp().isShown(), 'the tool turned the copy on again');
   });
