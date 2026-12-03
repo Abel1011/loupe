@@ -199,6 +199,9 @@ test('marker-size: a phone reports once a second on its own channel, with tracki
       const gap = stamps[i] - stamps[i - 1];
       assert.ok(gap >= 800 && gap <= 1300, `${gap} ms between reports`);
     }
+    // The Feature_Api tells what the phone's own text shows.
+    assert.equal(phone.api.tracking, true);
+    assert.ok(phone.api.medianPx > 25 && phone.api.medianPx < 70, `the phone sees ${phone.api.medianPx} px`);
   } finally {
     stop();
     phone.stop();
@@ -374,4 +377,31 @@ test('marker-size: stopping the pages ends the reports and leaves nothing behind
   assert.equal(sp.win.listenerCount, 0);
   assert.deepEqual(sp.root.children, []);
   await screen.client.close();
+});
+
+test('marker-size: the screen Feature_Api lists the latest report of each phone, for the Test_App text', async () => {
+  const sp = page({ wide: true });
+  const screen = await startScreen({ root: sp.root, app: markerSizeApp, location: sp.location, search: sp.search });
+  assert.equal(screen.ok, true, screen.error);
+  await until(() => screen.client.state === 'connected' && screen.block !== null, 2000, 'the screen hosts its room');
+  const feature = screen.features['marker-size'];
+  assert.deepEqual(feature.reports, []);
+  const phone = await startPhone(screen.roomId);
+  phone.camera.show(windowPicture(phone.lens.block, 1));
+  const stop = every(() => phone.run());
+  try {
+    await until(() => feature.reports.length === 1 && feature.reports[0].tracking, 5000, 'the phone report');
+    const [report] = feature.reports;
+    assert.equal(typeof report.phoneId, 'string');
+    assert.ok(report.medianPx > 10 && report.medianPx < 90, `the screen was told ${report.medianPx} px`);
+    assert.ok(report.sinceMarkersMs < 1000);
+    assert.notEqual(feature.reports[0], report, 'a copy is returned');
+    stop();
+    phone.stop();
+    await until(() => feature.reports.length === 0, 3000, 'the report is dropped when the phone leaves');
+  } finally {
+    stop();
+    phone.stop();
+    screen.stop();
+  }
 });

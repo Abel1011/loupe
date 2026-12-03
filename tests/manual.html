@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loupe manual checks</title>
+  <style>
+    body { font: 18px/1.4 system-ui, sans-serif; margin: 24px; max-width: 60em; }
+    code { background: #eee; padding: 0 4px; }
+    li { margin: 10px 0; }
+    a { font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Loupe manual checks</h1>
+  <p>
+    Open this page on the laptop like this:
+    <code>http://localhost:3000/tests/manual.html?public=https://&lt;your-tunnel&gt;.trycloudflare.com</code>.
+    The <code>public</code> parameter is passed on to every link, so the join QR code points at your tunnel.
+    Open a link on the big screen, then scan the QR code with the phone (Chrome on Android).
+  </p>
+  <p>Each Test_App shows large text on the screen and on the phone about what its Feature is doing.</p>
+  <ul>
+    <li><a href="/screen?app=/tests/apps/thumb-app.js">thumb</a>: hold the big and the small button on the phone; the screen counts each press and release.</li>
+    <li><a href="/screen?app=/tests/apps/zoom-app.js">zoom</a>: zoom in with the tool on the phone; the rings stay glued to the squares.</li>
+    <li><a href="/screen?app=/tests/apps/draw-app.js">draw</a>: draw on the phone; the screen shows the strokes and counts the finished ones.</li>
+    <li><a href="/screen?app=/tests/apps/numbers-app.js">numbers</a>: read the numbers panel (fps, markers, tracking) on both pages.</li>
+    <li><a href="/screen?app=/tests/apps/mic-app.js">mic</a>: press "Microphone" on the phone and blow; the BLOW label lights up only during a blow, and the screen shows the level.</li>
+    <li><a href="/screen?app=/tests/apps/tilt-app.js">tilt</a>: press the sensor button on the phone and tilt it; the bar turns with the roll.</li>
+    <li><a href="/screen?app=/tests/apps/flashlight-app.js">flashlight</a>: press the torch button on the phone; the layer shows whether the torch is on.</li>
+    <li><a href="/screen?app=/tests/apps/clock-app.js">clock</a>: press "Flash in 2 s" on the screen, then on the phone; the screen and every phone flash together. Check "synced, offset, pairs" on the phone.</li>
+    <li><a href="/screen?app=/tests/apps/marker-size-app.js">marker-size</a>: walk away from the screen and back; the marker scale on the screen grows and shrinks, and the phone shows the marker size it sees in px.</li>
+    <li><a href="/screen?app=/tests/apps/wand-app.js">wand</a>: use the wand and touchpad on the phone; the screen lists the gestures it heard.</li>
+    <li><a href="/screen?app=/tests/apps/sharp-app.js">sharp</a>: point at the small text on the board; the sharp copy keeps it readable on the phone.</li>
+    <li><a href="/screen?app=/tests/apps/picture-tracking-app.js">picture-tracking</a>: keep the phone on the screen for a few seconds; the phone says "tracking by: PICTURE" and the screen says why the markers are hidden or shown. Cover the screen to see them come back.</li>
+    <li><a href="/screen?app=/tests/apps/faint-markers-app.js">faint-markers</a>: the markers blend into the scene; the layer frame must stay glued to the screen.</li>
+    <li><a href="/screen?app=/tests/apps/layer3d-app.js">layer3d</a>: look at the 3D pin, box and ball from different sides.</li>
+    <li><a href="/screen?app=/tests/apps/showcase-app.js">showcase</a>: pick up the cube and the ball on the phone and drop them on the screen.</li>
+    <li><a href="/screen?app=/tests/apps/class-mode-app.js">class-mode</a>: press "Open question" on the screen, aim the phone at a box and press Answer, then "Close question"; the screen counts the answers.</li>
+    <li><a href="/screen?app=/tests/apps/measure-app.js">measure</a>: follow the guided run on the phone and read the summary on the screen.</li>
+  </ul>
+  <p>realistic-camera has no page here: it is turned on in the <a href="/simulator?app=/tests/apps/counter-app.js">Simulator</a>, not by apps.</p>
+  <script>
+    // Pass the public tunnel address on to every screen link.
+    const publicUrl = new URLSearchParams(location.search).get('public');
+    if (publicUrl) {
+      for (const link of document.querySelectorAll('a[href^="/screen"]')) {
+        link.href += `&public=${encodeURIComponent(publicUrl)}`;
+      }
+    }
+  </script>
+</body>
+</html>

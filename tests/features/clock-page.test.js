@@ -6,7 +6,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startScreen, startLens, FEATURE_REGISTRY } from '../../lib/index.js';
-import clockApp, { flashes, flashAt } from '../apps/clock-app.js';
+import clockApp, { flashes, flashAt, requestFlash, describeSync, describeFlash } from '../apps/clock-app.js';
 import { startTestServer, until } from '../helpers.js';
 import { createFakeWindow } from '../fake-dom.js';
 
@@ -275,5 +275,37 @@ test('stop() leaves no timer, no listener and no pending callback on either page
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(fired, 0, 'scheduling after stop() does nothing');
   assert.equal(watch.live(), 0, 'scheduling after stop() arms no timer');
+  }
+});
+
+test('the Test_App texts say the sync state and the countdown', () => {
+  assert.equal(describeSync({ synced: false, offset: 0, pairs: 0 }), 'not synced yet (waiting for the screen)');
+  assert.equal(describeSync({ synced: true, offset: -12.34, pairs: 4 }), 'synced, offset -12.3 ms, 4 pairs');
+  assert.equal(describeSync({ synced: true, offset: 5, pairs: 1 }), 'synced, offset 5.0 ms, 1 pair');
+  assert.equal(describeFlash({ pendingAt: null, now: 0, litNow: false }), 'no flash planned');
+  assert.equal(describeFlash({ pendingAt: 3400, now: 2000, litNow: false }), 'flash in 1.4 s');
+  assert.equal(describeFlash({ pendingAt: 3400, now: 3400, litNow: true }), 'FLASH!');
+});
+
+test('the Flash button of the screen and of a phone flashes the screen and every phone together', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone({ skew: 31_000 });
+    const b = await s.addPhone({ skew: -8_000 });
+    await until(() => a.clock.pairCount() >= 4 && b.clock.pairCount() >= 4, 3000, 'both phones in sync');
+    // Only the last phone's lens page is the App's `lens` side in this test file: it shares the app's module state.
+    for (const press of ['screen', 'lens']) {
+      flashes.screen.length = 0;
+      flashes.lens.length = 0;
+      const roomTime = requestFlash(press, 300);
+      assert.equal(typeof roomTime, 'number');
+      await until(() => flashes.screen.length === 1 && flashes.lens.length >= 1, 2000, `${press} button: the flashes`);
+      assert.ok(flashes.screen[0] >= roomTime - 0.5 && flashes.screen[0] < roomTime + CLOSE_MS, `${press} button: the screen flashed at the time asked`);
+      assert.ok(Math.abs(flashes.screen[0] - flashes.lens[0]) < CLOSE_MS, `${press} button: screen and phone flashed together`);
+      await new Promise((r) => setTimeout(r, 100));
+      assert.equal(flashes.screen.length, 1, `${press} button: the screen flashes once`);
+    }
+  } finally {
+    s.close();
   }
 });

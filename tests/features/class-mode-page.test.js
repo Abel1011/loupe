@@ -14,7 +14,7 @@ import {
   startScreen, startLens, DEFAULT_SCENE, solveHomography, buildMarkerFrame, drawMarker, renderFrame, DICTIONARY,
   FEATURE_REGISTRY,
 } from '../../lib/index.js';
-import classApp from '../apps/class-mode-app.js';
+import classApp, { openNextQuestion, closeOpenQuestion, describeScreen, describePhone } from '../apps/class-mode-app.js';
 import { startTestServer, host, join, until } from '../helpers.js';
 import { createFakeWindow } from '../fake-dom.js';
 
@@ -415,4 +415,39 @@ test('class-mode: stop() removes the button, the elements and the drawing of bot
   assert.equal(s.sp.win.listenerCount, 0);
   assert.equal(s.sp.win.pendingFrames, 0);
   assert.equal(s.api.question(), null);
+});
+
+test('the Test_App texts say the question, whether it is open and the answers', () => {
+  const question = { id: 2, prompt: 'Question 2: which box is right?' };
+  assert.deepEqual(describeScreen({ question: null, shown: null, answers: 0 }), ['NO QUESTION YET', 'press "Open question"']);
+  assert.deepEqual(describeScreen({ question, shown: question, answers: 3 }), [`OPEN: ${question.prompt}`, 'answers so far: 3']);
+  assert.deepEqual(describeScreen({ question: null, shown: question, answers: 3 }), [`CLOSED: ${question.prompt}`, 'answers received: 3']);
+  assert.deepEqual(describePhone({ question: null, answer: null, last: null }), ['QUESTION: CLOSED', 'waiting for a question']);
+  assert.deepEqual(describePhone({ question, answer: null, last: null }), ['QUESTION: OPEN', question.prompt, 'not answered yet']);
+  assert.deepEqual(describePhone({ question, answer: { id: 2, x: 10.4, y: 20.6 }, last: null }), ['QUESTION: OPEN', question.prompt, 'answered at 10, 21']);
+  assert.equal(describePhone({ question, answer: { id: 1, x: 1, y: 1 }, last: null })[2], 'not answered yet', 'an answer to an older question does not count');
+});
+
+test('the Open question and Close question buttons open and close the question on the screen and the phones', async () => {
+  const sp = page();
+  const screen = await startScreen({ root: sp.root, app: classApp, location: sp.location, search: sp.search });
+  assert.equal(screen.ok, true, screen.error);
+  await until(() => screen.client.state === 'connected' && screen.block !== null, 2000, 'the screen hosts its room');
+  const watcher = await join(server, screen.roomId);
+  try {
+    const classMode = screen.features['class-mode'];
+    assert.equal(closeOpenQuestion(), false, 'nothing to close yet');
+    const id = openNextQuestion();
+    assert.equal(classMode.question().id, id);
+    assert.match(classMode.question().prompt, /^Question \d+:/);
+    await until(() => watcher.client.messages.some((m) => m.channel === CHANNEL && m.body?.open === true), WAIT, 'the phones are told');
+    sp.win.runFrames(1, 0); // the screen draws the new texts
+    assert.equal(closeOpenQuestion(), true);
+    assert.equal(classMode.question(), null);
+    assert.notEqual(openNextQuestion(), id, 'the next question has the next id');
+    await until(() => watcher.client.messages.some((m) => m.channel === CHANNEL && m.body?.open === false), WAIT, 'the phones are told it closed');
+  } finally {
+    await watcher.client.close();
+    screen.stop();
+  }
 });

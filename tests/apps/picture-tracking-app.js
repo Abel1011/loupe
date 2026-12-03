@@ -72,6 +72,45 @@ function paintRects(rects, width, height) {
   return out;
 }
 
+// ---- what a person checks by hand ------------------------------------------
+// The text is on the page (not drawn in the scene), so it does not change the
+// picture that the phones track by.
+
+const FONT = '700 30px/1.35 ui-monospace, Consolas, monospace';
+const isPage = (page) => new RegExp(`^/${page}(\\.html)?/?$`).test(globalThis.location?.pathname ?? '');
+
+/** The screen's lines: whether the Markers are shown, and why. */
+export function describeScreen({ reason, keypoints }) {
+  return [reason ?? 'picture tracking not available', `scene fingerprint: ${keypoints ?? 'none yet'} keypoints`];
+}
+
+/** A phone's lines: what it tracks by, how many points agree, and the time per frame. */
+export function describePhone({ source, inliers, timeMs, state }) {
+  const by = { markers: 'MARKERS', picture: 'PICTURE', held: 'held (just lost)', none: 'nothing (point at the screen)' }[source] ?? source;
+  return [
+    `tracking by: ${by}`,
+    `inliers: ${inliers ?? '-'}`,
+    `picture time: ${timeMs === null || timeMs === undefined ? '-' : timeMs.toFixed(1)} ms per frame`,
+    ...(state === 'unavailable' ? ['too little texture: the markers stay'] : []),
+  ];
+}
+
+/** A text panel over the page: `at` is the CSS for its place. Only on the given real page (null elsewhere, for example in tests). */
+function makeHud(page, at) {
+  const doc = globalThis.document;
+  if (!doc?.body || !isPage(page)) return null;
+  const box = doc.createElement('div');
+  Object.assign(box.style, {
+    position: 'fixed', zIndex: '20', padding: '10px 14px', borderRadius: '10px', background: '#000', color: '#fff',
+    font: FONT, whiteSpace: 'pre-wrap', boxSizing: 'border-box', pointerEvents: 'none', ...at,
+  });
+  doc.body.appendChild(box);
+  return (lines) => {
+    const text = lines.join('\n');
+    if (box.textContent !== text) box.textContent = text;
+  };
+}
+
 /**
  * createPictureTrackingApp({ texture = 'rich', options }) -> { app, paint, setTexture, texture }
  * `options` are the `picture-tracking` Feature options.
@@ -79,6 +118,7 @@ function paintRects(rects, width, height) {
 export function createPictureTrackingApp({ texture = 'rich', options = null } = {}) {
   let current = texture;
   let rects = rectangles(current);
+  let showOnScreen = null;
   const cache = new Map();
   const app = {
     id: 'picture-tracking-test',
@@ -86,7 +126,16 @@ export function createPictureTrackingApp({ texture = 'rich', options = null } = 
     meta: { title: 'Picture tracking test app' },
     features: [options ? { name: 'picture-tracking', options } : 'picture-tracking'],
     screen: {
-      setup() {},
+      setup(api) {
+        showOnScreen = makeHud('screen', { left: '9%', top: '19%', maxWidth: '60%' });
+        if (showOnScreen) {
+          // The panel's text changes about once a second; it is not part of the scene.
+          setInterval(() => {
+            const f = api.features['picture-tracking'];
+            showOnScreen(describeScreen({ reason: f?.reason, keypoints: f?.keypoints }));
+          }, 250);
+        }
+      },
       draw(g, api) {
         g.fillStyle = `rgb(${BACKGROUND},${BACKGROUND},${BACKGROUND})`;
         g.fillRect(0, 0, api.scene.width, api.scene.height);
@@ -97,7 +146,15 @@ export function createPictureTrackingApp({ texture = 'rich', options = null } = 
       },
     },
     lens: {
-      setup() {},
+      setup(api) {
+        const show = makeHud('lens', { left: '8px', right: '8px', top: '8px' });
+        if (show) {
+          setInterval(() => {
+            const f = api.features['picture-tracking'];
+            show(describePhone({ source: f.source ?? 'none', inliers: f.inliers, timeMs: f.timeMs, state: f.state }));
+          }, 100);
+        }
+      },
       draw(g, api) {
         const { width, height } = api.scene;
         g.strokeStyle = '#7fd';
