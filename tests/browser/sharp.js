@@ -3,7 +3,8 @@
 // camera picture. The copy is the scene alone: the Marker_Frame (the strip and
 // the Markers along the window edges, outside the scene) is never covered, so a
 // Marker's dark border stays visible whether the copy is on or off, and the
-// scene area shows the App's green board.
+// scene area shows the App's green board with the copy on, but only the
+// camera's gray board with it off (the Simulated_Camera has no colour).
 
 import { buildWindowFrame } from '/lib/index.js';
 
@@ -37,6 +38,9 @@ export default async function sharpChecks(kit) {
     return [data[0], data[1], data[2]];
   };
   const isGreen = ([r, g, b]) => g > 100 && g > r + 40 && g > b + 30;
+  // The camera's gray of the board colour (the integer luma the lens uses: 110 for #1f9d55), with a margin for blur.
+  const BOARD_GRAY = (0x1f * 77 + 0x9d * 150 + 0x55 * 29) >> 8;
+  const isGrayBoard = ([r, g, b]) => Math.abs(r - g) < 6 && Math.abs(g - b) < 6 && Math.abs(g - BOARD_GRAY) < 12;
   const isDark = ([r, g, b]) => r < 90 && g < 90 && b < 90;
 
   await check('sharp: the screen sends a copy and the lens decodes it', async () => {
@@ -62,7 +66,7 @@ export default async function sharpChecks(kit) {
     assert(isGreen(inside), `inside the screen area the copy shows, got rgb(${inside})`);
   });
 
-  await check('sharp: with the tool off the Markers are still seen and the scene area shows the board', async () => {
+  await check('sharp: with the tool off the Markers are still seen and the scene area shows the gray camera board', async () => {
     sim.document.querySelector('.loupe-tool[aria-label="Sharp copy"]').click();
     assert(!sharp().isShown(), 'the tool turned the copy off');
     await frames(sim);
@@ -71,8 +75,11 @@ export default async function sharpChecks(kit) {
       const px = pixelAt(p);
       assert(isDark(px), `corner ${i}: the camera shows the Marker's dark border, got rgb(${px})`);
     });
+    // The Simulated_Camera gives gray pictures: the board shows as its gray level (green #1f9d55 is 110),
+    // never as green. Only the colour copy makes it green, so this tells the copy off from on.
     const inside = pixelAt({ x: scene.width * 0.2, y: scene.height * 0.85 });
-    assert(isGreen(inside), `the scene area shows the board, got rgb(${inside})`);
+    assert(isGrayBoard(inside), `the scene area shows the camera's gray board, got rgb(${inside})`);
+    assert(!isGreen(inside), `with the copy off the board is not green, got rgb(${inside})`);
     sim.document.querySelector('.loupe-tool[aria-label="Sharp copy"]').click();
     assert(sharp().isShown(), 'the tool turned the copy on again');
   });
