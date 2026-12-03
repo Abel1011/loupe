@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loupe simulator</title>
+  <link rel="stylesheet" href="/lib/ui/loupe.css">
+  <style>
+    body.loupe-sim { display: flex; gap: 24px; align-items: flex-start; padding: 24px; box-sizing: border-box; height: auto; min-height: 100%; }
+    .loupe-sim-screen { flex: 1 1 auto; min-width: 0; }
+    .loupe-sim-screen iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; background: #000; }
+    .loupe-sim-phone-pane { flex: 0 0 270px; }
+    .loupe-sim-phone { position: relative; width: 270px; height: 480px; overflow: hidden; border-radius: 24px; border: 8px solid #333; background: #000; }
+    .loupe-sim-controls { margin-top: 12px; display: grid; gap: 6px; font-size: 14px; }
+    .loupe-sim-control { display: grid; gap: 2px; }
+  </style>
+</head>
+<body class="loupe-sim">
+  <script type="module">
+    import { startSimulator } from '/lib/sim/simulator-page.js';
+    startSimulator({ root: document.body, search: new URLSearchParams(location.search) });
+  </script>
+</body>
+</html>

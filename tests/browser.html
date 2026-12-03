@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Loupe browser tests</title>
+  <link rel="stylesheet" href="/lib/ui/loupe.css">
+  <style>
+    body { padding: 16px; height: auto; }
+    #results li.pass::marker { content: '✔ '; color: #4c4; }
+    #results li.fail::marker { content: '✖ '; color: #f55; }
+    #results li.fail { color: #f99; }
+    #summary { font-weight: bold; margin: 12px 0; }
+    iframe#sim { width: 1100px; height: 640px; border: 1px solid #444; display: block; }
+  </style>
+</head>
+<body>
+  <h1>Loupe browser tests</h1>
+  <p>Opens the real screen and lens pages in the simulator with the counter test app and uses them the way a person would. Add <code>?auto</code> to run without clicking.</p>
+  <button id="run" type="button">Run the checks</button>
+  <div id="summary"></div>
+  <ol id="results"></ol>
+  <iframe id="sim" title="Simulator"></iframe>
+  <script type="module" src="/tests/browser-tests.js"></script>
+</body>
+</html>

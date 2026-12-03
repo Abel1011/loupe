@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loupe screen</title>
+  <link rel="stylesheet" href="/lib/ui/loupe.css">
+</head>
+<body class="loupe-screen">
+  <script type="module">
+    import { startScreen } from '/lib/screen/screen-page.js';
+    startScreen({ root: document.body, search: new URLSearchParams(location.search) });
+  </script>
+</body>
+</html>

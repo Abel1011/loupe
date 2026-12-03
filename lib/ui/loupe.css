@@ -1,0 +1,16 @@
+/* Loupe pages: screen, lens and simulator. */
+
+html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 16px/1.4 system-ui, sans-serif; }
+
+.loupe-screen, .loupe-lens { position: relative; overflow: hidden; width: 100vw; height: 100vh; }
+.loupe-screen-canvas, .loupe-lens-canvas { position: absolute; inset: 0; display: block; }
+.loupe-lens-canvas { touch-action: none; }
+
+.loupe-join { position: absolute; background: #fff; color: #111; padding: 8px; border-radius: 8px; text-align: center; font-size: 12px; }
+.loupe-join-qr { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.loupe-join-url { display: block; margin-top: 4px; color: #333; word-break: break-all; }
+
+.loupe-status { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(0, 0, 0, 0.75); color: #fff; padding: 8px 14px; border-radius: 20px; z-index: 3; }
+.loupe-hint { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(0, 0, 0, 0.7); color: #fff; padding: 10px 16px; border-radius: 20px; z-index: 2; }
+.loupe-error { position: relative; margin: 12px; padding: 12px 16px; background: #fde8e8; color: #7a1010; border-radius: 8px; z-index: 4; }
+[hidden] { display: none !important; }

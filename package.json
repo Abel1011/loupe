@@ -1,0 +1,16 @@
+{
+  "name": "loupe",
+  "version": "0.1.0",
+  "description": "Template for apps where a phone becomes a magic lens over a big screen.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Abel Mendez",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"tests/**/*.test.js\""
+  }
+}

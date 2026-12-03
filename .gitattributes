@@ -1,0 +1,3 @@
+# Generated and vendored files must keep their exact bytes: tests compare them.
+lib/core/markers/dictionary.js text eol=lf
+lib/vendor/** -text
