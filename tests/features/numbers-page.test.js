@@ -56,16 +56,7 @@ async function startLensPage() {
   const screen = await host(server, room);
   // The lens sees no pictures: the panel needs none.
   const frameSource = { picture: p.doc.createElement('canvas'), grab: () => null };
-  // The lens Feature_Context gives no document; a Feature falls back to the page's global one.
-  const previous = globalThis.document;
-  globalThis.document = p.doc;
-  let lens;
-  try {
-    lens = await startLens({ root: p.root, app: numbersApp, room, location: p.location, search: p.search, frameSource });
-  } finally {
-    if (previous === undefined) delete globalThis.document;
-    else globalThis.document = previous;
-  }
+  const lens = await startLens({ root: p.root, app: numbersApp, room, location: p.location, search: p.search, frameSource });
   assert.equal(lens.ok, true, lens.error);
   return {
     p, handle: lens, control: () => p.doc.body.findAll('loupe-tool')[0],

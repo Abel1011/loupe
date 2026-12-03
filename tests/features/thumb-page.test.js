@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { startLens, blockIndexForScreen } from '../../lib/index.js';
 import thumbApp from '../apps/thumb-app.js';
 import { startTestServer, host, until } from '../helpers.js';
-import { createFakeWindow, createFakeStorage } from '../fake-dom.js';
+import { createFakeWindow } from '../fake-dom.js';
 
 const VIEW_W = 400;
 const VIEW_H = 800;
@@ -29,20 +29,6 @@ const clockStandIn = {
   },
 };
 
-/** Replaces `localStorage` for one test; returns the storage and a restore function. */
-function withStorage(initial = {}) {
-  const storage = createFakeStorage(initial);
-  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => storage });
-  return {
-    storage,
-    restore() {
-      if (before) Object.defineProperty(globalThis, 'localStorage', before);
-      else delete globalThis.localStorage;
-    },
-  };
-}
-
 const boxOf = (el) => ({ left: parseFloat(el.style.left), top: parseFloat(el.style.top), width: parseFloat(el.style.width), height: parseFloat(el.style.height) });
 const centre = (b) => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
 const overlap = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
@@ -57,8 +43,8 @@ function blankCamera(doc) {
 }
 
 /** Starts the lens on a room with the real `thumb` and the Test_App. */
-async function startSession(room) {
-  const { win, doc } = createFakeWindow();
+async function startSession(room, windowOptions = {}) {
+  const { win, doc } = createFakeWindow(windowOptions);
   win.innerWidth = VIEW_W;
   win.innerHeight = VIEW_H;
   // A ResizeObserver double: the test calls `resize()` after changing the root's size.
@@ -114,7 +100,6 @@ async function startSession(room) {
 const labelOf = (tool) => tool.getAttribute('aria-label');
 
 test('thumb: only the enabled Features\' tools show, and the buttons sit within reach of the right thumb', async () => {
-  const mem = withStorage();
   const s = await startSession('thumb-reach');
   try {
     const { tools, buttons } = s.controls();
@@ -135,15 +120,13 @@ test('thumb: only the enabled Features\' tools show, and the buttons sit within 
       assert.ok(VIEW_W - (t.left + t.width) <= 16, 'a tool at the right edge');
       assert.ok(t.top + t.height <= Math.min(fire.top, jump.top), 'above the buttons');
     }
-    assert.equal(mem.storage.getItem(SIDE_KEY), null, 'nothing is stored before the player chooses');
+    assert.equal(s.win.localStorage.getItem(SIDE_KEY), null, 'nothing is stored before the player chooses');
   } finally {
     await s.close();
-    mem.restore();
   }
 });
 
 test('thumb: switching the Holding_Side mirrors the controls and is remembered after a restart', async () => {
-  const mem = withStorage();
   const first = await startSession('thumb-switch-1');
   try {
     const before = first.controls().buttons.map(boxOf);
@@ -156,45 +139,33 @@ test('thumb: switching the Holding_Side mirrors the controls and is remembered a
       assert.ok(Math.abs(after[i].top - before[i].top) < 1e-6);
     }
     assert.ok(boxOf(tools[0]).left <= 16, 'the Tool_Column is on the left edge');
-    assert.equal(mem.storage.getItem(SIDE_KEY), 'left');
+    assert.equal(first.win.localStorage.getItem(SIDE_KEY), 'left');
     assert.equal(first.lens.features.thumb.holdingSide(), 'left');
   } finally {
     await first.close();
   }
   // A restart on the same phone: the choice is still there.
-  const second = await startSession('thumb-switch-2');
+  const second = await startSession('thumb-switch-2', { storage: { [SIDE_KEY]: first.win.localStorage.getItem(SIDE_KEY) } });
   try {
     const [fire] = second.controls().buttons.map(boxOf);
     assert.ok(centre(fire).x <= 0.3 * VIEW_W, 'the big button starts on the left');
     second.controls().tools[0].click();
-    assert.equal(mem.storage.getItem(SIDE_KEY), 'right');
+    assert.equal(second.win.localStorage.getItem(SIDE_KEY), 'right');
   } finally {
     await second.close();
-    mem.restore();
   }
 });
 
 test('thumb: blocked storage does not stop the switch', async () => {
-  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    get() {
-      throw new Error('storage is blocked');
-    },
-  });
-  const s = await startSession('thumb-blocked');
+  const s = await startSession('thumb-blocked', { storage: 'blocked' });
   try {
     s.controls().tools[0].click();
     assert.equal(s.lens.features.thumb.holdingSide(), 'left');
   } finally {
     await s.close();
-    if (before) Object.defineProperty(globalThis, 'localStorage', before);
-    else delete globalThis.localStorage;
   }
 });
-
 test('thumb: the layout follows a resized view and a changed number of buttons', async () => {
-  const mem = withStorage();
   const s = await startSession('thumb-relayout');
   try {
     const [fire] = s.controls().buttons.map(boxOf);
@@ -217,12 +188,10 @@ test('thumb: the layout follows a resized view and a changed number of buttons',
     assert.equal(s.controls().buttons.length, 2);
   } finally {
     await s.close();
-    mem.restore();
   }
 });
 
 test('thumb: a press and a release on a button reach the App\'s handlers', async () => {
-  const mem = withStorage();
   const s = await startSession('thumb-press');
   try {
     const [fire, jump] = s.controls().buttons;
@@ -237,12 +206,10 @@ test('thumb: a press and a release on a button reach the App\'s handlers', async
     assert.equal(jumped.body.event, 'press');
   } finally {
     await s.close();
-    mem.restore();
   }
 });
 
 test('thumb: stopping the page removes every control', async () => {
-  const mem = withStorage();
   const s = await startSession('thumb-cleanup');
   try {
     assert.equal(s.controls().tools.length + s.controls().buttons.length, 4);
@@ -251,6 +218,5 @@ test('thumb: stopping the page removes every control', async () => {
     s.resize(500, 500); // a late resize does nothing
   } finally {
     await s.close();
-    mem.restore();
   }
 });

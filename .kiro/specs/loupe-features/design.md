@@ -310,6 +310,7 @@ input:
 {
   page: 'lens',
   scene: { width, height },
+  root, document, window,  // the page's mount element, its document and its window (the same ones the lens page uses; fake ones in tests)
   onFrame(fn), onHomography(fn), onTracking(fn),     // Req 4.1–4.3
   addTrackingSource(fn),   // fn(frame) -> { Hdetection, ref, source } | null  (Req 4.4)
   onDrawUnderLayer(fn), onDrawOverLayer(fn),         // Req 4.5

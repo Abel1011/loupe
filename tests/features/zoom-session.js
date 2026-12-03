@@ -70,8 +70,6 @@ export function pointer(type, x, y, t, id = 1) {
 
 /**
  * Starts the lens of the zoom Test_App in `room` with the real Feature.
- * The Feature reads `document` from the page's globals while it starts, so
- * the fake document is global for that moment only.
  */
 export async function startSession(server, room) {
   const { win, doc } = createFakeWindow();
@@ -85,13 +83,7 @@ export async function startSession(server, room) {
   const block = blockIndexForScreen(screen.number);
   const camera = createCamera(doc);
   taps.length = 0;
-  let lens;
-  globalThis.document = doc;
-  try {
-    lens = await startLens({ root, app: zoomApp, room, location, search: new URLSearchParams(), frameSource: camera });
-  } finally {
-    delete globalThis.document;
-  }
+  const lens = await startLens({ root, app: zoomApp, room, location, search: new URLSearchParams(), frameSource: camera });
   if (!lens.ok) throw new Error(`the lens did not start: ${lens.error}`);
   await until(() => lens.block === block && lens.client.touchesAllowed(), 2000, 'the lens joins the room');
   let clock = 0;

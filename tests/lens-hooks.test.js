@@ -286,6 +286,9 @@ test('lens: a tracking source supplies a Homography when the Markers give none, 
 test('lens: draw stages run under and over the App layer, and added elements sit between the camera canvas and the tools', async () => {
   const s = await startSession('lens-hooks-draw');
   try {
+    assert.equal(s.ctx.document, s.p.doc, 'the context gives the page document');
+    assert.equal(s.ctx.window, s.p.win, 'the context gives the page window');
+    assert.equal(s.ctx.root, s.p.root, 'the context gives the mount element');
     const order = [];
     const stages = { under: [], over: [] };
     s.ctx.onDrawUnderLayer((g) => {
