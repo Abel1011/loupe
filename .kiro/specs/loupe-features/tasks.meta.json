@@ -335,6 +335,16 @@
         "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796319654064
+      },
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322771383
+      },
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322870388
       }
     ],
     "7.3 Update `tests/structure.test.js` for Features": [
@@ -480,6 +490,406 @@
         "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
         "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
         "timestamp": 1796320786216
+      }
+    ],
+    "9. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796321949562
+      }
+    ],
+    "10. Build freeze and zoom (`zoom`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796321973339
+      }
+    ],
+    "11. Build thumb-reach controls (`thumb`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796321977141
+      }
+    ],
+    "12. Build the drawing board (`draw`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796321977276
+      }
+    ],
+    "13. Build the numbers panel (`numbers`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796321977954
+      }
+    ],
+    "14. Build the microphone blow (`mic`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796321978642
+      }
+    ],
+    "10.1 Implement `lib/core/features/zoom/index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322746034
+      }
+    ],
+    "10.2 Write unit tests for the zoom logic": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322746229
+      }
+    ],
+    "10.3 Implement `lib/features/zoom/index.js` and its Test_App": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322746877
+      }
+    ],
+    "10.4 Write property test for zoom alignment": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322747678
+      }
+    ],
+    "10.5 Write page tests for `zoom`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322748478
+      }
+    ],
+    "10.6 Add the `zoom` browser check": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322749280
+      }
+    ],
+    "11.1 Implement `lib/core/features/thumb/layout.js` and `index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322750314
+      }
+    ],
+    "11.2 Write property test for the thumb layout": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322751103
+      }
+    ],
+    "11.3 Implement `lib/features/thumb/index.js` and its Test_App": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322751929
+      }
+    ],
+    "11.4 Write page tests for `thumb`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322752745
+      }
+    ],
+    "12.1 Implement `lib/core/features/draw/strokes.js` and `index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322753527
+      }
+    ],
+    "12.2 Write property test for touch mapping": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322754323
+      }
+    ],
+    "12.3 Write property test for stroke buffering": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322755102
+      }
+    ],
+    "12.4 Implement `lib/features/draw/index.js` and its Test_App": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322755923
+      }
+    ],
+    "12.5 Write page tests for `draw`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322756729
+      }
+    ],
+    "12.6 Add the `draw` browser check": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322757519
+      }
+    ],
+    "13.1 Implement `lib/core/features/numbers/index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322758316
+      }
+    ],
+    "13.2 Implement `lib/features/numbers/index.js` and its Test_App": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322759115
+      }
+    ],
+    "13.3 Write page tests for `numbers`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322759962
+      }
+    ],
+    "14.1 Implement `lib/core/features/mic/blow.js` and `index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322761023
+      }
+    ],
+    "14.2 Write property test for blow detection": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322761809
+      }
+    ],
+    "14.3 Write unit tests for blow timing": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322762627
+      }
+    ],
+    "14.4 Implement `lib/features/mic/index.js` and its Test_App": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322763401
+      }
+    ],
+    "14.5 Write page tests for `mic`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322764085
+      }
+    ],
+    "15. Build tilt (`tilt`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322771592
+      }
+    ],
+    "16. Build the flashlight (`flashlight`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322871198
+      }
+    ],
+    "17. Build the shared clock (`clock`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322872282
+      }
+    ],
+    "18. Build the realistic simulator camera (`realistic-camera`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322873383
+      },
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324168175
+      }
+    ],
+    "19. Build adaptive marker size (`marker-size`)": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796322874442
+      }
+    ],
+    "17.4 Write page tests for `clock`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796323623974
+      },
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324164533
+      }
+    ],
+    "19.5 Write page tests for `marker-size`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796323813886
+      },
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324172856
+      }
+    ],
+    "15.1 Implement `lib/core/features/tilt/index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324156108
+      }
+    ],
+    "15.2 Write property test for the tilt reading": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324156289
+      }
+    ],
+    "15.3 Implement `lib/features/tilt/index.js` and its Test_App": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324157095
+      }
+    ],
+    "15.4 Write page tests for `tilt`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324158138
+      }
+    ],
+    "16.1 Implement `lib/core/features/flashlight/index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324159171
+      }
+    ],
+    "16.2 Implement `lib/features/flashlight/index.js` and its Test_App": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324160115
+      }
+    ],
+    "16.3 Write page tests for `flashlight`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324160780
+      }
+    ],
+    "17.1 Implement `lib/core/features/clock/offset.js` and `index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324162088
+      }
+    ],
+    "17.2 Write property test for the clock offset": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324162681
+      }
+    ],
+    "17.3 Implement `lib/features/clock/index.js` and its Test_App": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324163478
+      }
+    ],
+    "18.1 Implement `lib/core/features/realistic-camera/effects.js` and `index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324165331
+      }
+    ],
+    "18.2 Write property test for the camera effects": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324166136
+      }
+    ],
+    "18.3 Implement `lib/features/realistic-camera/index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324167178
+      }
+    ],
+    "18.4 Write Simulator tests for `realistic-camera`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324168111
+      }
+    ],
+    "19.1 Implement `lib/core/features/marker-size/decide.js` and `index.js`": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324169146
+      }
+    ],
+    "19.2 Write property test for the Marker_Scale controller": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324170180
+      }
+    ],
+    "19.3 Write property test for layout pairing during a change": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324171234
+      }
+    ],
+    "19.4 Implement `lib/features/marker-size/index.js` and its Test_App": [
+      {
+        "executionId": "c8dbca0d-0eff-4624-b576-c92f3e5ac2ad",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796324172126
       }
     ]
   }

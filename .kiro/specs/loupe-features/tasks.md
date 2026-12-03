@@ -236,38 +236,38 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/simulator-hooks.test.js`
     - _Requirements: 7.8, 21.1, 21.4, 21.5, 21.7, 21.8, 22.3_
 
-- [ ] 9. Checkpoint - Ensure all tests pass
+- [x] 9. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ### First wave
 
-- [ ] 10. Build freeze and zoom (`zoom`)
-  - [ ] 10.1 Implement `lib/core/features/zoom/index.js`
+- [-] 10. Build freeze and zoom (`zoom`)
+  - [x] 10.1 Implement `lib/core/features/zoom/index.js`
     - `clampZoom(n)` to 1..6 and `pinchZoom(startZoom, startDistance, distance)`
     - _Requirements: 12.6_
 
-  - [ ] 10.2 Write unit tests for the zoom logic
+  - [x] 10.2 Write unit tests for the zoom logic
     - Clamping at 1 and 6, pinch out and in, through `loadFeatureLogic('zoom')`
     - File: `tests/features/zoom-logic.test.js`
     - _Requirements: 12.6, 22.5_
 
-  - [ ] 10.3 Implement `lib/features/zoom/index.js` and its Test_App
+  - [x] 10.3 Implement `lib/features/zoom/index.js` and its Test_App
     - Freeze and zoom tools through `ctx.toolSlot`; freeze captures the shown frame and its Homography through `ctx.view`, refuses with the "freezing needs the screen in view" message while Tracking_Lost holds, and returns to live when turned off
     - Zoom slider 1..6 and a two-finger pinch held by an input claim; Feature_Api `{ frozen, setFrozen, zoom, setZoom }`
     - Test_App `tests/apps/zoom-app.js`
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.9_
 
-  - [ ] 10.4 Write property test for zoom alignment
+  - [x] 10.4 Write property test for zoom alignment
     - **Property 14: Zoom keeps the layer and touches aligned with the magnified picture**
     - **Validates: Requirements 12.8, 12.10**
     - File: `tests/features/zoom-view.test.js`; drive `setZoom` with generated Homographies, Zoom_Factors and centres through the lens page handle and compare layer placement and touch mapping with the magnified picture
 
-  - [ ] 10.5 Write page tests for `zoom`
+  - [x] 10.5 Write page tests for `zoom`
     - Tool presses, frozen view keeps drawing and mapping touches with the screen out of view, freeze refused while lost, pinch claim, Detector still fed the full frame, layer resolution at least one layer pixel per device pixel within the 2048 limit, cleanup
     - File: `tests/features/zoom-page.test.js`
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.9, 22.6_
 
-  - [ ] 10.6 Add the `zoom` browser check
+  - [x] 10.6 Add the `zoom` browser check
     - File: `tests/browser/zoom.js`; with the Simulated_Camera, the App layer stays glued at a Zoom_Factor of 6
     - _Requirements: 22.10_
 
@@ -275,22 +275,22 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user freezes, turns the phone away, taps the frozen layer, and zooms to 6 to confirm the layer stays glued
     - _Requirements: 12.3, 12.8_
 
-- [ ] 11. Build thumb-reach controls (`thumb`)
-  - [ ] 11.1 Implement `lib/core/features/thumb/layout.js` and `index.js`
+- [-] 11. Build thumb-reach controls (`thumb`)
+  - [x] 11.1 Implement `lib/core/features/thumb/layout.js` and `index.js`
     - `thumbLayout({ viewW, viewH, holdingSide, buttonCount, toolCount })` returning the Big_Button, the Arc_Buttons and the Tool_Column along the Holding_Side edge above the arc
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.9_
 
-  - [ ] 11.2 Write property test for the thumb layout
+  - [x] 11.2 Write property test for the thumb layout
     - **Property 13: Thumb layout keeps buttons reachable, large enough and non-overlapping**
     - **Validates: Requirements 11.1, 11.2, 11.3, 11.9**
     - File: `tests/features/thumb-layout.test.js`
 
-  - [ ] 11.3 Implement `lib/features/thumb/index.js` and its Test_App
+  - [x] 11.3 Implement `lib/features/thumb/index.js` and its Test_App
     - Install the layout through the slot layout hook; Holding_Side defaults to right and is stored in `localStorage`; a switch control mirrors everything; re-layout within one animation frame on view size or button count change; the App gets the Big_Button and Arc_Buttons through the Button_Slot with press and release handlers
     - Test_App `tests/apps/thumb-app.js`
     - _Requirements: 11.4, 11.5, 11.6, 11.7, 11.8_
 
-  - [ ] 11.4 Write page tests for `thumb`
+  - [x] 11.4 Write page tests for `thumb`
     - Only enabled Features' tools appear, switching sides mirrors and is remembered after a restart, re-layout after a resize and after adding a button, press and release reach the App, cleanup
     - File: `tests/features/thumb-page.test.js`
     - _Requirements: 11.4, 11.5, 11.6, 11.7, 11.8, 22.6_
@@ -299,33 +299,33 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user holds the phone in one hand, reaches every button with the thumb, and switches the Holding_Side
     - _Requirements: 11.1, 11.6_
 
-- [ ] 12. Build the drawing board (`draw`)
-  - [ ] 12.1 Implement `lib/core/features/draw/strokes.js` and `index.js`
+- [-] 12. Build the drawing board (`draw`)
+  - [x] 12.1 Implement `lib/core/features/draw/strokes.js` and `index.js`
     - Touch-to-Stroke-point mapping through a given CSS Homography, a stroke buffer that flushes at least every 50 ms and rounds to 0.1 scene units, and drops points while Tracking_Lost holds with the Frozen_View off
     - _Requirements: 9.2, 9.3, 9.5, 9.9_
 
-  - [ ] 12.2 Write property test for touch mapping
+  - [x] 12.2 Write property test for touch mapping
     - **Property 9: Drawing maps touches under the finger**
     - **Validates: Requirements 9.2, 9.3**
     - File: `tests/features/draw-mapping.test.js`; include zoomed and frozen Homographies
 
-  - [ ] 12.3 Write property test for stroke buffering
+  - [x] 12.3 Write property test for stroke buffering
     - **Property 10: Stroke buffering flushes on cadence and rounds coordinates**
     - **Validates: Requirements 9.5, 9.9**
     - File: `tests/features/draw-strokes.test.js`
 
-  - [ ] 12.4 Implement `lib/features/draw/index.js` and its Test_App
+  - [x] 12.4 Implement `lib/features/draw/index.js` and its Test_App
     - Lens: draw tool, one-finger input claim while drawing and a Homography is in use, live Stroke under the finger in the over-layer stage, sends on `loupe:draw`
     - Screen: draw Strokes on the Board over the App's scene in the Phone_Colour and the given width; Feature_Api `{ listStrokes, clear, onStroke }` on the screen and `{ isDrawing, setDrawing, myColor }` on the lens
     - Test_App `tests/apps/draw-app.js`
     - _Requirements: 9.1, 9.2, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9_
 
-  - [ ] 12.5 Write page tests for `draw`
+  - [x] 12.5 Write page tests for `draw`
     - Draw tool toggles, the live Stroke shows before confirmation, Strokes arrive on the screen in each Phone's colour, `listStrokes`, `clear` and `onStroke` with the Phone id, no points while lost, cleanup; screen and lens joined through the real Server
     - File: `tests/features/draw-page.test.js`
     - _Requirements: 9.1, 9.4, 9.6, 9.7, 9.8, 9.9, 22.6_
 
-  - [ ] 12.6 Add the `draw` browser check
+  - [x] 12.6 Add the `draw` browser check
     - File: `tests/browser/draw.js`; with the Simulated_Camera, a drawn Stroke lands under the finger
     - _Requirements: 22.10_
 
@@ -333,17 +333,17 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - Two players draw on the screen through their phones and confirm the line appears under the finger in each phone's colour
     - _Requirements: 9.3, 9.7_
 
-- [ ] 13. Build the numbers panel (`numbers`)
-  - [ ] 13.1 Implement `lib/core/features/numbers/index.js`
+- [-] 13. Build the numbers panel (`numbers`)
+  - [x] 13.1 Implement `lib/core/features/numbers/index.js`
     - `formatMetric({ name, value, unit })` for panel rows
     - _Requirements: 20.2_
 
-  - [ ] 13.2 Implement `lib/features/numbers/index.js` and its Test_App
+  - [x] 13.2 Implement `lib/features/numbers/index.js` and its Test_App
     - A `#` tool on the lens and a `#` screen button, each opening and closing that page's Numbers_Panel; every Metrics_Store number with its unit, updated at least twice per second; starts closed
     - Test_App `tests/apps/numbers-app.js`
     - _Requirements: 20.1, 20.2, 20.5_
 
-  - [ ] 13.3 Write page tests for `numbers`
+  - [x] 13.3 Write page tests for `numbers`
     - Panel starts closed, opens and closes on both pages, shows the baseline metrics with units, updates at least twice per second, `formatMetric` through `loadFeatureLogic('numbers')`, cleanup
     - File: `tests/features/numbers-page.test.js`
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5, 22.5, 22.6_
@@ -352,27 +352,27 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user opens the panel on the phone and on the screen and sees the numbers change while moving the phone
     - _Requirements: 20.2_
 
-- [ ] 14. Build the microphone blow (`mic`)
-  - [ ] 14.1 Implement `lib/core/features/mic/blow.js` and `index.js`
+- [-] 14. Build the microphone blow (`mic`)
+  - [x] 14.1 Implement `lib/core/features/mic/blow.js` and `index.js`
     - `detectBlow(block, sampleRate, state)` returning `{ event, strength, state }`: broadband energy mostly below 2 kHz above the threshold for 150 ms starts a Blow, strength 0..1, end after 150 ms below
     - _Requirements: 16.3, 16.4, 16.5, 16.6, 16.9_
 
-  - [ ] 14.2 Write property test for blow detection
+  - [x] 14.2 Write property test for blow detection
     - **Property 25: Blow detection distinguishes breath from tone and silence**
     - **Validates: Requirements 16.3, 16.5, 16.6, 16.9**
     - File: `tests/features/mic-blow.test.js`
 
-  - [ ] 14.3 Write unit tests for blow timing
+  - [x] 14.3 Write unit tests for blow timing
     - A Blow starts after 150 ms, reports strength at least 10 times per second, and ends after 150 ms below the threshold
     - File: `tests/features/mic-timing.test.js`
     - _Requirements: 16.3, 16.4, 16.5, 22.5_
 
-  - [ ] 14.4 Implement `lib/features/mic/index.js` and its Test_App
+  - [x] 14.4 Implement `lib/features/mic/index.js` and its Test_App
     - Permission_Button requesting the microphone inside the press, Level_Meter updated at least 20 times per second, Blow start, strength and end events, `off()`, state `off`/`asking`/`on`/`unavailable`; audio never recorded, played or sent
     - Test_App `tests/apps/mic-app.js`
     - _Requirements: 16.1, 16.2, 16.7, 16.8, 7.2, 7.3, 7.4, 7.6_
 
-  - [ ] 14.5 Write page tests for `mic`
+  - [x] 14.5 Write page tests for `mic`
     - With the fake microphone: permission only on press, Level_Meter rate, events reach the App, denied and missing microphone give `unavailable` with a message, no Room message carries audio, `off()` and cleanup stop the media track
     - File: `tests/features/mic-page.test.js`
     - _Requirements: 16.1, 16.2, 16.7, 16.8, 7.3, 7.6, 22.6, 22.8_
@@ -381,22 +381,22 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user blows into the phone, then speaks and plays a tone, and confirms only the breath counts as a Blow
     - _Requirements: 16.3, 16.6_
 
-- [ ] 15. Build tilt (`tilt`)
-  - [ ] 15.1 Implement `lib/core/features/tilt/index.js`
+- [-] 15. Build tilt (`tilt`)
+  - [x] 15.1 Implement `lib/core/features/tilt/index.js`
     - `tiltFromGravity(g, orientation, reference)` returning roll and pitch in degrees from -90 to 90 for portrait and landscape
     - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.13_
 
-  - [ ] 15.2 Write property test for the tilt reading
+  - [x] 15.2 Write property test for the tilt reading
     - **Property 26: Tilt reading recovers known roll and pitch**
     - **Validates: Requirements 17.5, 17.13**
     - File: `tests/features/tilt-reading.test.js`
 
-  - [ ] 15.3 Implement `lib/features/tilt/index.js` and its Test_App
+  - [x] 15.3 Implement `lib/features/tilt/index.js` and its Test_App
     - Permission_Button starting the motion sensors, Tilt_Reading at least 30 times per second, calibrate control, first reading as reference until calibrated, current screen orientation, state reporting
     - Test_App `tests/apps/tilt-app.js`
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 7.2, 7.3, 7.4_
 
-  - [ ] 15.4 Write page tests for `tilt`
+  - [x] 15.4 Write page tests for `tilt`
     - With the fake Sensor_Source: readings rate, calibrate, orientation change, denied and missing sensors, cleanup
     - File: `tests/features/tilt-page.test.js`
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 7.3, 22.6, 22.8_
@@ -405,17 +405,17 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user turns the phone like a steering wheel in portrait and landscape and confirms the readings after calibrating
     - _Requirements: 17.2, 17.4_
 
-- [ ] 16. Build the flashlight (`flashlight`)
-  - [ ] 16.1 Implement `lib/core/features/flashlight/index.js`
+- [-] 16. Build the flashlight (`flashlight`)
+  - [x] 16.1 Implement `lib/core/features/flashlight/index.js`
     - `torchSupported(capabilities)`
     - _Requirements: 17.7_
 
-  - [ ] 16.2 Implement `lib/features/flashlight/index.js` and its Test_App
+  - [x] 16.2 Implement `lib/features/flashlight/index.js` and its Test_App
     - Permission_Button toggling the Torch of `ctx.cameraTrack()` with `applyConstraints`; not-available message without torch support or with a given frame source
     - Test_App `tests/apps/flashlight-app.js`
     - _Requirements: 17.6, 17.7, 7.2, 7.3, 7.4_
 
-  - [ ] 16.3 Write page tests for `flashlight`
+  - [x] 16.3 Write page tests for `flashlight`
     - With the fake camera track: on and off on successive presses, message and `unavailable` without torch and with a frame source, `torchSupported` through `loadFeatureLogic('flashlight')`, cleanup
     - File: `tests/features/flashlight-page.test.js`
     - _Requirements: 17.6, 17.7, 22.5, 22.6, 22.8_
@@ -424,22 +424,22 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user turns the Torch on and off, and checks the message on a phone without a Torch
     - _Requirements: 17.6, 17.7_
 
-- [ ] 17. Build the shared clock (`clock`)
-  - [ ] 17.1 Implement `lib/core/features/clock/offset.js` and `index.js`
+- [-] 17. Build the shared clock (`clock`)
+  - [x] 17.1 Implement `lib/core/features/clock/offset.js` and `index.js`
     - `estimateOffset(pairs)` from the shortest round trip among the last 8 pairs, `offset = ((t1 − t0) + (t2 − t3)) / 2`
     - _Requirements: 17.9, 17.10, 17.11, 17.13_
 
-  - [ ] 17.2 Write property test for the clock offset
+  - [x] 17.2 Write property test for the clock offset
     - **Property 27: Clock offset estimate stays within its delay-dependent bound**
     - **Validates: Requirements 17.10, 17.11, 17.13**
     - File: `tests/features/clock-offset.test.js`
 
-  - [ ] 17.3 Implement `lib/features/clock/index.js` and its Test_App
+  - [x] 17.3 Implement `lib/features/clock/index.js` and its Test_App
     - The screen replies to timed requests on `loupe:clock`; the lens polls at least every 10 seconds; `now()` on both pages with the Screen_Page as reference; `scheduleAt(roomTime, cb)`
     - Test_App `tests/apps/clock-app.js`
     - _Requirements: 17.8, 17.9, 17.12_
 
-  - [ ] 17.4 Write page tests for `clock`
+  - [x] 17.4 Write page tests for `clock`
     - Through the real Server: poll cadence, `now()` close to the screen's clock, `scheduleAt` fires at the Room_Clock time, cleanup leaves no timer
     - File: `tests/features/clock-page.test.js`
     - _Requirements: 17.8, 17.9, 17.12, 22.6, 22.9_
@@ -448,49 +448,49 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user schedules a flash on two phones and the screen and confirms they happen together
     - _Requirements: 17.12_
 
-- [ ] 18. Build the realistic simulator camera (`realistic-camera`)
-  - [ ] 18.1 Implement `lib/core/features/realistic-camera/effects.js` and `index.js`
+- [x] 18. Build the realistic simulator camera (`realistic-camera`)
+  - [x] 18.1 Implement `lib/core/features/realistic-camera/effects.js` and `index.js`
     - Gaussian blur, Gaussian noise from a library-side seeded generator, and vignette on gray frames, exported so other Features' tests (`faint-markers`) apply the same effects through `loadFeatureLogic('realistic-camera')`
     - _Requirements: 21.2, 21.3, 21.10_
 
-  - [ ] 18.2 Write property test for the camera effects
+  - [x] 18.2 Write property test for the camera effects
     - **Property 31: Realistic_Camera effects are deterministic and shaped correctly**
     - **Validates: Requirements 21.3, 21.4, 21.9, 21.10**
     - File: `tests/features/realistic-camera-effects.test.js`; include the Tracking_Error bound of 1.5 pixels RMS at blur 1.0, noise 6 and 30% vignette
 
-  - [ ] 18.3 Implement `lib/features/realistic-camera/index.js`
+  - [x] 18.3 Implement `lib/features/realistic-camera/index.js`
     - Simulator entry: add the effects through the frame filter hook with a control each in the Simulator's control slot
     - _Requirements: 21.1, 21.2_
 
-  - [ ] 18.4 Write Simulator tests for `realistic-camera`
+  - [x] 18.4 Write Simulator tests for `realistic-camera`
     - The `realistic` URL parameter and the control turn the effects on, the controls change them, the same seed gives the same frame, the Tracking_Error on the handle stays within 1.5 pixels RMS, cleanup
     - File: `tests/features/realistic-camera-sim.test.js`
     - _Requirements: 21.1, 21.2, 21.3, 21.5, 21.8, 21.9, 22.6_
 
-- [ ] 19. Build adaptive marker size (`marker-size`)
-  - [ ] 19.1 Implement `lib/core/features/marker-size/decide.js` and `index.js`
+- [-] 19. Build adaptive marker size (`marker-size`)
+  - [x] 19.1 Implement `lib/core/features/marker-size/decide.js` and `index.js`
     - `decideMarkerScale(state, event) -> { state, scale, changed }` of design §14, with events `report`, `leave`, `frameShown` and `tick`: start at 1; multiply by 1.2 up to 2.6 when any connected Phone reports `sinceMarkersMs ≥ 2500` while the Marker_Frame is shown, or a median Marker side below 18 pixels; otherwise divide by 1.12 down to 1 when every tracking Phone has reported a median above 90 pixels for 3 seconds and none reports Tracking_Lost; at most one change every 2.5 seconds; size `round(scale × min(W, H) / 10)`
     - Re-export `markerLayout` from `lib/core/markers/frame.js`
     - `pickLayout(detected, layouts)`: solve against the old and the new layout and keep the solve with the lower reprojection error; the change ends after 3 frames in a row favour the new layout, or after 2 seconds
     - _Requirements: 14.2, 14.4, 14.5, 14.7, 14.9, 14.10_
 
-  - [ ] 19.2 Write property test for the Marker_Scale controller
+  - [x] 19.2 Write property test for the Marker_Scale controller
     - **Property 18: Marker_Scale controller grows, shrinks and waits correctly**
     - **Validates: Requirements 14.2, 14.4, 14.5, 14.9, 14.10**
     - File: `tests/features/marker-size-decide.test.js`; for generated report, join, leave, visibility and tick streams, the scale equals a reference model of the rules after every event: within 1 to 2.6, starts at 1, grows only by ×1.2 (capped at 2.6), shrinks only by ÷1.12 (floored at 1), held while the Marker_Frame is hidden, never two changes within 2.5 seconds
 
-  - [ ] 19.3 Write property test for layout pairing during a change
+  - [x] 19.3 Write property test for layout pairing during a change
     - **Property 20: The two-layout solve keeps tracking exact through a Marker_Size change**
     - **Validates: Requirements 14.7, 4.14**
     - File: `tests/features/marker-size-pick.test.js`; for generated Simulated_Camera views and grow or shrink steps, `pickLayout` through `loadFeatureLogic('marker-size')` keeps the Tracking_Error within 1.0 pixel RMS whether the frame shows the old or the new Marker_Frame, and the change ends after 3 frames in a row favour the new layout
 
-  - [ ] 19.4 Implement `lib/features/marker-size/index.js` and its Test_App
+  - [x] 19.4 Implement `lib/features/marker-size/index.js` and its Test_App
     - Lens: a Marker_Report `{ tracking, medianPx, sinceMarkersMs }` once per second on `loupe:marker-size`; on later `marker-frame` messages from `ctx.markerLayout.onFrame`, both layouts through `ctx.markerLayout.set([old, new])`, paired per frame with `pickLayout`, then `set([new])`
     - Screen: feed the controller each report, a `tick` once per second and the Marker_Frame visibility, and on a change call `ctx.markerFrame.setSize(size)` (the page sends the retained `marker-frame` message before drawing)
     - Test_App `tests/apps/marker-size-app.js`
     - _Requirements: 14.1, 14.6, 14.7_
 
-  - [ ] 19.5 Write page tests for `marker-size`
+  - [x] 19.5 Write page tests for `marker-size`
     - Report cadence, a Phone without Markers for 2.5 seconds grows the Marker_Scale by 1.2 and the Marker count does not grow, the retained size sent before the new Markers are drawn, and Tracking_Error within 1.0 pixel RMS on every Simulated_Camera frame of a change, cleanup
     - File: `tests/features/marker-size-page.test.js`
     - _Requirements: 14.1, 14.4, 14.6, 14.7, 14.11, 22.6_
