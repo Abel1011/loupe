@@ -124,7 +124,8 @@ export function appObject(rng) {
     screen: { setup: fn, draw: fn },
     lens: { setup: fn, draw: fn },
   };
-  if (app.id === 'loupe') app.id = 'loupe-app';
+  // Ids starting with "loupe" are reserved for the library.
+  if (app.id.startsWith('loupe')) app.id = `app-${app.id}`;
   for (const name of ['onMessage', 'onJoin', 'onLeave']) if (bool(rng)) app.screen[name] = fn;
   for (const name of ['onTap', 'onDrag', 'onPinch', 'onTwist', 'onMessage']) if (bool(rng)) app.lens[name] = fn;
   if (bool(rng)) app.scene = { width: int(rng, 100, 4000), height: int(rng, 100, 4000) };

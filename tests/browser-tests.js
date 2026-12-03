@@ -1,84 +1,18 @@
 // Browser checks: the real pages, driven like a person would drive them.
 // Runs in a normal Chrome tab from the running server: /tests/browser.html
 // (add ?auto to run at load). No sound, no extensions, no dependencies.
+//
+// The shared helpers live in tests/browser/kit.js. After the checks below, every
+// Feature that has its own check file, tests/browser/<name>.js, gets it run with
+// the kit, so a Feature adds browser checks without editing this file.
 
-import { createRoomClient, roomUrl } from '/lib/index.js';
+import { createRoomClient, roomUrl, FEATURE_REGISTRY } from '/lib/index.js';
+import { createKit, requestedFiles } from '/tests/browser/kit.js';
 
 const APP = '/tests/apps/counter-app.js';
 const TARGET = { x: 960, y: 540 };
-const results = [];
 const list = document.getElementById('results');
 const summary = document.getElementById('summary');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function until(predicate, timeoutMs = 8000, label = 'a condition') {
-  const end = performance.now() + timeoutMs;
-  for (;;) {
-    const value = predicate();
-    if (value) return value;
-    if (performance.now() > end) throw new Error(`timed out waiting for ${label}`);
-    await sleep(20);
-  }
-}
-
-async function check(name, fn) {
-  const item = document.createElement('li');
-  item.textContent = `${name}: running…`;
-  list.appendChild(item);
-  try {
-    await fn();
-    results.push({ name, ok: true });
-    item.className = 'pass';
-    item.textContent = name;
-  } catch (error) {
-    results.push({ name, ok: false, error: error.message });
-    item.className = 'fail';
-    item.textContent = `${name}: ${error.message}`;
-  }
-}
-
-function assert(condition, message) {
-  if (!condition) throw new Error(message);
-}
-
-// Synthetic touches on the lens canvas, in CSS px relative to the canvas.
-function touch(sim, lens) {
-  const canvas = lens.canvas;
-  const at = (p) => {
-    const r = canvas.getBoundingClientRect();
-    return { clientX: r.left + p.x, clientY: r.top + p.y };
-  };
-  const fire = (type, id, p, primary = true) => canvas.dispatchEvent(new sim.PointerEvent(type, {
-    pointerId: id, pointerType: 'touch', isPrimary: primary, bubbles: true, cancelable: true, ...at(p),
-  }));
-  return {
-    async tap(p) {
-      fire('pointerdown', 1, p);
-      await sleep(40);
-      fire('pointerup', 1, p);
-    },
-    async drag(p, dx, dy, steps = 6) {
-      fire('pointerdown', 2, p);
-      for (let i = 1; i <= steps; i++) {
-        await sleep(16);
-        fire('pointermove', 2, { x: p.x + (dx * i) / steps, y: p.y + (dy * i) / steps });
-      }
-      fire('pointerup', 2, { x: p.x + dx, y: p.y + dy });
-    },
-    async pinch(c, from, to, steps = 6) {
-      fire('pointerdown', 3, { x: c.x - from, y: c.y }, true);
-      fire('pointerdown', 4, { x: c.x + from, y: c.y }, false);
-      for (let i = 1; i <= steps; i++) {
-        await sleep(16);
-        const d = from + ((to - from) * i) / steps;
-        fire('pointermove', 3, { x: c.x - d, y: c.y }, true);
-        fire('pointermove', 4, { x: c.x + d, y: c.y }, false);
-      }
-      fire('pointerup', 3, { x: c.x - to, y: c.y }, true);
-      fire('pointerup', 4, { x: c.x + to, y: c.y }, false);
-    },
-  };
-}
 
 // A room client joined as an extra phone, to read the retained "state".
 function observe(roomId) {
@@ -92,19 +26,9 @@ function observe(roomId) {
   return { client, seen };
 }
 
-async function run() {
-  document.getElementById('run').disabled = true;
-  results.length = 0;
-  list.textContent = '';
-  summary.textContent = 'Running…';
-  const frame = document.getElementById('sim');
-  frame.src = `/simulator?app=${encodeURIComponent(APP)}&test`;
-  const sim = await until(() => frame.contentWindow?.loupeSim && frame.contentWindow, 15000, 'the simulator');
-  const { loupeSim } = sim;
-  const lens = await until(() => sim.loupeLens, 10000, 'the lens');
-  const screenWin = loupeSim.screenWindow;
-  const screen = await until(() => screenWin.loupeScreen, 10000, 'the screen');
-  const hands = touch(sim, lens);
+async function coreChecks(kit) {
+  const { check, assert, until } = kit;
+  const { sim, loupeSim, lens, screen, screenWin, hands } = await kit.startSimulator(APP);
   const target = () => lens.sceneToCss(TARGET);
 
   await check('the lens finds the screen', async () => {
@@ -198,7 +122,53 @@ async function run() {
     await until(() => watcher.seen.state.perPhone[id].taps === taps + 1, 4000, 'the next tap counts for the same phone');
   });
 
+  // Runs last on this Simulator, after a person has used every page.
+  await check('an app without a features list runs as before and loads no Feature code', async () => {
+    assert(lens.status === 'tracking', `the lens is ${lens.status}`);
+    const windows = [window, sim, screenWin];
+    const loaded = windows.flatMap((win) => requestedFiles(win)).filter((p) => p.startsWith('/lib/features/'));
+    assert(loaded.length === 0, `requested ${loaded.join(', ')}`);
+  });
+
   watcher.client.close();
+}
+
+// The Feature check files that exist, in registry order.
+async function featureCheckFiles() {
+  const found = [];
+  for (const name of Object.keys(FEATURE_REGISTRY)) {
+    const url = `/tests/browser/${name}.js`;
+    const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+    if (response.ok) found.push({ name, url });
+  }
+  return found;
+}
+
+async function run() {
+  document.getElementById('run').disabled = true;
+  list.textContent = '';
+  summary.textContent = 'Running…';
+  const kit = createKit({ list, frame: document.getElementById('sim') });
+  const { results, check } = kit;
+  // A group that fails outside its own checks (setup, a missing page) is one failed check.
+  const group = async (label, fn) => {
+    try {
+      await fn();
+    } catch (error) {
+      await check(label, () => { throw error; });
+    }
+  };
+
+  await group('the shared checks run', () => coreChecks(kit));
+
+  for (const { name, url } of await featureCheckFiles()) {
+    await group(`${name}: browser checks run`, async () => {
+      const checks = (await import(url)).default;
+      if (typeof checks !== 'function') throw new Error(`${url} has no default export function`);
+      await checks(kit);
+    });
+  }
+
   const passed = results.filter((r) => r.ok).length;
   summary.textContent = `${passed === results.length ? 'PASS' : 'FAIL'}: ${passed} of ${results.length} checks passed`;
   document.title = summary.textContent;

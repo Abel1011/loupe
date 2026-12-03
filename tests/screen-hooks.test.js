@@ -1,0 +1,428 @@
+// The Screen_Page Feature hooks, through the page handle, the Feature_Context
+// a Feature receives, the room's messages and what the page draws.
+//
+// The pattern for testing a screen Feature of your own: start the screen
+// page with a fake window (tests/fake-dom.js), hand it your Feature module
+// through `importFeature`, run animation frames by hand with win.runFrames,
+// and join phones through the real relay (tests/helpers.js).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startScreen, buildMarkerFrame, markerSize, featureChannel } from '../lib/index.js';
+import featuresApp from './apps/features-app.js';
+import { createProbeFeature } from './features/probe-feature.js';
+import { startTestServer, join, until } from './helpers.js';
+import { createFakeWindow } from './fake-dom.js';
+
+const W = featuresApp.scene.width;
+const H = featuresApp.scene.height;
+const APP_FILL = '#1d2b3a'; // the colour features-app paints its scene with
+const PHONE = 'loupe:phone';
+
+let server;
+before(async () => {
+  server = await startTestServer({ phoneGraceMs: 100, graceMs: 2000 });
+});
+after(() => server.close());
+
+// A fake page served by the test server, with an empty element to mount into.
+function page() {
+  const { win, doc } = createFakeWindow();
+  const origin = `http://127.0.0.1:${server.port}`;
+  const location = { origin, protocol: 'http:', host: `127.0.0.1:${server.port}`, href: `${origin}/`, search: '' };
+  const root = doc.createElement('div');
+  doc.body.appendChild(root);
+  return { win, doc, root, location, search: new URLSearchParams() };
+}
+
+/**
+ * Starts the screen with features-app (screen Features: clock, numbers).
+ * `modules` maps a Feature_Name to the module the loader gets; by default one
+ * probe stands in for both. Waits until the screen hosts its room.
+ */
+async function startWith(p, modules = {}) {
+  const probe = createProbeFeature({ document: p.doc, window: p.win });
+  const screen = await startScreen({
+    root: p.root, app: featuresApp, location: p.location, search: p.search,
+    importFeature: async (name) => modules[name] ?? probe,
+  });
+  assert.equal(screen.ok, true, screen.error);
+  await until(() => screen.client.state === 'connected' && screen.block !== null, 2000, 'the screen hosts its room');
+  return { screen, probe };
+}
+
+// The Feature_Context of the clock and the numbers Feature, in load order.
+const contexts = (probe) => probe.runs.map((r) => r.context);
+
+// Collects console.error calls during fn, so the test stays silent.
+async function capturingErrors(fn) {
+  const logged = [];
+  const original = console.error;
+  console.error = (...args) => logged.push(args);
+  try {
+    await fn(logged);
+  } finally {
+    console.error = original;
+  }
+  return logged;
+}
+
+/** Follows setTransform, save and restore on a 2D context; returns the current matrix. */
+function trackTransform(g) {
+  let m = [1, 0, 0, 1, 0, 0];
+  const stack = [];
+  g.setTransform = (...args) => {
+    m = args;
+  };
+  g.save = () => stack.push(m);
+  g.restore = () => {
+    if (stack.length) m = stack.pop();
+  };
+  return () => [...m];
+}
+
+/** The scene's place in the page canvas: { scale, offsetX, offsetY } in canvas px. */
+function sceneInCanvas(canvas) {
+  const [, , scale, offsetX, offsetY] = canvas.dataset.scene.split(' ').map(Number);
+  return { scale, offsetX, offsetY };
+}
+
+const fills = (canvas, style) => canvas.ops.filter((o) => o.op === 'fillRect' && o.fillStyle === style);
+
+function nothingLeft(p, probe) {
+  assert.deepEqual(p.root.children, [], 'every element is removed');
+  assert.equal(p.win.pendingFrames, 0, 'no animation frame is scheduled');
+  assert.equal(p.win.listenerCount, 0, 'no window listener is left');
+  assert.deepEqual(probe.live, { elements: 0, listeners: 0, timers: 0, subscriptions: 0, hooks: 0 }, 'the Features left nothing behind');
+}
+
+test('draw stages run in order, scene stages in scene coordinates under the frame, the page stage in CSS px above it', async () => {
+  const p = page();
+  const { screen, probe } = await startWith(p);
+  const [clock, numbers] = contexts(probe);
+  const g = screen.canvas.getContext('2d');
+  const transform = trackTransform(g);
+  const seen = [];
+  const stage = (ctx, hook, style) =>
+    ctx[hook]((gc, ...args) => {
+      seen.push({ who: `${ctx.name}.${hook}`, m: transform(), args });
+      gc.fillStyle = style;
+      gc.fillRect(0, 0, 1, 1);
+    });
+  stage(clock, 'onDrawUnderScene', '#000001');
+  stage(numbers, 'onDrawUnderScene', '#000002');
+  stage(clock, 'onDrawOverScene', '#000003');
+  stage(numbers, 'onDrawOverScene', '#000004');
+  stage(clock, 'onDrawPage', '#000005');
+  clock.markerFrame.setColors('#0000aa', '#ffffaa');
+
+  screen.canvas.ops.length = 0;
+  p.win.runFrames(1, 500);
+  const order = screen.canvas.ops.filter((o) => o.op === 'fillRect').map((o) => o.fillStyle);
+  const at = (style) => order.indexOf(style);
+  assert.ok(at('#000001') < at('#000002'), 'stages of one kind run in Feature load order');
+  assert.ok(at('#000002') < at(APP_FILL), 'under-scene stages run before the App draws');
+  assert.ok(at(APP_FILL) < at('#000003') && at('#000003') < at('#000004'), 'over-scene stages run after the App draws');
+  assert.ok(at('#000004') < at('#0000aa'), 'the Marker_Frame is drawn over the scene stages');
+  assert.ok(at('#0000aa') < at('#000005'), 'the page stage is drawn above the Marker_Frame');
+
+  const { scale, offsetX, offsetY } = sceneInCanvas(screen.canvas);
+  const sceneMatrix = [scale, 0, 0, scale, offsetX, offsetY];
+  for (const s of seen.filter((x) => !x.who.endsWith('onDrawPage'))) {
+    assert.deepEqual(s.m, sceneMatrix, `${s.who} draws in scene coordinates`);
+    assert.equal(s.args[0], 500, `${s.who} gets the frame time`);
+  }
+  const pageStage = seen.find((x) => x.who === 'clock.onDrawPage');
+  const dpr = p.win.devicePixelRatio;
+  assert.deepEqual(pageStage.m, [dpr, 0, 0, dpr, 0, 0], 'the page stage draws in CSS px');
+  const [, info] = pageStage.args;
+  assert.equal(info.width, p.win.innerWidth);
+  assert.equal(info.height, p.win.innerHeight);
+  assert.ok(Math.abs(info.scene.width - W * (scale / dpr)) < 1e-9, 'the page stage is told where the scene is');
+  assert.ok(Math.abs(info.scene.left - offsetX / dpr) < 1e-9);
+  screen.stop();
+});
+
+test('Marker_Frame size, colours and shown setting apply from the next frame; a late phone gets the size', async () => {
+  const p = page();
+  const { screen, probe } = await startWith(p);
+  const [clock] = contexts(probe);
+  const { markerFrame } = clock;
+  const base = markerSize(W, H);
+  assert.equal(markerFrame.getSize(), base);
+  assert.deepEqual(markerFrame.getColors(), { dark: '#000', light: '#fff' });
+  assert.equal(markerFrame.isShown(), true);
+
+  screen.canvas.ops.length = 0;
+  p.win.runFrames(1);
+  assert.equal(fills(screen.canvas, '#000').length, 24, 'today\'s 24-Marker frame by default');
+
+  // Colours: the frame keeps its old colours until the next frame.
+  markerFrame.setColors('#203040', '#e0f0ff');
+  assert.deepEqual(markerFrame.getColors(), { dark: '#203040', light: '#e0f0ff' });
+  assert.equal(fills(screen.canvas, '#203040').length, 0, 'nothing is redrawn before the next frame');
+  screen.canvas.ops.length = 0;
+  p.win.runFrames(1);
+  assert.equal(fills(screen.canvas, '#203040').length, 24, 'one dark square per Marker in the new colour');
+  assert.ok(fills(screen.canvas, '#e0f0ff').length > 24, 'quiet zones and 0 bits in the new light colour');
+  assert.equal(fills(screen.canvas, '#000').length, 0);
+
+  // Size: the layout is rebuilt with fewer, bigger Markers.
+  const size = Math.round(base * 1.728);
+  const expected = buildMarkerFrame(W, H, screen.block, size);
+  assert.ok(expected.length < 24);
+  markerFrame.setSize(size);
+  assert.equal(markerFrame.getSize(), size);
+  screen.canvas.ops.length = 0;
+  p.win.runFrames(1);
+  const squares = fills(screen.canvas, '#203040');
+  assert.equal(squares.length, expected.length, 'the frame has the new layout\'s Marker count');
+  assert.deepEqual(squares.map((o) => [o.x, o.y, o.w]), expected.map((m) => [m.x, m.y, m.size]), 'each Marker at its new place and size');
+  assert.equal(screen.metrics.entries().find((e) => e.name === 'marker size').value, size, 'the Marker_Size metric follows');
+
+  // A size whose corner Markers do not fit is refused and changes nothing.
+  assert.throws(() => markerFrame.setSize(H));
+  assert.equal(markerFrame.getSize(), size);
+
+  // Shown: hidden from the next frame on.
+  markerFrame.setShown(false);
+  assert.equal(markerFrame.isShown(), false);
+  screen.canvas.ops.length = 0;
+  p.win.runFrames(1);
+  assert.equal(fills(screen.canvas, '#203040').length, 0, 'no Marker is drawn while hidden');
+  assert.ok(fills(screen.canvas, APP_FILL).length >= 1, 'the scene is still drawn');
+  markerFrame.setShown(true);
+  screen.canvas.ops.length = 0;
+  p.win.runFrames(1);
+  assert.equal(fills(screen.canvas, '#203040').length, expected.length);
+
+  // A phone that joins later gets the retained Marker_Size on "loupe:phone".
+  const phone = await join(server, screen.roomId);
+  const sizeMessage = await phone.client.waitFor((m) => m.t === 'all' && m.channel === PHONE && m.retain === 'marker-frame');
+  assert.deepEqual(sizeMessage.body, { size, seq: 1 });
+  screen.stop();
+  await phone.client.close();
+});
+
+test('renderScene draws the App\'s scene and the scene stages at the asked size, with or without the frame', async () => {
+  const p = page();
+  const { screen, probe } = await startWith(p);
+  const [clock] = contexts(probe);
+  clock.markerFrame.setColors('#405060', '#f0f0f0');
+  let stageCalls = 0;
+  clock.onDrawOverScene((gc) => {
+    stageCalls++;
+    gc.fillStyle = '#000007';
+    gc.fillRect(0, 0, 1, 1);
+  });
+
+  const plain = clock.renderScene({ width: 480, height: 270 });
+  assert.equal(plain.tagName, 'CANVAS');
+  assert.equal(plain.width, 480);
+  assert.equal(plain.height, 270);
+  assert.ok(fills(plain, APP_FILL).some((o) => o.w === W && o.h === H), 'the App draws its whole scene in scene units');
+  assert.equal(fills(plain, '#000007').length, 1, 'the scene stages are drawn too');
+  assert.equal(fills(plain, '#405060').length, 0, 'no Marker_Frame unless asked');
+
+  const framed = clock.renderScene({ width: 960, height: 540, withFrame: true });
+  assert.equal(framed.width, 960);
+  assert.equal(fills(framed, '#405060').length, 24, 'the Marker_Frame as shown on the page');
+  assert.equal(stageCalls, 2);
+
+  assert.throws(() => clock.renderScene({ width: 0, height: 10 }), TypeError);
+  screen.stop();
+});
+
+test('phones: join and leave reach every Feature, each phone gets a Phone_Colour that it keeps across resume', async () => {
+  const p = page();
+  const { screen, probe } = await startWith(p);
+  const [clock, numbers] = contexts(probe);
+  const [clockRun, numbersRun] = probe.runs;
+
+  const a = await join(server, screen.roomId);
+  await until(() => clockRun.calls.onPhoneJoin === 1 && numbersRun.calls.onPhoneJoin === 1, 2000, 'both Features hear of the join');
+  const [joinedId, { color }] = clockRun.last.onPhoneJoin;
+  assert.equal(joinedId, a.phoneId);
+  assert.equal(typeof color, 'string');
+  assert.ok(color.length > 0);
+  assert.equal(clock.phoneColor(a.phoneId), color, 'every Feature_Context knows the colour');
+  assert.equal(numbers.phoneColor(a.phoneId), color);
+  assert.deepEqual(clock.phones(), [a.phoneId]);
+
+  const sent = await a.client.waitFor((m) => m.t === 'to' && m.channel === PHONE);
+  assert.deepEqual(sent.body, { color }, 'the phone is sent its colour on "loupe:phone"');
+
+  const b = await join(server, screen.roomId);
+  await until(() => clockRun.calls.onPhoneJoin === 2, 2000, 'the second join');
+  const colorB = clock.phoneColor(b.phoneId);
+  assert.notEqual(colorB, color, 'two phones get two colours');
+  assert.deepEqual((await b.client.waitFor((m) => m.t === 'to' && m.channel === PHONE)).body, { color: colorB });
+
+  // The phone drops and comes back with its token: same id, same colour,
+  // and the Features see neither a leave nor a join.
+  await a.client.close();
+  const back = await join(server, screen.roomId, a.token);
+  assert.equal(back.resumed, true);
+  assert.equal(back.phoneId, a.phoneId);
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(clockRun.calls.onPhoneLeave, 0);
+  assert.equal(clockRun.calls.onPhoneJoin, 2);
+  assert.equal(clock.phoneColor(a.phoneId), color, 'the colour is kept across the phone\'s resume');
+
+  // The screen drops its link and comes back: each phone is sent its colour again.
+  screen.dropLink();
+  const again = await back.client.waitFor((m) => m.t === 'to' && m.channel === PHONE, 4000);
+  assert.deepEqual(again.body, { color }, 'the same colour is sent again after the screen resumes');
+  const againB = await b.client.waitFor((m) => m.t === 'to' && m.channel === PHONE, 4000);
+  assert.deepEqual(againB.body, { color: colorB });
+
+  // A phone that leaves for good is announced with its colour.
+  await b.client.close();
+  await until(() => clockRun.calls.onPhoneLeave === 1 && numbersRun.calls.onPhoneLeave === 1, 2000, 'both Features hear of the leave');
+  assert.deepEqual(clockRun.last.onPhoneLeave, [b.phoneId, { color: colorB }]);
+  assert.equal(clock.phoneColor(b.phoneId), null);
+  assert.deepEqual(clock.phones(), [a.phoneId]);
+  screen.stop();
+  await back.client.close();
+});
+
+test('room.removeRetained drops one retained Feature message for phones that join afterwards', async () => {
+  const p = page();
+  const { screen, probe } = await startWith(p);
+  const [clock] = contexts(probe);
+  const channel = featureChannel('clock');
+  assert.equal(clock.room.channel, channel);
+
+  const early = await join(server, screen.roomId);
+  clock.room.sendRetained('a', { n: 1 });
+  clock.room.sendRetained('b', { n: 2 });
+  clock.room.removeRetained('a');
+  clock.room.sendRetained('c', { n: 3 });
+  // Once the early phone has "c", the relay has handled the removal before it.
+  await early.client.waitFor((m) => m.t === 'all' && m.channel === channel && m.retain === 'c');
+
+  const late = await join(server, screen.roomId);
+  await late.client.settle(100);
+  const replayed = late.client.messages.filter((m) => m.t === 'all' && m.channel === channel).map((m) => [m.retain, m.body.n]);
+  assert.deepEqual(replayed, [['b', 2], ['c', 3]], 'the removed key is not replayed, the others are');
+  screen.stop();
+  await early.client.close();
+  await late.client.close();
+});
+
+test('a screen button sits outside the scene, at least 32×32 CSS px, and calls its handler once per press', async () => {
+  const p = page();
+  const { screen, probe } = await startWith(p);
+  const [clock] = contexts(probe);
+  let presses = 0;
+  const remove = clock.buttonSlot({ label: 'Clear', onPress: () => presses++ });
+  const [button] = p.root.findAll('loupe-screen-button');
+  assert.ok(button, 'the button is on the page');
+  assert.equal(button.textContent, 'Clear');
+  const box = Object.fromEntries(['left', 'top', 'width', 'height'].map((k) => [k, parseFloat(button.style[k])]));
+  assert.ok(box.width >= 32 && box.height >= 32, `big enough: ${JSON.stringify(box)}`);
+
+  const dpr = p.win.devicePixelRatio;
+  const { scale, offsetX, offsetY } = sceneInCanvas(screen.canvas);
+  const scene = { left: offsetX / dpr, top: offsetY / dpr, width: (W * scale) / dpr, height: (H * scale) / dpr };
+  const overlaps = box.left < scene.left + scene.width && scene.left < box.left + box.width
+    && box.top < scene.top + scene.height && scene.top < box.top + box.height;
+  assert.equal(overlaps, false, 'the button is outside the scene area');
+
+  button.click();
+  assert.equal(presses, 1);
+  button.click();
+  assert.equal(presses, 2);
+
+  remove();
+  assert.equal(p.root.findAll('loupe-screen-button').length, 0, 'remove() takes the button away');
+  screen.stop();
+});
+
+test('the screen writes its baseline metrics', async () => {
+  const p = page();
+  const { screen, probe } = await startWith(p);
+  const [clock] = contexts(probe);
+  assert.equal(clock.metrics, screen.metrics, 'Features write to the page\'s Metrics_Store');
+  const names = screen.metrics.entries().map((e) => e.name);
+  for (const name of ['fps', 'phones', 'marker size', 'room messages']) assert.ok(names.includes(name), `metric "${name}"`);
+
+  const phone = await join(server, screen.roomId);
+  await until(() => clock.phones().length === 1, 2000, 'the phone joins');
+  p.win.runFrames(70); // 70 frames 16 ms apart: one full one-second window
+  const value = (name) => screen.metrics.entries().find((e) => e.name === name);
+  assert.ok(Math.abs(value('fps').value - 63.5) < 1, `drawn frames per second: ${value('fps').value}`);
+  assert.equal(value('fps').unit, 'frames/s');
+  assert.equal(value('phones').value, 1);
+  assert.equal(value('marker size').value, markerSize(W, H));
+  assert.ok(value('room messages').value > 0, 'the join and the colour were counted');
+  screen.stop();
+  await phone.client.close();
+});
+
+test('a Feature that throws in start is reported by name; the others and the page keep running', async () => {
+  const p = page();
+  const broken = createProbeFeature({ throwIn: 'start', document: p.doc, window: p.win });
+  const { screen, probe } = await startWith(p, { clock: broken });
+  assert.deepEqual(screen.results.map((r) => [r.name, r.ok]), [['clock', false], ['numbers', true]]);
+  assert.match(screen.results[0].error, /clock/);
+  assert.equal(screen.features.clock.state, 'unavailable');
+  const [message] = p.root.findAll('loupe-error');
+  assert.ok(message && message.textContent.includes('clock'), 'the page shows a message naming the Feature');
+
+  screen.canvas.ops.length = 0;
+  p.win.runFrames(2);
+  assert.equal(fills(screen.canvas, APP_FILL).length, 2, 'the App keeps drawing');
+  assert.equal(probe.runs[0].calls.onDrawOverScene, 2, 'the other Feature keeps drawing');
+  screen.stop();
+  assert.equal(p.root.findAll('loupe-error').length, 0, 'stop() removes the message');
+  nothingLeft(p, probe);
+});
+
+test('a Feature that throws while drawing is logged by name and the page keeps drawing', async () => {
+  const p = page();
+  const broken = createProbeFeature({ throwIn: 'draw', document: p.doc, window: p.win });
+  const { screen, probe } = await startWith(p, { clock: broken });
+  screen.canvas.ops.length = 0;
+  const logged = await capturingErrors(() => p.win.runFrames(3));
+  assert.equal(logged.length, 9, 'each of the three draw stages fails once per frame');
+  assert.ok(logged.every(([text]) => String(text).includes('clock')), 'every log names the Feature');
+  assert.ok(logged.every(([, error]) => error.message.startsWith('probe: thrown in onDraw')));
+  assert.equal(p.win.pendingFrames, 1, 'the page keeps drawing');
+  assert.equal(fills(screen.canvas, APP_FILL).length, 3, 'the App draws every frame');
+  assert.equal(fills(screen.canvas, '#000').length, 3 * 24, 'the Marker_Frame is drawn every frame');
+  assert.equal(probe.runs[0].calls.onDrawPage, 3, 'the Feature after it still draws');
+  screen.stop();
+  nothingLeft(p, broken);
+});
+
+test('stop() stops the Features in reverse order and removes everything they and the page added', async () => {
+  const p = page();
+  const order = [];
+  const probe = createProbeFeature({ document: p.doc, window: p.win });
+  const tracked = (name) => ({
+    start(context, options) {
+      const { api, stop } = probe.start(context, options);
+      return { api, stop: () => { order.push(name); stop(); } };
+    },
+  });
+  const { screen } = await startWith(p, { clock: tracked('clock'), numbers: tracked('numbers') });
+  const [clock] = contexts(probe);
+  assert.deepEqual(Object.keys(screen.features), ['clock', 'numbers']);
+  clock.buttonSlot({ label: 'Go', onPress() {} });
+  const phone = await join(server, screen.roomId);
+  await until(() => probe.runs[0].calls.onPhoneJoin === 1, 2000, 'the phone joins');
+  p.win.runFrames(2);
+  assert.equal(probe.live.timers, 2, 'both Features added their things');
+  assert.equal(probe.live.subscriptions, 2);
+
+  screen.stop();
+  assert.deepEqual(order, ['numbers', 'clock'], 'reverse start order');
+  nothingLeft(p, probe);
+  await phone.client.next('host-left', 2000);
+  const before = { ...probe.runs[0].calls };
+  p.win.runFrames(2);
+  assert.deepEqual(probe.runs[0].calls, before, 'no hook runs after stop()');
+  screen.stop(); // a second stop does nothing
+  assert.deepEqual(order, ['numbers', 'clock']);
+  await phone.client.close();
+});

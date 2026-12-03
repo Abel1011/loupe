@@ -582,6 +582,16 @@ Each implementation task re-exports its app-facing functions from `lib/index.js`
   - [x] 27.3 README section on frameworks, with React and Vue examples
 
 - [x] 28. Final checkpoint - Node tests, then browser checks run by the user
+
+- [x] 29. Performance and smoothness
+  - [x] 29.1 Coarse pass only when needed; `createDetector()` reuses its arrays per picture size; the lens has its own detector
+  - [x] 29.2 `layerSourceRect`: each mesh triangle copies only its part of the layer canvas
+  - [x] 29.3 The hold keeps the smoothing filter; `resetFilter` once the last good fit is older than 250 ms
+  - [x] 29.4 Tests in `tests/perf.test.js` and `tests/hold.test.js`; detection time measured before and after
+  - [x] 29.5 The server survives a client resetting its connection after a refused upgrade (test in `tests/websocket.test.js`)
+    - _Requirements: 3.10, 13.8, 15.8, 15.11_
+
+- [ ] 30. Final checkpoint - Node tests, then browser checks run by the user
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
@@ -657,7 +667,10 @@ Each implementation task re-exports its app-facing functions from `lib/index.js`
     { "id": 54, "tasks": ["26"] },
     { "id": 55, "tasks": ["27.1", "27.3"] },
     { "id": 56, "tasks": ["27.2"] },
-    { "id": 57, "tasks": ["28"] }
+    { "id": 57, "tasks": ["28"] },
+    { "id": 58, "tasks": ["29.1", "29.2", "29.3", "29.5"] },
+    { "id": 59, "tasks": ["29.4"] },
+    { "id": 60, "tasks": ["30"] }
   ]
 }
 ```

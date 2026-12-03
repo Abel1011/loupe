@@ -93,6 +93,18 @@ test('an upgrade without a valid Sec-WebSocket-Key gets 400', async () => {
   }
 });
 
+test('a client that resets the connection after a refused upgrade does not crash the server', async () => {
+  for (let i = 0; i < 20; i++) {
+    const raw = await rawSocket(server, { key: null });
+    assert.equal(raw.response.status, 400);
+    raw.socket.resetAndDestroy();
+  }
+  // The server still answers.
+  const ok = await rawSocket(server);
+  assert.equal(ok.response.status, 101);
+  ok.close();
+});
+
 test('an unmasked client frame closes the connection with 1002', async () => {
   const raw = await rawSocket(server);
   raw.write(clientFrame(0x1, Buffer.from('{"t":"host","room":"x"}'), { mask: false }));

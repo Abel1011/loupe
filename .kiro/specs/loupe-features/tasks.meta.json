@@ -1,0 +1,486 @@
+{
+  "pbtResults": {
+    "1.9 Write property test for the variable Marker layout": {
+      "status": "passed",
+      "lastRunTimestamp": 1796318337803
+    },
+    "1.6 Write property test for contract normalisation": {
+      "status": "passed",
+      "lastRunTimestamp": 1796318551028
+    },
+    "1.7 Write property test for contract rejection": {
+      "status": "passed",
+      "lastRunTimestamp": 1796318793166
+    },
+    "2.3 Write property test for Feature channel isolation and the size guard": {
+      "status": "passed",
+      "lastRunTimestamp": 1796318878855
+    },
+    "2.6 Write property test for the Feature rate cap": {
+      "status": "passed",
+      "lastRunTimestamp": 1796318934490
+    },
+    "2.5 Write tests for retained removal through the real Server": {
+      "status": "passed",
+      "lastRunTimestamp": 1796318951486
+    },
+    "8.1 Write property test for the Feature_Loader": {
+      "status": "passed",
+      "lastRunTimestamp": 1796320422491
+    }
+  },
+  "executionHistory": {
+    "1.1 Create the Feature_Registry, the Feature_Channels and the Phone_Colour palette": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796317734063
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796317809997
+      }
+    ],
+    "1.4 Make the Marker layout in `lib/core/markers/frame.js` follow the Marker_Size": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796317810481
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318118128
+      }
+    ],
+    "1.11 Create the shared part helpers `lib/core/features/parts.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796317811977
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318119069
+      }
+    ],
+    "3.1 Create the Metrics_Store `lib/ui/metrics.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796317812974
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318120069
+      }
+    ],
+    "3.2 Create the slot manager `lib/ui/slots.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796317813970
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318121579
+      }
+    ],
+    "5.1 Add the input claim layer to `lib/lens/gesture-input.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796317815474
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318123076
+      }
+    ],
+    "7.1 Add the test doubles to `tests/fake-dom.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796317816224
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318123680
+      }
+    ],
+    "1.2 Add the `features` field and the reserved `loupe` prefix to `lib/core/contract.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318132210
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318354252
+      }
+    ],
+    "1.3 Extend `lib/core/protocol.js` for Feature channels, the Phone_Colour and retained removal": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318133108
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318355238
+      }
+    ],
+    "1.5 Add the Feature exports and `loadFeatureLogic` to `lib/index.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318135289
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318356727
+      }
+    ],
+    "1.9 Write property test for the variable Marker layout": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318135407
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318358229
+      }
+    ],
+    "3.3 Create the Feature_Loader `lib/ui/feature-loader.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318136597
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318359281
+      }
+    ],
+    "4.1 Let `lib/screen/marker-frame.js` draw with the Feature settings": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318137358
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318360314
+      }
+    ],
+    "3. Build the shared browser building blocks": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318359339
+      }
+    ],
+    "1.6 Write property test for contract normalisation": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318366061
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318669403
+      }
+    ],
+    "1.8 Write unit tests for the registry, channels and palette": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318367562
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318670391
+      }
+    ],
+    "1.10 Write unit tests for the variable Marker layout": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318369070
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318671388
+      }
+    ],
+    "2.1 Add the retained-removal rule to `server.mjs`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318370064
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318673418
+      }
+    ],
+    "2.2 Add `client.feature(name)` and `removeRetained(key)` to `lib/network/room-client.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318371073
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318674900
+      }
+    ],
+    "7.2 Create the probe Feature and the Feature Test_App": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318371903
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318675506
+      }
+    ],
+    "1.7 Write property test for contract rejection": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318687150
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319469314
+      }
+    ],
+    "2.3 Write property test for Feature channel isolation and the size guard": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318688118
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319470281
+      }
+    ],
+    "2.5 Write tests for retained removal through the real Server": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318689618
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319471280
+      }
+    ],
+    "2.6 Write property test for the Feature rate cap": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318691120
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319472775
+      }
+    ],
+    "4.2 Build the screen Feature_Context in `lib/screen/screen-page.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318692124
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319653438
+      }
+    ],
+    "5.2 Build the lens Feature_Context in `lib/lens/lens-page.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318693616
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319654064
+      }
+    ],
+    "7.3 Update `tests/structure.test.js` for Features": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796318694858
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319473187
+      }
+    ],
+    "1. Build the pure extension points in Core": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319469446
+      }
+    ],
+    "4. Add the Feature hooks to the Screen_Page": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319653558
+      }
+    ],
+    "5. Add the Feature hooks and the input claim to the Lens_Page": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319654164
+      }
+    ],
+    "2.4 Write example tests for queueing, retained Feature messages and the rate cap": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319664878
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320262113
+      }
+    ],
+    "6.1 Extend `lib/sim/simulator-page.js` and `lib/sim/simulated-camera.js`": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319666352
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320261188
+      }
+    ],
+    "7.4 Build the per-Feature browser check loader": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796319666958
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320262600
+      }
+    ],
+    "6. Add the Feature hooks to the Simulator": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320261292
+      }
+    ],
+    "2. Add retained removal to the Relay and the Feature channel guards to the Room_Client": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320262170
+      }
+    ],
+    "7. Prepare the shared test files once": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320262672
+      }
+    ],
+    "8.1 Write property test for the Feature_Loader": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320266185
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320782043
+      }
+    ],
+    "8.2 Write tests for the Screen_Page hooks": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320267686
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320783042
+      }
+    ],
+    "8.3 Write tests for the Lens_Page hooks": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320268687
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320784486
+      }
+    ],
+    "8.4 Write tests for the Simulator hooks": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320269356
+      },
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320786151
+      }
+    ],
+    "8. Test the extension points through public interfaces": [
+      {
+        "executionId": "3caa7af6-a941-4df9-80ad-fd63d61003a7",
+        "chatSessionId": "sess_8d708a12-dcab-4d77-9dd1-d3e76f758dfd",
+        "timestamp": 1796320786216
+      }
+    ]
+  }
+}

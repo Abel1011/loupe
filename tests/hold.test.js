@@ -2,7 +2,7 @@
 // layer stays for about 600 ms and the gesture in progress goes on.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTrackingHold, createGestureReducer, HOLD_MS } from '../lib/index.js';
+import { createTrackingHold, createGestureReducer, createHomographyFilter, solveHomography, mapPoint, HOLD_MS, FILTER_RESET_MS } from '../lib/index.js';
 import { forAll, bool, int, float } from './rng.js';
 
 test('Feature: loupe-core, Property 36: The last homography is kept through losses up to 600 ms', async () => {
@@ -18,13 +18,15 @@ test('Feature: loupe-core, Property 36: The last homography is kept through loss
       const out = hold.update(H, t, { i });
       if (seen) {
         lastSeen = { t, i };
-        assert.deepEqual(out, { H, held: false, lost: false, extra: { i } });
+        assert.deepEqual(out, { H, held: false, lost: false, extra: { i }, resetFilter: false });
       } else if (lastSeen && t - lastSeen.t <= HOLD_MS) {
         assert.equal(out.held, true);
         assert.equal(out.H[0], lastSeen.i, 'the last homography is kept');
+        assert.equal(out.resetFilter, t - lastSeen.t > FILTER_RESET_MS, 'the filter restarts only after 250 ms');
       } else {
         assert.equal(out.lost, true);
         assert.equal(out.H, null);
+        assert.equal(out.resetFilter, true);
         lastSeen = null;
       }
     });

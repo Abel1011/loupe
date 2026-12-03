@@ -127,6 +127,7 @@ The following points were not fixed by the user and are recorded as assumptions:
 7. IF the Relay receives an unmasked frame from a client, THEN THE Relay SHALL close the connection with close code 1002.
 8. THE Relay SHALL send text frames to clients unmasked, using the 7-bit, 16-bit or 64-bit payload length encoding that fits the payload size.
 9. THE Relay SHALL send every connection a ping frame every 25 seconds, and SHALL close a connection that sent nothing since the previous ping.
+10. IF a client resets its connection, including after a refused upgrade, THEN THE Server SHALL close that socket and keep running.
 
 ### Requirement 4: Rooms and roles
 
@@ -263,7 +264,7 @@ The following points were not fixed by the user and are recorded as assumptions:
 5. WHEN the Detector analyses a Detection_Picture, THE Detector SHALL return every found Marker with its Marker_Id and its four corner positions in camera picture coordinates.
 6. THE Lens_Page SHALL use only Markers whose Marker_Ids belong to the Marker_Block of the joined Screen_Page.
 7. THE Detector SHALL read a Marker whose median quiet-zone gray level exceeds the median border gray level by at least 15, using a local threshold window of about min(width, height) / 10 with an offset of about 7.
-8. WHEN a Marker is too large for the local threshold window because the phone is close to the screen, THE Detector SHALL still find it, by a coarse pass on a picture reduced 4 times, and SHALL refine its corners on the full Detection_Picture.
+8. WHEN a Marker is too large for the local threshold window because the phone is close to the screen, THE Detector SHALL still find it, by a coarse pass on a picture reduced 4 times, and SHALL refine its corners on the full Detection_Picture. THE Detector SHALL run the coarse pass only when the fine pass found no Marker or only Markers whose side is at least 15% of the picture's shorter side, and SHALL reuse its working arrays between frames of the same size.
 9. THE Lens_Page SHALL analyse each camera frame once, using requestVideoFrameCallback where the browser provides it.
 
 ### Requirement 14: Homography
@@ -293,9 +294,10 @@ The following points were not fixed by the user and are recorded as assumptions:
 5. THE Lens_Page SHALL give the App's lens code a function to send a message to the Host.
 6. THE Lens_Page SHALL draw the full-resolution camera frame and map the Homography from Detection_Picture coordinates to that frame by the ratio of their sizes.
 7. WHILE tracking holds, THE Lens_Page SHALL smooth the Homography with a One-Euro filter on the screen positions seen by 4 fixed points of the camera image (at 25% and 75% of its width and height), so that detection jitter on a still phone is reduced and the lag on a steadily moving phone stays within 2 Detection_Picture pixels, also when the screen's corners are outside the picture.
-8. WHEN Tracking_Lost starts or no frame is analysed for 500 ms, THE Lens_Page SHALL restart the filter at the next detected position.
+8. WHILE the last Homography is held through a short loss, THE Lens_Page SHALL keep the filter, and SHALL restart it at the next detected position once the last good fit is older than 250 ms.
 9. THE Lens_Page SHALL draw the layer with an adaptive mesh that splits a cell in four while its perspective error is over 0.4 CSS pixels, up to 3 times, skips cells whose image is outside the view, and draws no triangle with a point behind the camera.
 10. THE Lens_Page SHALL draw the App's layer for the scene region in view, at a resolution of at least one layer pixel per device pixel where the 2048-pixel limit allows, so that the layer stays sharp up close.
+11. THE Lens_Page SHALL draw each mesh triangle from only the part of the layer canvas it covers.
 
 ### Requirement 16: Lens performance
 

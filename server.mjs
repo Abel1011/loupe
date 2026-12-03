@@ -76,6 +76,10 @@ export function startServer({
   // ---------- WebSocket connections ----------
 
   server.on('upgrade', (req, socket) => {
+    // Node leaves upgraded sockets without an error listener; a client that
+    // resets the connection (for example after a refused upgrade) would
+    // otherwise crash the server with an uncaught ECONNRESET.
+    socket.on('error', () => socket.destroy());
     const check = readUpgrade(req.headers);
     if (!check.ok) {
       socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
@@ -101,7 +105,6 @@ export function startServer({
     connections.add(conn);
     socket.on('data', (chunk) => onData(conn, chunk));
     socket.on('close', () => onClose(conn));
-    socket.on('error', () => socket.destroy());
   });
 
   function sendRaw(conn, frame) {
@@ -255,6 +258,14 @@ export function startServer({
         const text = build(out);
         if (msg.retain !== undefined) room.retained.set(`${msg.channel}\u0000${msg.retain}`, text);
         for (const p of connectedPhones(room)) sendText(p.conn, text);
+        return undefined;
+      }
+      case 'unretain': {
+        // The host drops one retained message, so no phone that joins or
+        // rejoins later gets it. Generic: any channel, any key; nothing is
+        // forwarded, and a key that is not held changes nothing.
+        if (conn.role !== 'host') return sendError(conn, 'not-in-room', 'Host a room before removing retained messages');
+        rooms.get(conn.room)?.retained.delete(`${msg.channel}\u0000${msg.retain}`);
         return undefined;
       }
       default:
