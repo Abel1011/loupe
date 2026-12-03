@@ -118,3 +118,36 @@ test('a Marker_Size too large for the four corner markers throws', () => {
   // Quiet-zone box side 4·size/3 = 600 > 1080 / 2, so two boxes no longer fit along the shorter side.
   assert.throws(() => buildMarkerFrame(1920, 1080, 0, 450), /corner markers do not fit/);
 });
+
+test('an inset of 0 gives the frame exactly as without it; a positive inset keeps every Marker and quiet zone inside the band', () => {
+  for (const [w, h, block] of [[1920, 1080, 0], [1080, 1920, 3], [800, 800, 1]]) {
+    const size = markerSize(w, h);
+    assert.deepEqual(buildMarkerFrame(w, h, block, size, 0), buildMarkerFrame(w, h, block), `${w}x${h} inset 0`);
+    const inset = size;
+    const markers = buildMarkerFrame(w, h, block, size, inset);
+    const cell = size / 6;
+    assert.ok(markers.length >= 4 && markers.length <= MARKERS_PER_FRAME);
+    for (const m of markers) {
+      assert.ok(m.x - cell >= inset - 1e-9 && m.y - cell >= inset - 1e-9, 'quiet zone starts inside the band');
+      assert.ok(m.x + size + cell <= w - inset + 1e-9 && m.y + size + cell <= h - inset + 1e-9, 'quiet zone ends inside the band');
+    }
+  }
+});
+
+test('drawMarkerFrame draws the same calls with no inset as before, and the light band only with an inset', async () => {
+  const { drawMarkerFrame } = await import('../lib/index.js');
+  const record = (opts) => {
+    const calls = [];
+    const g = new Proxy({}, {
+      get: (_, name) => (...args) => calls.push([name, ...args]),
+      set: (_, name, value) => { calls.push(['set', name, value]); return true; },
+    });
+    drawMarkerFrame(g, buildMarkerFrame(1920, 1080, 0), opts);
+    return calls;
+  };
+  const plain = record({ dark: '#000', light: '#fff' });
+  assert.deepEqual(record({ dark: '#000', light: '#fff', inset: 0, sceneW: 1920, sceneH: 1080 }), plain);
+  assert.deepEqual(record(), plain);
+  const banded = record({ dark: '#000', light: '#fff', inset: 108, sceneW: 1920, sceneH: 1080 });
+  assert.equal(banded.filter((c) => c[0] === 'fillRect').length, plain.filter((c) => c[0] === 'fillRect').length + 4);
+});
