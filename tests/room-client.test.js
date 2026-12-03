@@ -24,40 +24,54 @@ function client(server, role, roomId, options = {}) {
   return c;
 }
 
+// Waits for recorded events. The waits are long only as a safety net: each
+// one ends as soon as the event it waits for has arrived.
+const WAIT = 10_000;
+
 test('screen and phone reconnect after a dropped link and get the retained state', async () => {
-  const server = await startTestServer({ graceMs: 3000, phoneGraceMs: 3000 });
+  const server = await startTestServer({ graceMs: 5000, phoneGraceMs: 5000 });
   const screen = client(server, 'host', 'rc1');
-  const phone = client(server, 'phone', 'rc1');
+  let phone = null;
   try {
-    await until(() => screen.count('screen') === 1 && phone.count('welcome') === 1, 2000, 'both connected');
+    // The phone joins once the room exists (joining a room that does not exist closes the phone).
+    await until(() => screen.count('screen') === 1, WAIT, 'the screen hosts its room');
+    phone = client(server, 'phone', 'rc1');
+    await until(() => phone.count('welcome') === 1, WAIT, 'the phone joined');
     const number = screen.screenNumber;
     const phoneId = phone.phoneId;
     screen.sendRetained('state', { n: 1 });
-    await until(() => phone.count('message') === 1, 2000, 'phone got the state');
+    await until(() => phone.count('message') === 1, WAIT, 'phone got the state');
 
     // The screen's link drops: phones wait, the screen comes back with the same number.
+    // Touches are checked the moment host-left arrives, before the screen can be back.
+    let touchesWhileGone = null;
+    phone.on('host-left', () => {
+      touchesWhileGone = phone.touchesAllowed();
+    });
     server.dropConnections((c) => c.role === 'host');
-    await until(() => phone.count('host-left') === 1, 2000, 'host-left');
-    assert.equal(phone.touchesAllowed(), false);
-    await until(() => screen.count('screen') === 2, 2000, 'screen re-hosted');
+    await until(() => phone.count('host-left') === 1, WAIT, 'host-left');
+    assert.equal(touchesWhileGone, false);
+    await until(() => screen.count('screen') === 2, WAIT, 'screen re-hosted');
     assert.equal(screen.screenNumber, number);
-    await until(() => phone.count('host-back') === 1, 2000, 'host-back');
+    await until(() => phone.count('host-back') === 1, WAIT, 'host-back');
     assert.equal(phone.touchesAllowed(), true);
+    // The relay sends the retained state right after the screen number; wait for it.
+    await until(() => screen.count('message') === 1, WAIT, 'the screen gets its retained state back');
     const back = screen.log.filter((e) => e.name === 'message');
-    assert.deepEqual(back.at(-1).value, { body: { n: 1 }, from: null, retained: 'state', kind: 'all' }, 'the screen gets its retained state back');
+    assert.deepEqual(back[0].value, { body: { n: 1 }, from: null, retained: 'state', kind: 'all' });
 
     // The phone's link drops: it comes back with the same id; the screen hears nothing.
     server.dropConnections((c) => c.role === 'phone');
-    await until(() => phone.count('welcome') === 2, 2000, 'phone rejoined');
+    await until(() => phone.count('welcome') === 2, WAIT, 'phone rejoined');
     assert.equal(phone.phoneId, phoneId);
     assert.equal(phone.resumed, true);
-    await until(() => phone.count('message') === 2, 2000, 'retained state again');
+    await until(() => phone.count('message') === 2, WAIT, 'retained state again');
     assert.equal(phone.log.filter((e) => e.name === 'message').at(-1).value.retained, 'state');
     assert.equal(screen.count('left'), 0);
     assert.equal(screen.count('joined'), 1);
   } finally {
     screen.close();
-    phone.close();
+    phone?.close();
     await server.close();
   }
 });
@@ -118,30 +132,45 @@ test('a reconnecting screen that finds another screen in its room stops and name
 });
 
 test('a phone queues its messages while offline and sends them in order when back', async () => {
-  const server = await startTestServer({ graceMs: 3000, phoneGraceMs: 3000 });
+  const server = await startTestServer({ graceMs: 5000, phoneGraceMs: 5000 });
   const screen = client(server, 'host', 'rc5');
-  const phone = client(server, 'phone', 'rc5');
+  let phone = null;
   try {
-    await until(() => screen.count('screen') === 1 && phone.count('welcome') === 1, 2000, 'both connected');
-    // The phone's own link drops.
+    await until(() => screen.count('screen') === 1, WAIT, 'the screen hosts its room');
+    phone = client(server, 'phone', 'rc5');
+    await until(() => phone.count('welcome') === 1, WAIT, 'the phone joined');
+
+    // The phone's own link drops. The app sends while the phone is offline:
+    // the sends happen inside the event, so they are certain to be offline.
+    let queuedOffline = null;
+    const offline = phone.on('status', (s) => {
+      if (s !== 'reconnecting' || queuedOffline !== null) return;
+      phone.sendToHost({ n: 1 });
+      phone.sendToHost({ n: 2 });
+      queuedOffline = phone.queued;
+    });
     server.dropConnections((c) => c.role === 'phone');
-    await until(() => phone.state === 'reconnecting', 2000, 'reconnecting');
-    phone.sendToHost({ n: 1 });
-    phone.sendToHost({ n: 2 });
-    assert.equal(phone.queued >= 0, true);
-    await until(() => screen.count('message') === 2, 3000, 'the queued messages');
-    // The screen's link drops: messages wait until it is back.
+    await until(() => queuedOffline !== null, WAIT, 'the phone went offline');
+    offline();
+    assert.equal(queuedOffline, 2, 'both messages wait in the queue');
+    await until(() => screen.count('message') === 2, WAIT, 'the queued messages');
+
+    // The screen's link drops: a message sent while it is gone waits until it is back.
+    let queuedWhileGone = null;
+    phone.on('host-left', () => {
+      phone.sendToHost({ n: 3 });
+      queuedWhileGone = phone.queued;
+    });
     server.dropConnections((c) => c.role === 'host');
-    await until(() => phone.count('host-left') === 1, 2000, 'host-left');
-    phone.sendToHost({ n: 3 });
-    assert.equal(phone.queued, 1, 'held while the screen is gone');
-    await until(() => screen.count('message') === 3, 3000, 'the message after host-back');
+    await until(() => queuedWhileGone !== null, WAIT, 'host-left');
+    assert.equal(queuedWhileGone, 1, 'held while the screen is gone');
+    await until(() => screen.count('message') === 3, WAIT, 'the message after host-back');
     const bodies = screen.log.filter((e) => e.name === 'message').map((e) => e.value.body.n);
     assert.deepEqual(bodies, [1, 2, 3], 'in order, none lost');
     assert.equal(phone.queued, 0);
   } finally {
     screen.close();
-    phone.close();
+    phone?.close();
     await server.close();
   }
 });

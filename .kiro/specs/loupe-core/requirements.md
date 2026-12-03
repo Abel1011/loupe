@@ -496,3 +496,18 @@ Every criterion of this requirement is mandatory; no check described here is opt
 21. WHILE the Lens_Page is Reconnecting or its Room is in Host_Gone, THE Loupe_Library SHALL queue messages the App sends to the Host (up to 200, oldest dropped first) and SHALL send them in order once the Host can receive them.
 22. WHEN a Phone joins or resumes while its Room is in Host_Gone, THE Relay SHALL say so in the welcome message, so that the Phone keeps its queued messages until the host-back announcement.
 23. THE Lens_Page SHALL decide on every touch event whether touches are allowed, so that a touch right after tracking resumes or the Host comes back is delivered.
+
+### Requirement 29: Use from any framework
+
+**User Story:** As an app author using React, Vue, Svelte, Next or plain pages, I want to mount the screen, the lens and the simulator in my own components and remove them again, so that Loupe fits into my site.
+
+#### Acceptance Criteria
+
+1. THE Loupe_Library SHALL provide startScreen, startLens and startSimulator that render into a given element and resolve to a handle with a stop() function.
+2. WHEN stop() is called, THE Loupe_Library SHALL remove every element, listener, data attribute and style change it added, stop its animation loop, stop the camera it opened, and close its room link; a second stop() SHALL do nothing.
+3. THE startScreen and startLens functions SHALL accept the App as an imported module or app object, as well as a module path.
+4. THE startScreen and startLens functions SHALL accept the address of a Relay on another server, so that the relay can run apart from a serverless host.
+5. THE startScreen function SHALL accept the public address and the path of the lens page used in the Join_URL.
+6. WHEN a start function cannot start (invalid App, missing room, camera denied), THE Loupe_Library SHALL resolve to a handle with ok false and an error message, show the message in the element, and remove it on stop().
+7. THE Screen_Page, the Lens_Page and the Simulator pages SHALL be built on the same functions.
+8. THE Node_Test_Suite SHALL check mounting and stopping of the screen, the lens (with a frame source and with its own camera) and the simulator, the failure handles, the relay option and the join link options.

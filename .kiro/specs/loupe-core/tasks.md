@@ -573,6 +573,15 @@ Each implementation task re-exports its app-facing functions from `lib/index.js`
     - _Requirements: 28.21, 28.22, 28.23_
 
 - [x] 26. Final checkpoint - Ensure all tests and browser checks pass
+
+- [x] 27. Use from any framework
+  - [x] 27.1 `lib/ui/mount.js` and mountable `startScreen`, `startLens`, `startSimulator` with `stop()`; `app`, `relay`, `publicUrl`, `lensPath`, `room` options; the lens opens its own camera; pages use the same functions; `package.json` exports
+    - _Requirements: 29.1, 29.2, 29.3, 29.4, 29.5, 29.6, 29.7_
+  - [x] 27.2 Tests in `tests/mount.test.js` with a fake window in `tests/fake-dom.js`
+    - _Requirements: 29.8_
+  - [x] 27.3 README section on frameworks, with React and Vue examples
+
+- [x] 28. Final checkpoint - Node tests, then browser checks run by the user
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
@@ -645,7 +654,10 @@ Each implementation task re-exports its app-facing functions from `lib/index.js`
     { "id": 51, "tasks": ["25.1", "25.2", "25.4"] },
     { "id": 52, "tasks": ["25.3", "25.5"] },
     { "id": 53, "tasks": ["25.6"] },
-    { "id": 54, "tasks": ["26"] }
+    { "id": 54, "tasks": ["26"] },
+    { "id": 55, "tasks": ["27.1", "27.3"] },
+    { "id": 56, "tasks": ["27.2"] },
+    { "id": 57, "tasks": ["28"] }
   ]
 }
 ```

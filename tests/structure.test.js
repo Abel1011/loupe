@@ -37,7 +37,7 @@ const API = [
   'startScreen', 'buildJoinQr', 'renderJoinQr', 'drawMarkerFrame',
   'startLens', 'openCamera', 'createCameraSource', 'toGray', 'DETECTION_LONG_SIDE', 'attachGestures', 'drawLayer',
   'drawMarker', 'renderMarkerScene', 'renderFrame', 'viewHomography', 'createSimulatedCamera', 'DEFAULT_VIEW', 'startSimulator',
-  'createAudio', 'loadApp', 'showError', 'createStatus',
+  'createAudio', 'loadApp', 'showError', 'createStatus', 'createMount',
 ];
 
 test('lib/index.js exports exactly the documented API, and nothing server-only', () => {

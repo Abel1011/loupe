@@ -2,7 +2,8 @@
 
 html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 16px/1.4 system-ui, sans-serif; }
 
-.loupe-screen, .loupe-lens { position: relative; overflow: hidden; width: 100vw; height: 100vh; }
+/* The standalone pages fill the window; inside a framework, size the element you pass as root. */
+body.loupe-screen, body.loupe-lens { position: relative; overflow: hidden; width: 100vw; height: 100vh; }
 .loupe-screen-canvas, .loupe-lens-canvas { position: absolute; inset: 0; display: block; }
 .loupe-lens-canvas { touch-action: none; }
 

@@ -97,6 +97,98 @@ Open it with `?app=/apps/hello.js` on the screen page or the simulator. The scre
 
 If an app needs helpers from the library, it imports them from `lib/index.js` only, never from deeper paths. [`tests/apps/minimal-app.js`](tests/apps/minimal-app.js) is the smallest valid app, and [`tests/apps/counter-app.js`](tests/apps/counter-app.js) shows messages, retained state and per-phone state.
 
+## Use Loupe with a framework
+
+Loupe works inside React, Vue, Svelte, Next or any other page. A few things to know:
+
+- **The core runs anywhere.** `lib/index.js` is plain ES modules with no dependencies, and importing it does nothing by itself. Install the folder (`npm install /path/to/loupe`, or a git URL) and import from `loupe`, or copy `lib/` into your project.
+- **The app layer is drawn on canvas.** An app's `screen.draw` and `lens.draw` get a 2D canvas context in scene coordinates, so your app code stays the same in any framework. Your components handle what is around it: menus, scores and buttons.
+- **The relay runs as its own server.** Serverless hosts such as Vercel or Netlify Functions do not keep WebSocket connections open, so run `server.mjs` (`npm start`) on a machine or a host that does, and pass its address as `relay`. The pages that use it can live anywhere.
+- **Phones still need HTTPS** for the camera. A framework site on HTTPS is fine; the relay address should then be `wss://` (or `https://`, which Loupe turns into `wss://`).
+
+`startScreen`, `startLens` and `startSimulator` take the element to render into and resolve to a handle whose `stop()` removes everything they added: canvases, messages, listeners, the camera and the room link. Mount them when the component mounts and stop them when it unmounts. Pass the app module itself as `app`. Give the element a size: Loupe fills it.
+
+Options for `startScreen({ root, app, relay, publicUrl, lensPath })`: `publicUrl` is the HTTPS address phones open, and `lensPath` is the path of your lens page there (the join QR code points to `publicUrl + lensPath + ?room=…`). Options for `startLens({ root, app, relay, room })`: `room` defaults to the `room` parameter of the join link. Include `loupe/loupe.css` (or `lib/ui/loupe.css`) for the join panel and the status messages.
+
+If a handle's `ok` is false, `error` says why (for example, the camera permission was denied) and the message is shown in the element.
+
+### React
+
+```jsx
+import { useEffect, useRef } from 'react';
+import { startScreen, startLens } from 'loupe';
+import 'loupe/loupe.css';
+import hello from './hello-app.js';
+
+const RELAY = 'wss://relay.example.com';
+
+// Same pattern for both: start on mount, stop on unmount, even if unmounted while starting.
+function useLoupe(start) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let handle = null;
+    let cancelled = false;
+    start(ref.current).then((h) => {
+      if (cancelled) h.stop();
+      else handle = h;
+    });
+    return () => {
+      cancelled = true;
+      handle?.stop();
+    };
+  }, []);
+  return ref;
+}
+
+export function Screen() {
+  const ref = useLoupe((root) => startScreen({ root, app: hello, relay: RELAY, publicUrl: 'https://play.example.com', lensPath: '/lens' }));
+  return <div ref={ref} style={{ width: '100vw', height: '100vh' }} />;
+}
+
+export function Lens() {
+  const ref = useLoupe((root) => startLens({ root, app: hello, relay: RELAY }));
+  return <div ref={ref} style={{ width: '100vw', height: '100dvh' }} />;
+}
+```
+
+In Next, put these in client components (`'use client'`); Loupe only runs in the browser.
+
+### Vue
+
+```vue
+<script setup>
+import { onMounted, onBeforeUnmount, ref } from 'vue';
+import { startScreen, startLens } from 'loupe';
+import 'loupe/loupe.css';
+import hello from './hello-app.js';
+
+const props = defineProps({ role: { type: String, default: 'screen' } });
+const el = ref(null);
+let handle = null;
+let unmounted = false;
+
+onMounted(async () => {
+  const options = { root: el.value, app: hello, relay: 'wss://relay.example.com' };
+  const h = props.role === 'screen'
+    ? await startScreen({ ...options, publicUrl: 'https://play.example.com', lensPath: '/lens' })
+    : await startLens(options);
+  if (unmounted) h.stop();
+  else handle = h;
+});
+
+onBeforeUnmount(() => {
+  unmounted = true;
+  handle?.stop();
+});
+</script>
+
+<template>
+  <div ref="el" style="width: 100vw; height: 100vh" />
+</template>
+```
+
+Svelte and plain pages follow the same pattern: call `start…` with an element, keep the handle, call `stop()` when done. The standalone `screen.html`, `lens.html` and `simulator.html` pages are themselves built this way. The simulator embeds the screen page served by the Loupe server, so use it on that server.
+
 ## Run the tests
 
 ```

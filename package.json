@@ -9,6 +9,11 @@
   "engines": {
     "node": ">=22"
   },
+  "exports": {
+    ".": "./lib/index.js",
+    "./loupe.css": "./lib/ui/loupe.css",
+    "./server": "./server.mjs"
+  },
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test \"tests/**/*.test.js\""

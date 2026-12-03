@@ -7,19 +7,10 @@
   <link rel="stylesheet" href="/lib/ui/loupe.css">
 </head>
 <body class="loupe-lens">
-  <video id="camera" hidden muted playsinline></video>
   <script type="module">
-    import { startLens } from '/lib/lens/lens-page.js';
-    import { openCamera, createCameraSource } from '/lib/lens/camera.js';
-    import { showError } from '/lib/ui/panel.js';
-
-    const video = document.getElementById('camera');
-    const opened = await openCamera(video, { win: window });
-    if (!opened.ok) {
-      showError(document.body, opened.message);
-    } else {
-      startLens({ root: document.body, search: new URLSearchParams(location.search), frameSource: createCameraSource(video) });
-    }
+    import { startLens } from '/lib/index.js';
+    // The app and the room come from the URL parameters of the join link.
+    startLens({ root: document.body });
   </script>
 </body>
 </html>

@@ -8,8 +8,9 @@
 </head>
 <body class="loupe-screen">
   <script type="module">
-    import { startScreen } from '/lib/screen/screen-page.js';
-    startScreen({ root: document.body, search: new URLSearchParams(location.search) });
+    import { startScreen } from '/lib/index.js';
+    // The app (and an optional public tunnel address) come from the URL parameters.
+    startScreen({ root: document.body });
   </script>
 </body>
 </html>
