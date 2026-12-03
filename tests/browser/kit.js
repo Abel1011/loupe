@@ -22,6 +22,24 @@ export async function until(predicate, timeoutMs = 8000, label = 'a condition') 
   }
 }
 
+// Waits until `win` has drawn `count` animation frames. The lens applies a
+// change (a Zoom_Factor, a camera move) in its next frame, and timers keep
+// running while a background tab draws no frames, so a sleep alone does not
+// prove the lens has drawn. Two frames: the lens loop runs before the second.
+export function frames(win, count = 2, timeoutMs = 5000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`the page drew no frame for ${timeoutMs} ms (is the tab in the background?)`)), timeoutMs);
+    let left = count;
+    const step = () => {
+      if (--left <= 0) {
+        clearTimeout(timer);
+        resolve();
+      } else win.requestAnimationFrame(step);
+    };
+    win.requestAnimationFrame(step);
+  });
+}
+
 export function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
@@ -111,5 +129,5 @@ export function createKit({ list, frame }) {
     return { sim, loupeSim, lens, screen, screenWin, hands: touch(sim, lens) };
   }
 
-  return { results, check, assert, until, sleep, touch, requestedFiles, startSimulator };
+  return { results, check, assert, until, sleep, frames, touch, requestedFiles, startSimulator };
 }

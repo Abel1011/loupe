@@ -8,7 +8,7 @@ import { solveHomography } from '../../lib/index.js';
 import { forAll, homography, float } from '../rng.js';
 import { startTestServer } from '../helpers.js';
 import {
-  startSession, markerPicture, recordPictures, onCanvas, pinch, W, H, VIEW_W, VIEW_H,
+  startSession, markerPicture, recordPictures, onCanvas, pinch, homographyOf, QUAD, W, H, VIEW_W, VIEW_H,
 } from './zoom-session.js';
 
 let server;
@@ -77,6 +77,43 @@ test('Feature: loupe-features, Property 14: Zoom keeps the layer and touches ali
           assert.ok(dist(back, where) <= 1, `touch ${dist(back, where).toFixed(3)} px from the finger`);
         }
       });
+    });
+  } finally {
+    await s.close();
+  }
+});
+
+test('a new Zoom_Factor moves the picture, the layer and the touches together, from the next frame', async () => {
+  // **Validates: Requirements 12.8, 12.10**
+  // The lens shows the zoom from its next animation frame on. Until that frame
+  // the layer and the touches stay on the picture still drawn, so a check must
+  // wait for a frame before it compares them with the magnified picture.
+  const s = await startSession(server, 'zoom-view-next-frame');
+  try {
+    const pictures = recordPictures(s);
+    const points = [{ x: W / 2, y: H / 2 }, { x: W * 0.3, y: H * 0.4 }, { x: W * 0.65, y: H * 0.6 }];
+    s.zoom.setZoom(1);
+    s.camera.show(markerPicture(s.block, homographyOf(QUAD)));
+    s.run(16);
+    assert.equal(s.lens.status, 'tracking');
+    const live = pictures.shown();
+    const before = points.map((P) => s.lens.sceneToCss(P));
+
+    s.zoom.setZoom(6);
+    // No frame yet: the picture on the canvas is still the one at zoom 1, and so are the layer and the touches.
+    points.forEach((P, i) => assert.ok(dist(s.lens.sceneToCss(P), before[i]) < 1e-9, `point ${i} waits for the next frame`));
+    s.tap(before[1]);
+    assert.ok(dist(s.taps.at(-1), points[1]) <= 1, 'a touch before the next frame lands on the picture still shown');
+
+    s.run(1);
+    const magnified = pictures.shown();
+    const centre = { x: VIEW_W / 2, y: VIEW_H / 2 };
+    points.forEach((P, i) => {
+      const where = s.lens.sceneToCss(P);
+      assert.ok(dist(where, reproject(live, magnified, before[i])) <= 1, `point ${i} is on the magnified picture`);
+      const zoomed = { x: centre.x + 6 * (before[i].x - centre.x), y: centre.y + 6 * (before[i].y - centre.y) };
+      assert.ok(dist(where, zoomed) <= 1, `point ${i} is ${dist(where, zoomed).toFixed(2)} px from six times its place about the centre`);
+      assert.ok(dist(s.lens.cssToScene(where), P) <= 1, `a touch on point ${i} maps back`);
     });
   } finally {
     await s.close();
