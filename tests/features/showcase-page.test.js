@@ -29,6 +29,9 @@ const CORNERS = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }]
 // Where the camera sees the scene's corners, in picture pixels (one picture pixel is one CSS pixel).
 const QUAD = [{ x: 120, y: 70 }, { x: 850, y: 60 }, { x: 860, y: 480 }, { x: 100, y: 470 }];
 const FRAME_MS = 33;
+/** Frames that last longer than a flight (333 ms), as the phone's own clock counts them. */
+const FLIGHT_FRAMES = Math.ceil(logic.FLIGHT_MS / FRAME_MS) + 2;
+const HELD_DISTANCE = 600;
 const WAIT = 5000;
 const REST = Object.fromEntries(OBJECTS.map((o) => [o.id, o.rest]));
 
@@ -142,17 +145,24 @@ async function startPhone(room, quad = QUAD) {
       const { position } = phone.objects[id];
       return layer.project({ x: position.x, y: position.y, z: position.z });
     },
+    /** Taps the object (returns the tapped point in CSS px). */
     tap(id) {
       const css = phone.cssOf(id);
       assert.ok(css, `${id} is in view`);
       phone.pointer('pointerdown', css);
       phone.pointer('pointerup', css);
+      return css;
     },
-    /** Taps the object and waits until the screen has granted the hold. */
+    /**
+     * Taps the object and waits until the screen has granted the hold, then
+     * runs the frames of its flight out of the screen (returns the tapped point).
+     */
     async grab(id) {
-      phone.tap(id);
+      const css = phone.tap(id);
       await until(() => phone.api.holding() === id, WAIT, `${id} held`);
       phone.runUntil(() => phone.button('Drop') && phone.button('Return'), 10, 'the drop and return buttons');
+      phone.run(FLIGHT_FRAMES);
+      return css;
     },
     snap: (id) => snap(phone.objects[id]),
     state: (id) => phone.api.stateOf(id),
@@ -201,6 +211,12 @@ function sameTransform(a, b, label) {
   assert.ok(Math.abs(a.scale - b.scale) < 1e-3, `${label} scale`);
 }
 const angleBetween = (a, b) => a.angleTo(b);
+/** Where a Scene_Space point is in the camera's coordinates for `pose`. */
+function inCamera(pose, p) {
+  const M = pose.matrix;
+  const w = [p.x, p.y, -p.z];
+  return [0, 1, 2].map((r) => M[r * 3] * w[0] + M[r * 3 + 1] * w[1] + M[r * 3 + 2] * w[2] + [pose.t.x, pose.t.y, pose.t.z][r]);
+}
 
 // ---- tests ------------------------------------------------------------------
 
@@ -243,21 +259,21 @@ test('showcase: a tap on an object asks the screen, and the first asker holds it
   try {
     const a = await s.addPhone();
     const b = await s.addPhone(view({ scale: 1.1, dx: 40 }));
-    const rest = a.snap('cube');
 
     // A taps the cube and holds it; B's phone is told the cube is taken.
-    await a.grab('cube');
+    const tapped = await a.grab('cube');
     assert.equal(a.state('cube'), 'held');
     await until(() => b.state('cube') === 'taken', WAIT, 'B hears the cube is held');
     assert.equal(b.snap('cube').visible, false, 'a cube held by another phone is not shown');
     assert.equal(s.api.stateOf('cube').phoneId, a.lens.phoneId);
     assert.equal(s.api.stateOf('cube').state, 'held');
     assert.match(s.api.stateOf('cube').color, /^#[0-9a-f]{6}$/i, 'the holder\'s colour');
-    // It comes out of the screen to the middle of the view, at the distance it was picked up.
+    // It came out of the screen to 600 units in front of the phone, under the tapped point.
     const eye = a.layer.pose().position;
-    assert.ok(Math.abs(dist3(eye, a.snap('cube').position) - dist3(eye, rest.position)) < 1e-6 * dist3(eye, rest.position), 'the pick-up distance');
+    assert.ok(Math.abs(dist3(eye, a.snap('cube').position) - HELD_DISTANCE) < 1e-3, 'in front of the phone');
     const centre = a.cssOf('cube');
-    assert.ok(Math.hypot(centre.x - CENTRE.x, centre.y - CENTRE.y) < 20, `the cube is in the middle of the view, at ${centre.x}, ${centre.y}`);
+    assert.ok(Math.hypot(centre.x - tapped.x, centre.y - tapped.y) < 4, `the cube shows at the tapped point ${tapped.x}, ${tapped.y}, not ${centre.x}, ${centre.y}`);
+    assert.ok(dist3(a.snap('cube').position, REST.cube) > 500, 'far from where it rested');
     assert.equal(a.snap('cube').visible, true);
 
     // B cannot ask for it, even by sending the message itself; A keeps it.
@@ -303,20 +319,56 @@ test('showcase: two phones tapping the same object at once leave exactly one hol
   }
 });
 
-test('showcase: a Held_Object stays in front of the camera at its pick-up distance and moves with the phone', async () => {
+test('showcase: a picked-up object flies out of the screen in a third of a second, driven by the frame time', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const tapped = a.tap('cube');
+    await until(() => a.api.holding() === 'cube', WAIT, 'the cube is held');
+    // No frame has run since the grant: it is still where it rested.
+    near3(a.snap('cube').position, REST.cube, 1e-9, 'at rest when the hold is granted');
+    const eye = a.layer.pose().position;
+
+    // Each frame takes it farther out, and it arrives at 333 ms: the frames of the phone's clock decide, not the wall clock.
+    let last = 0;
+    let arrivedAt = null;
+    for (let frame = 0; frame < FLIGHT_FRAMES; frame++) {
+      a.run();
+      const out = dist3(a.snap('cube').position, REST.cube);
+      assert.ok(out >= last - 1e-3, `frame ${frame}: it keeps going out`);
+      last = out;
+      if (arrivedAt === null && Math.abs(dist3(eye, a.snap('cube').position) - HELD_DISTANCE) < 1e-4) arrivedAt = frame;
+    }
+    assert.ok(arrivedAt !== null, 'it reached 600 units from the phone');
+    // The first frame after the grant is time 0 of the flight; it arrives once 333 ms have gone by.
+    assert.equal(arrivedAt, Math.ceil(logic.FLIGHT_MS / FRAME_MS), 'at the frame 333 ms after the first');
+    const midway = a.cssOf('cube');
+    assert.ok(Math.hypot(midway.x - tapped.x, midway.y - tapped.y) < 4, 'it ends under the tapped point');
+    // It stays there: more frames do not change anything.
+    const there = a.snap('cube');
+    a.run(10);
+    near3(a.snap('cube').position, there.position, 1e-6, 'stays put');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: a Held_Object stays 600 units in front of the camera, fixed in the camera frame, as the phone moves', async () => {
   const s = await startSession();
   try {
     const a = await s.addPhone();
     await a.grab('cube');
     a.run(2);
-    const eye = () => a.layer.pose().position;
-    const first = { distance: dist3(eye(), a.snap('cube').position), position: a.snap('cube').position };
-    assert.ok(first.distance > 100, 'the cube is in front of the camera');
+    const pose = () => a.layer.pose();
+    const first = { camera: inCamera(pose(), a.snap('cube').position), position: a.snap('cube').position };
+    assert.ok(first.camera[2] > 100, 'the cube is in front of the camera');
 
     // The phone moves closer and to the side: the cube comes along, out of the screen.
     a.move(view({ scale: 1.3, dx: -90 }));
     const second = a.snap('cube');
-    assert.ok(Math.abs(dist3(eye(), second.position) - first.distance) <= 1e-6 * first.distance + 1e-6, 'the same distance from the camera');
+    assert.ok(Math.abs(dist3(pose().position, second.position) - HELD_DISTANCE) < 1e-3, 'the same 600 units from the camera');
+    const camera = inCamera(pose(), second.position);
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(camera[k] - first.camera[k]) < 1e-3, `the same place in the camera frame (axis ${k})`);
     assert.ok(dist3(second.position, first.position) > 50, 'the cube moved with the phone');
     assert.ok(dist3(second.position, REST.cube) > 50, 'and left its resting place');
   } finally {
@@ -324,7 +376,7 @@ test('showcase: a Held_Object stays in front of the camera at its pick-up distan
   }
 });
 
-test('showcase: a two-finger pinch scales between 0.25 and 4, a twist turns about the view axis, a drag about the vertical axis', async () => {
+test('showcase: a two-finger pinch scales between 0.25 and 4, a twist turns about the view axis, a drag moves it with the finger', async () => {
   const s = await startSession();
   try {
     const a = await s.addPhone();
@@ -371,13 +423,18 @@ test('showcase: a two-finger pinch scales between 0.25 and 4, a twist turns abou
     assert.ok(Math.abs(cube.scale.x - scale) < 1e-9, 'a twist does not scale it');
     lift();
 
-    // A one-finger drag of 100 px turns it 1 radian about the vertical axis.
+    // A one-finger drag of (100, 40) px moves it by that much in the view, at the same distance; it neither turns nor scales it.
     const beforeDrag = cube.quaternion.clone();
+    const shownBefore = a.cssOf('cube');
+    const eye = a.layer.pose().position;
     a.pointer('pointerdown', at, 1);
-    a.pointer('pointermove', { x: at.x + 100, y: at.y }, 1);
-    assert.ok(Math.abs(angleBetween(cube.quaternion, beforeDrag) - 1) < 1e-3, `turned 1 radian, got ${angleBetween(cube.quaternion, beforeDrag)}`);
+    a.pointer('pointermove', { x: at.x + 100, y: at.y + 40 }, 1);
+    const shownAfter = a.cssOf('cube');
+    assert.ok(Math.hypot(shownAfter.x - (shownBefore.x + 100), shownAfter.y - (shownBefore.y + 40)) < 1, `moved by the finger, from ${shownBefore.x}, ${shownBefore.y} to ${shownAfter.x}, ${shownAfter.y}`);
+    assert.ok(Math.abs(dist3(eye, cube.position) - HELD_DISTANCE) < 1e-3, 'still 600 units out');
+    assert.ok(angleBetween(cube.quaternion, beforeDrag) < 1e-6, 'a drag does not turn it');
     assert.ok(Math.abs(cube.scale.x - scale) < 1e-9, 'a drag does not scale it');
-    a.pointer('pointerup', { x: at.x + 100, y: at.y }, 1);
+    a.pointer('pointerup', { x: at.x + 100, y: at.y + 40 }, 1);
 
     // Pointer events while holding never ask for or drop anything.
     assert.equal(a.api.holding(), 'cube');
@@ -511,13 +568,48 @@ test('showcase: a holder that left before reporting leaves the object at rest', 
   try {
     const a = await s.addPhone();
     const b = await s.addPhone(view({ scale: 1.1, dx: 40 }));
-    await a.grab('ball');
-    // The hold is granted but no frame has reported a place yet.
+    // The hold is granted, but no frame runs, so the holder never reports a place.
+    a.tap('ball');
+    await until(() => a.api.holding() === 'ball' && b.state('ball') === 'taken', WAIT, 'the ball is held and B knows');
     a.lens.stop();
-    await until(() => b.state('ball') === 'rest' || b.state('ball') === 'dropped', WAIT, 'the ball is free again');
-    const last = seen.changes.filter((c) => c.id === 'ball').at(-1);
-    if (last.state === 'rest') near3(b.snap('ball').position, REST.ball, 0, 'at the resting position');
-    else sameTransform(b.snap('ball'), last.transform, 'where it was last reported');
+    await until(() => b.state('ball') === 'rest', WAIT, 'the ball is free again');
+    near3(b.snap('ball').position, REST.ball, 0, 'at the resting position');
+    assert.equal(s.api.stateOf('ball').state, 'rest');
+    assert.deepEqual(seen.changes.filter((c) => c.id === 'ball').map((c) => c.state), ['held', 'rest']);
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: a drag that starts on an object pulls it out and goes on dragging it, a drag on nothing asks for nothing', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const b = await s.addPhone(view({ scale: 1.1, dx: 40 }));
+    // A drag that starts away from every object, and a tap on an empty place, ask for nothing.
+    a.pointer('pointerdown', { x: 20, y: 20 });
+    a.pointer('pointermove', { x: 80, y: 20 });
+    a.pointer('pointerup', { x: 80, y: 20 });
+    const css = a.cssOf('cube');
+    // The finger goes down on the cube and moves 60 px: the cube is asked for and then follows the finger.
+    a.pointer('pointerdown', css);
+    a.pointer('pointermove', { x: css.x + 60, y: css.y });
+    await until(() => a.api.holding() === 'cube', WAIT, 'the cube is held by the drag');
+    await until(() => b.state('cube') === 'taken', WAIT, 'B hears it');
+    a.runUntil(() => a.button('Drop'), 10, 'the buttons');
+    a.run(FLIGHT_FRAMES);
+    const eye = a.layer.pose().position;
+    assert.ok(Math.abs(dist3(eye, a.snap('cube').position) - HELD_DISTANCE) < 1e-3, '600 units out');
+    const under = a.cssOf('cube');
+    assert.ok(Math.hypot(under.x - (css.x + 60), under.y - css.y) < 4, 'it caught up with the finger');
+    a.pointer('pointermove', { x: css.x + 100, y: css.y + 30 });
+    const moved = a.cssOf('cube');
+    assert.ok(Math.hypot(moved.x - (css.x + 100), moved.y - (css.y + 30)) < 4, 'and goes on with it');
+    a.pointer('pointerup', { x: css.x + 100, y: css.y + 30 });
+    assert.equal(a.api.holding(), 'cube', 'lifting the finger does not drop it');
+    assert.equal(s.api.stateOf('cube').phoneId, a.lens.phoneId);
+    assert.deepEqual(s.api.objects().map((o) => o.id), ['cube'], 'the empty drag asked for nothing');
+    assert.equal(b.api.ask('cube'), false);
   } finally {
     s.close();
   }
@@ -528,10 +620,10 @@ test('showcase: taps need the screen in view, and a drag away from an object ask
   try {
     const a = await s.addPhone();
     const css = a.cssOf('cube');
-    // A finger that moves a long way is a drag, not a tap.
-    a.pointer('pointerdown', css);
-    a.pointer('pointermove', { x: css.x + 60, y: css.y });
-    a.pointer('pointerup', { x: css.x + 60, y: css.y });
+    // A finger that starts on nothing and moves a long way is a drag, not a tap.
+    a.pointer('pointerdown', { x: css.x, y: css.y + 200 });
+    a.pointer('pointermove', { x: css.x + 60, y: css.y + 200 });
+    a.pointer('pointerup', { x: css.x + 60, y: css.y + 200 });
     // A tap on an empty place asks for nothing.
     a.pointer('pointerdown', { x: 20, y: 20 });
     a.pointer('pointerup', { x: 20, y: 20 });
