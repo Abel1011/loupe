@@ -1,0 +1,130 @@
+// Picture tracking: a small Test_App that lists the `picture-tracking`
+// Feature (and not `sharp`). Its scene is a seeded patchwork of gray
+// rectangles of many sizes, so it has corners at every pyramid level; a
+// `flat` scene has almost none, for the too-little-texture case. The lens
+// draws a frame around the layer, so a person can see it stay glued to the
+// screen while the Markers fade out.
+//
+// createPictureTrackingApp() returns the app plus two helpers for tests and
+// the Simulator: paint(width, height) gives the gray picture of the current
+// scene at that size (each pixel covered by the share of every rectangle,
+// the way a canvas draws it), and setTexture(name) switches between the
+// scenes 'rich', 'other' (another patchwork), 'flat' and 'patch-<n>' (a
+// patchwork of its own for each n, for a scene that keeps changing).
+// Like every app, it imports only from lib/index.js and does nothing on import.
+
+import { DEFAULT_SCENE } from '../../lib/index.js';
+
+const { width: W, height: H } = DEFAULT_SCENE;
+const BACKGROUND = 128;
+const SEEDS = { rich: 1501, other: 1502 };
+
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** True for 'rich', 'other', 'flat' and the numbered patchworks 'patch-<n>'. */
+const isTexture = (name) => name in SEEDS || name === 'flat' || /^patch-\d+$/.test(name);
+
+/** Rectangles [x, y, w, h, gray] in Scene_Coordinates, large ones first. */
+function rectangles(texture) {
+  if (texture === 'flat') return [[W * 0.3, H * 0.3, W * 0.4, H * 0.4, 150]];
+  const rng = seeded(SEEDS[texture] ?? 2000 + Number(texture.slice('patch-'.length)));
+  const out = [];
+  const add = (count, min, max) => {
+    for (let i = 0; i < count; i++) {
+      const w = min + rng() * (max - min);
+      const h = min + rng() * (max - min);
+      out.push([rng() * (W - w), rng() * (H - h), w, h, Math.round(20 + rng() * 215)]);
+    }
+  };
+  add(220, 80, 300);
+  add(900, 14, 80);
+  return out;
+}
+
+function paintRects(rects, width, height) {
+  const kx = width / W;
+  const ky = height / H;
+  const acc = new Float32Array(width * height).fill(BACKGROUND);
+  for (const [x, y, w, h, gray] of rects) {
+    const x0 = x * kx, x1 = (x + w) * kx, y0 = y * ky, y1 = (y + h) * ky;
+    const i0 = Math.max(0, Math.floor(x0)), i1 = Math.min(width, Math.ceil(x1));
+    const j0 = Math.max(0, Math.floor(y0)), j1 = Math.min(height, Math.ceil(y1));
+    for (let j = j0; j < j1; j++) {
+      const cy = Math.min(j + 1, y1) - Math.max(j, y0);
+      const row = j * width;
+      for (let i = i0; i < i1; i++) {
+        const a = cy * (Math.min(i + 1, x1) - Math.max(i, x0));
+        acc[row + i] += (gray - acc[row + i]) * a;
+      }
+    }
+  }
+  const out = new Uint8Array(width * height);
+  for (let k = 0; k < out.length; k++) out[k] = Math.round(acc[k]);
+  return out;
+}
+
+/**
+ * createPictureTrackingApp({ texture = 'rich', options }) -> { app, paint, setTexture, texture }
+ * `options` are the `picture-tracking` Feature options.
+ */
+export function createPictureTrackingApp({ texture = 'rich', options = null } = {}) {
+  let current = texture;
+  let rects = rectangles(current);
+  const cache = new Map();
+  const app = {
+    id: 'picture-tracking-test',
+    scene: { ...DEFAULT_SCENE },
+    meta: { title: 'Picture tracking test app' },
+    features: [options ? { name: 'picture-tracking', options } : 'picture-tracking'],
+    screen: {
+      setup() {},
+      draw(g, api) {
+        g.fillStyle = `rgb(${BACKGROUND},${BACKGROUND},${BACKGROUND})`;
+        g.fillRect(0, 0, api.scene.width, api.scene.height);
+        for (const [x, y, w, h, gray] of rects) {
+          g.fillStyle = `rgb(${gray},${gray},${gray})`;
+          g.fillRect(x, y, w, h);
+        }
+      },
+    },
+    lens: {
+      setup() {},
+      draw(g, api) {
+        const { width, height } = api.scene;
+        g.strokeStyle = '#7fd';
+        g.lineWidth = 6;
+        g.strokeRect(3, 3, width - 6, height - 6);
+      },
+    },
+  };
+  return {
+    app,
+    get texture() {
+      return current;
+    },
+    /** Switches the scene: 'rich', 'other', 'flat' or a numbered patchwork 'patch-<n>'. */
+    setTexture(name) {
+      if (typeof name !== 'string' || !isTexture(name)) throw new TypeError(`unknown texture ${name}`);
+      if (name.startsWith('patch-')) for (const key of cache.keys()) if (key.startsWith('patch-')) cache.delete(key);
+      current = name;
+      rects = rectangles(name);
+    },
+    /** The gray picture (Uint8Array, width × height) of the current scene. */
+    paint(width = W, height = H) {
+      const key = `${current}:${width}x${height}`;
+      if (!cache.has(key)) cache.set(key, paintRects(rects, width, height));
+      return cache.get(key);
+    },
+  };
+}
+
+export default createPictureTrackingApp().app;
