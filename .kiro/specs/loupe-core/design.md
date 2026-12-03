@@ -432,6 +432,12 @@ Phone resume (Req 28.4, 28.16, 28.19, 28.20): the lens keeps the `token` from `w
 
 The lens reacts to the room lifecycle messages (Req 28.8–28.11): while its own link is `Reconnecting` it shows a "reconnecting" message and delivers no touch events (Req 28.8); on `host-left` it enters the host-gone view and shows "screen disconnected, waiting" and delivers no touch events (Req 28.9); on `host-back` it hides that message and resumes touch delivery, tracking the same `Marker_Block` again because the relay preserved the `Screen_Number` (Req 28.10); on `room-closed` it stops reconnecting and asks the player to scan the join QR code again (Req 28.11). After any reconnect it replays retained app-channel messages to the app (Req 28.14).
 
+#### Full-resolution picture and tracking filter (Req 13.4, 15.6–15.8)
+
+`createCameraSource` copies each video frame once into a full-resolution picture canvas (the camera is asked for 1920×1080), then reduces that same canvas to the Detection_Picture (longer side 960 px) and reads its gray levels. The lens shows the full picture. The solver's homography maps scene → Detection_Picture; `scaleHomography(H, detW, detH, picW, picH)` multiplies it by the size ratio to map scene → full picture, and the CSS cover transform follows. The layer is therefore drawn on the frame it was computed from, at camera sharpness.
+
+`lib/core/smoothing.js` holds a One-Euro filter (Casiez, Roussel and Vogel, 2012). `createHomographyFilter` projects the four scene corners through the new homography, filters each of the 8 Detection_Picture coordinates, and solves the homography again from the filtered corners. Defaults: `minCutoff` 1.5 Hz, `beta` 0.1 per px/s, `dCutoff` 1 Hz. The steady-motion lag is at most 1/(2π·beta) ≈ 1.6 px. The filter restarts when tracking is lost or after a 500 ms gap. Filtering happens in Detection_Picture pixels, so the tuning does not depend on the camera resolution. The simulator's frames are already Detection_Picture size, so its scale factor is 1.
+
 ### 13. Network client and reconnect state machine (Req 5, 8, 15, 28)
 
 `lib/network/room-client.js` wraps the browser `WebSocket`, tags outgoing app messages with the app channel (Req 5.1) and drops inbound messages whose channel differs (Req 5.2 via `acceptForApp`). It surfaces `hostRoom`, `joinRoom`, `send*`, and events for `joined`/`left`/`host-left`/`host-back`/`room-closed`/`screen`. It owns automatic reconnect for both roles, using the pure schedule in `lib/core/reconnect.js`:
@@ -742,3 +748,15 @@ Each property below is written for property-based tests driven by the seeded RNG
 *For any* schedule of phone joins, drops, rejoins (with the issued token, with an unknown token, or with a token from another room) and timer expiries driven by a mock clock: a phone that rejoins within its Phone_Grace_Period with its own token gets the same phone id and the host receives neither `left` nor `joined` for it; while the id is reserved, host messages addressed to it reach no connection; when the Phone_Grace_Period expires the host receives exactly one `left` for that id; and any rejoin after expiry or with an invalid or foreign token yields a phone id distinct from every reserved or connected id in the room and exactly one `joined` to the host. Issued tokens are pairwise distinct.
 
 **Validates: Requirements 4.3, 4.4, 4.8, 4.12, 4.13, 28.16, 28.17, 24.16**
+
+### Property 31: The tracking filter removes jitter when still and adds little lag when moving
+
+*For any* camera rate from 24 to 60 frames per second, a still value with Gaussian noise of 0.2 to 1.0 px comes out of the One-Euro filter with less than 0.6 times the input's standard deviation; *for any* steady motion of 50 to 1500 px/s, the filtered value stays within 2 px of the true value from 0.5 s on; after a gap longer than 500 ms the filter returns the new value unchanged; and the homography filter returns a constant homography unchanged.
+
+**Validates: Requirements 15.7, 15.8, 24.18**
+
+### Property 32: A homography found on the reduced picture lands on the full picture
+
+*For any* homography, Detection_Picture size, full picture size and scene point, mapping the point through `scaleHomography(H, detW, detH, picW, picH)` equals mapping it through `H` and multiplying by the size ratios.
+
+**Validates: Requirements 13.4, 15.6, 24.18**

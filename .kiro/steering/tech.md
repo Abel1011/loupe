@@ -5,6 +5,8 @@
 - Main target: Android phones with Chrome. Nothing to install on the phone.
 - Everything runs on a laptop with `npm start`, free and without API keys. Do not add paid services, cloud accounts or keys.
 - `server.mjs` serves static files and relays WebSocket room messages.
+- On this development machine, PowerShell blocks `npm.ps1`, so npm runs as `npm.cmd` (for example `npm.cmd start` and `npm.cmd test`).
+- On this development machine, shell commands often return before they finish, and their output is lost. Write command output to a file under `.tmp/` (git-ignored), for example `node --test --test-reporter=spec --test-reporter-destination=.tmp/all.txt "tests/**/*.test.js"`, then wait and read the file. Do not rerun a command just because no output came back.
 
 ## Language and runtime
 

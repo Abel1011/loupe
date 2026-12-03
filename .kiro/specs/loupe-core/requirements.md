@@ -258,7 +258,7 @@ The following points were not fixed by the user and are recorded as assumptions:
 1. WHEN the Lens_Page opens in a secure context, THE Lens_Page SHALL request the rear camera.
 2. IF the Lens_Page opens outside a secure context, THEN THE Lens_Page SHALL show a message explaining that the page needs HTTPS or localhost.
 3. IF the camera permission is denied or no camera is available, THEN THE Lens_Page SHALL show a message naming the failure.
-4. WHEN the Lens_Page receives a camera frame, THE Lens_Page SHALL pass a Detection_Picture of about 540x960 pixels to the Detector.
+4. WHEN the Lens_Page receives a camera frame, THE Lens_Page SHALL keep that frame at full resolution for display and pass the Detector a Detection_Picture of about 540x960 pixels reduced from that same frame.
 5. WHEN the Detector analyses a Detection_Picture, THE Detector SHALL return every found Marker with its Marker_Id and its four corner positions in camera picture coordinates.
 6. THE Lens_Page SHALL use only Markers whose Marker_Ids belong to the Marker_Block of the joined Screen_Page.
 
@@ -286,6 +286,9 @@ The following points were not fixed by the user and are recorded as assumptions:
 3. THE Lens_Page SHALL draw the App's layer over the same camera frame that the Detector analysed to compute the Homography in use.
 4. WHEN the Lens_Page receives a message from the Host on the App's Channel, THE Lens_Page SHALL pass the message to the App's lens message handler.
 5. THE Lens_Page SHALL give the App's lens code a function to send a message to the Host.
+6. THE Lens_Page SHALL draw the full-resolution camera frame and map the Homography from Detection_Picture coordinates to that frame by the ratio of their sizes.
+7. WHILE tracking holds, THE Lens_Page SHALL smooth the Homography with a One-Euro filter on the picture positions of the scene corners, so that detection jitter on a still phone is reduced and the lag on a steadily moving phone stays within 2 Detection_Picture pixels.
+8. WHEN Tracking_Lost starts or no frame is analysed for 500 ms, THE Lens_Page SHALL restart the filter at the next detected position.
 
 ### Requirement 16: Lens performance
 
@@ -409,6 +412,7 @@ Every criterion of this requirement is mandatory; no test described here is opti
 15. THE Node_Test_Suite SHALL let tests shorten the Grace_Period, the Phone_Grace_Period and the Reconnect_Backoff waits through a Server and client option, so that the reconnect tests finish within 10 seconds.
 16. THE Node_Test_Suite SHALL check phone resume: a Phone that rejoins within its Phone_Grace_Period with its Resume_Token gets the same phone id and the Host receives neither a leave nor a join announcement; the Host receives a leave announcement when the Phone_Grace_Period expires; a Phone that rejoins after expiry or with an unknown Resume_Token gets a new phone id and the Host receives a join announcement.
 17. THE Node_Test_Suite SHALL check that the QR_Module is imported as an ES module from `lib/vendor/qrcode.mjs` and that the recorded SHA-256 values of `lib/vendor/qrcode.mjs` and `lib/vendor/qrcode.LICENSE` match the files.
+18. THE Node_Test_Suite SHALL check the tracking filter (jitter reduction on a still signal, lag within 2 pixels on a steady motion, restart after a gap) and the mapping of the Homography from the Detection_Picture to the full frame.
 
 ### Requirement 25: Browser test page
 

@@ -523,6 +523,27 @@ Each implementation task re-exports its app-facing functions from `lib/index.js`
 - [x] 22. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [x] 23. Sharp lens picture, tracking filter and project documents
+  - [x] 23.1 Implement `lib/core/smoothing.js` and `scaleHomography` in `lib/core/tracking.js`
+    - One-Euro filter with `minCutoff` 1.5 Hz, `beta` 0.1, `dCutoff` 1 Hz, restart after 500 ms; homography filter over the four projected scene corners; re-export from `lib/index.js`
+    - _Requirements: 15.6, 15.7, 15.8_
+
+  - [x] 23.2 Write property tests for the filter and the scaling
+    - **Property 31: The tracking filter removes jitter when still and adds little lag when moving**
+    - **Property 32: A homography found on the reduced picture lands on the full picture**
+    - **Validates: Requirements 13.4, 15.6, 15.7, 15.8, 24.18**
+    - Files: `tests/smoothing.test.js`, `tests/tracking.test.js`
+
+  - [x] 23.3 Show the full camera frame on the lens
+    - `createCameraSource` keeps the full frame and reduces that same copy for detection; the lens draws the full frame, scales the filtered homography to it, and resets the filter when tracking is lost
+    - _Requirements: 13.4, 15.3, 15.6, 15.7, 15.8_
+
+  - [x] 23.4 Add `LICENSE` (MIT, Abel Mendez) and `README.md`
+    - What Loupe is, how to run it (with the tunnel), how to make an app, how to run the tests
+
+- [x] 24. Final checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
 - Every test task is required. None is optional, and none may be skipped. Checkpoints run the tests that exist at that point.
@@ -586,7 +607,10 @@ Each implementation task re-exports its app-facing functions from `lib/index.js`
     { "id": 44, "tasks": ["20.3"] },
     { "id": 45, "tasks": ["21.1"] },
     { "id": 46, "tasks": ["21.2"] },
-    { "id": 47, "tasks": ["22"] }
+    { "id": 47, "tasks": ["22"] },
+    { "id": 48, "tasks": ["23.1", "23.4"] },
+    { "id": 49, "tasks": ["23.2", "23.3"] },
+    { "id": 50, "tasks": ["24"] }
   ]
 }
 ```

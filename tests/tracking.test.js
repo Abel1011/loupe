@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildMarkerFrame, markerCornerPairs, isTrackingLost, createFramePairing, layerMesh, meshTriangleAt,
-  applyAffine, mapPoint, solveHomography, createGestureReducer, BLOCK_COUNT, MARKERS_PER_FRAME,
+  applyAffine, mapPoint, solveHomography, createGestureReducer, scaleHomography, BLOCK_COUNT, MARKERS_PER_FRAME,
 } from '../lib/index.js';
 import { forAll, homography, int, float, bool } from './rng.js';
 
@@ -30,6 +30,20 @@ test('Feature: loupe-core, Property 17: Layer transform matches the detected cor
       const drawn = applyAffine(tri.transform, from);
       assert.ok(Math.hypot(drawn.x - to.x, drawn.y - to.y) < 1, `layer is off by more than 1 px at marker corner`);
     }
+  });
+});
+
+test('Feature: loupe-core, Property 32: A homography found on the reduced picture lands on the full picture', async () => {
+  await forAll(7004, (rng) => {
+    const detW = int(rng, 300, 960);
+    const detH = int(rng, 300, 960);
+    const factor = float(rng, 1, 4);
+    return { Hm: view(rng), detW, detH, picW: Math.round(detW * factor), picH: Math.round(detH * factor), p: { x: float(rng, 0, W), y: float(rng, 0, H) } };
+  }, 200, ({ Hm, detW, detH, picW, picH, p }) => {
+    const onDetection = mapPoint(Hm, p);
+    const onPicture = mapPoint(scaleHomography(Hm, detW, detH, picW, picH), p);
+    assert.ok(Math.abs(onPicture.x - (onDetection.x * picW) / detW) < 1e-6);
+    assert.ok(Math.abs(onPicture.y - (onDetection.y * picH) / detH) < 1e-6);
   });
 });
 
