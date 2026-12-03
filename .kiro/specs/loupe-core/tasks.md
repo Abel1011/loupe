@@ -544,6 +544,37 @@ Each implementation task re-exports its app-facing functions from `lib/index.js`
 - [x] 24. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [x] 25. Fixes for the real-phone test
+  - [x] 25.1 Low contrast and large markers in `lib/core/markers/detector.js`
+    - Median white and border, contrast 15, window about min(w, h)/10, offset 7; coarse pass for large markers
+    - Tests: Properties 33 and 34 in `tests/detection.test.js`
+    - _Requirements: 13.7, 13.8, 24.19_
+
+  - [x] 25.2 Short losses: `createTrackingHold` (600 ms), used by the lens so the gesture stays alive
+    - Tests: Property 36 in `tests/hold.test.js`
+    - _Requirements: 17.5, 24.19_
+
+  - [x] 25.3 Layer accuracy: `adaptiveLayerMesh`, `layerRegion`, and the region-based `drawLayer`
+    - Tests: Properties 37 and 38 in `tests/mesh.test.js`
+    - _Requirements: 15.9, 15.10, 24.19_
+
+  - [x] 25.4 Outliers: `lib/core/geometry/robust.js` and `solveMarkerHomography`
+    - Tests: Property 35 in `tests/robust.test.js`
+    - _Requirements: 14.7, 24.19_
+
+  - [x] 25.5 Frames, smoothing, keep-alive and outbox
+    - `requestVideoFrameCallback` in `createCameraSource`; smoothing on 4 fixed image points; server ping every 25 s; phone outbox in the room client
+    - Tests: `tests/camera.test.js`, Property 39 in `tests/smoothing.test.js`, `tests/keepalive.test.js`, the outbox test in `tests/room-client.test.js`
+    - _Requirements: 3.9, 13.9, 15.7, 28.21, 24.19_
+
+  - [x] 25.6 Touches count from the moment they are allowed; `hostGone` in the welcome keeps the phone's queue
+    - `attachGestures({ isActive })`, checked on every pointer event; the relay marks `welcome` with `hostGone` while the screen is gone
+    - Tests: `tests/gesture-input.test.js`, the host-gone welcome test in `tests/reconnect.test.js`, the resume-while-screen-gone outbox test in `tests/room-client.test.js`
+    - _Requirements: 28.21, 28.22, 28.23_
+
+- [x] 26. Final checkpoint - Ensure all tests and browser checks pass
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
 - Every test task is required. None is optional, and none may be skipped. Checkpoints run the tests that exist at that point.
@@ -610,7 +641,11 @@ Each implementation task re-exports its app-facing functions from `lib/index.js`
     { "id": 47, "tasks": ["22"] },
     { "id": 48, "tasks": ["23.1", "23.4"] },
     { "id": 49, "tasks": ["23.2", "23.3"] },
-    { "id": 50, "tasks": ["24"] }
+    { "id": 50, "tasks": ["24"] },
+    { "id": 51, "tasks": ["25.1", "25.2", "25.4"] },
+    { "id": 52, "tasks": ["25.3", "25.5"] },
+    { "id": 53, "tasks": ["25.6"] },
+    { "id": 54, "tasks": ["26"] }
   ]
 }
 ```

@@ -15,7 +15,10 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { resolveStaticPath } from './lib/core/staticfiles.js';
 import { readUpgrade } from './lib/core/ws/handshake.js';
-import { decodeFrames, encodeServerText, encodeClose, encodePong, OP } from './lib/core/ws/framing.js';
+import { decodeFrames, encodeServerText, encodeClose, encodePong, encodePing, OP } from './lib/core/ws/framing.js';
+
+/** The server pings every connection this often; tunnels close idle links. */
+export const PING_MS = 25_000;
 import { build, parse, byteLength, MESSAGE_LIMIT, LIBRARY_CHANNEL } from './lib/core/protocol.js';
 import { GRACE_MS, PHONE_GRACE_MS } from './lib/core/reconnect.js';
 
@@ -37,6 +40,7 @@ export function startServer({
   graceMs = GRACE_MS,
   phoneGraceMs = PHONE_GRACE_MS,
   timers = { setTimeout, clearTimeout },
+  pingMs = PING_MS,
 } = {}) {
   const log = quiet ? () => {} : (...args) => console.log(...args);
   const connections = new Set();
@@ -123,7 +127,24 @@ export function startServer({
     conn.socket.end();
   }
 
+  // Keep-alive: ping every connection each pingMs. A connection that sent
+  // nothing since the previous ping is dead; it is dropped, and the room's
+  // grace period starts as for any dropped link.
+  const pinger = setInterval(() => {
+    for (const c of connections) {
+      if (c.closing || c.closed) continue;
+      if (c.awaitingPong) {
+        c.socket.destroy();
+        continue;
+      }
+      c.awaitingPong = true;
+      sendRaw(c, encodePing());
+    }
+  }, pingMs);
+  pinger.unref?.();
+
   function onData(conn, chunk) {
+    conn.awaitingPong = false;
     conn.buffer = conn.buffer.length ? Buffer.concat([conn.buffer, chunk]) : chunk;
     const { frames, rest, error } = decodeFrames(conn.buffer, MESSAGE_LIMIT * 4);
     conn.buffer = Buffer.from(rest);
@@ -313,9 +334,12 @@ export function startServer({
       room.tokens.set(newToken, phoneId);
       conn.phoneId = phoneId;
     }
-    send(conn, resumed
-      ? { t: 'welcome', phoneId: conn.phoneId, token: entry.token, resumed: true }
-      : { t: 'welcome', phoneId: conn.phoneId, token: entry.token });
+    // A phone that joins while the screen is gone learns it from the welcome
+    // itself, before anything else, so it keeps its queued messages.
+    const welcome = { t: 'welcome', phoneId: conn.phoneId, token: entry.token };
+    if (resumed) welcome.resumed = true;
+    if (room.state === 'host-gone') welcome.hostGone = true;
+    send(conn, welcome);
     send(conn, { t: 'screen', channel: LIBRARY_CHANNEL, number: room.screenNumber });
     sendRetained(room, conn);
     if (!resumed) announceToHost(room, { t: 'joined', phoneId: conn.phoneId });
@@ -381,6 +405,7 @@ export function startServer({
           }
         },
         close() {
+          clearInterval(pinger);
           for (const room of rooms.values()) {
             timers.clearTimeout(room.graceTimer);
             for (const p of room.phones.values()) timers.clearTimeout(p.graceTimer);

@@ -2,7 +2,7 @@
 // keeps up when the phone moves.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createOneEuroFilter, createHomographyFilter, solveHomography, mapPoint } from '../lib/index.js';
+import { createOneEuroFilter, createHomographyFilter, filterPoints, solveHomography, mapPoint, unmapPoint, multiply3 } from '../lib/index.js';
 import { forAll, float, int, homography } from './rng.js';
 
 // Normal noise from the seeded generator (Box-Muller).
@@ -68,18 +68,20 @@ const W = 1920;
 const H = 1080;
 const CORNERS = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
 
+const SIZE = { width: 540, height: 960 };
+
 test('the homography filter keeps a steady view unchanged and smooths a trembling one', async () => {
   await forAll(3102, (rng) => homography(rng, { sceneW: W, sceneH: H, width: 540, height: 960, solve: solveHomography, fill: [0.85, 1] }).H, 100, (Htrue, rng) => {
-    const steady = createHomographyFilter({ sceneW: W, sceneH: H });
+    const steady = createHomographyFilter();
     let out;
-    for (let i = 0; i < 30; i++) out = steady.filter(Htrue, i * 33);
+    for (let i = 0; i < 30; i++) out = steady.filter(Htrue, i * 33, SIZE);
     for (const c of CORNERS) {
       const a = mapPoint(out, c);
       const b = mapPoint(Htrue, c);
       assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-6);
     }
     // Detected corners tremble by about half a pixel.
-    const trembling = createHomographyFilter({ sceneW: W, sceneH: H });
+    const trembling = createHomographyFilter();
     let inErr = 0;
     let outErr = 0;
     for (let i = 0; i < 300; i++) {
@@ -87,7 +89,7 @@ test('the homography filter keeps a steady view unchanged and smooths a tremblin
         const p = mapPoint(Htrue, c);
         return { from: c, to: { x: p.x + 0.5 * gaussian(rng), y: p.y + 0.5 * gaussian(rng) } };
       })).H;
-      const smoothed = trembling.filter(noisy, i * 33);
+      const smoothed = trembling.filter(noisy, i * 33, SIZE);
       if (i < 30) continue;
       for (const c of CORNERS) {
         const t = mapPoint(Htrue, c);
@@ -98,5 +100,33 @@ test('the homography filter keeps a steady view unchanged and smooths a tremblin
       }
     }
     assert.ok(outErr < 0.36 * inErr, `corner jitter not reduced enough (${Math.sqrt(outErr / inErr).toFixed(2)})`);
+  });
+});
+
+test('Feature: loupe-core, Property 39: Smoothing on fixed image points follows a moving phone, also up close', async () => {
+  await forAll(3901, (rng) => {
+    const base = homography(rng, { sceneW: W, sceneH: H, width: 540, height: 960, solve: solveHomography, fill: [0.85, 1] }).H;
+    // Up close the screen's corners are far outside the picture.
+    const z = rng() < 0.5 ? 1 : float(rng, 3, 8);
+    const c = mapPoint(base, { x: float(rng, 400, 1520), y: float(rng, 250, 830) });
+    const H0 = multiply3([z, 0, c.x * (1 - z), 0, z, c.y * (1 - z), 0, 0, 1], base);
+    const speed = float(rng, 50, 800);
+    const angle = float(rng, 0, 2 * Math.PI);
+    return { H0, vx: speed * Math.cos(angle), vy: speed * Math.sin(angle), fps: int(rng, 24, 60) };
+  }, 200, ({ H0, vx, vy, fps }) => {
+    const filter = createHomographyFilter();
+    const points = filterPoints(SIZE.width, SIZE.height);
+    for (let i = 0; i < fps * 1.5; i++) {
+      const t = (i * 1000) / fps;
+      // The picture slides steadily across the screen.
+      const Ht = multiply3([1, 0, (vx * t) / 1000, 0, 1, (vy * t) / 1000, 0, 0, 1], H0);
+      const out = filter.filter(Ht, t, SIZE);
+      if (t < 500) continue;
+      for (const p of points) {
+        const s = unmapPoint(Ht, p); // where on the screen this image point looks now
+        const q = mapPoint(out, s);
+        assert.ok(Math.hypot(q.x - p.x, q.y - p.y) <= 2, `lag ${Math.hypot(q.x - p.x, q.y - p.y).toFixed(2)} px at ${Math.hypot(vx, vy).toFixed(0)} px/s`);
+      }
+    }
   });
 });

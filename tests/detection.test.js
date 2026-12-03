@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   renderMarkerScene, renderFrame, detectMarkers, buildMarkerFrame, blockIds, markerCornerPairs,
-  solveHomography, mapPoint, BLOCK_COUNT,
+  solveHomography, mapPoint, drawMarker, DICTIONARY, BLOCK_COUNT,
 } from '../lib/index.js';
 import { forAll, homography, int, float, bool } from './rng.js';
 
@@ -85,6 +85,79 @@ test('Feature: loupe-core, Property 16: Detector + solver recover the perspectiv
     assert.equal(solved.ok, true);
     const rms = rmsError(solved.H, Hm, block);
     assert.ok(rms <= 1.0, `RMS error ${rms.toFixed(3)} px`);
+  });
+});
+
+// A dim, washed-out screen: gray levels squeezed into [lo, lo + contrast], with noise.
+function lowContrast(frame, lo, contrast, rng) {
+  const out = new Uint8Array(frame.gray.length);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = Math.max(0, Math.min(255, Math.round(lo + (frame.gray[i] * contrast) / 255 + (rng() - 0.5) * 3)));
+  }
+  return out;
+}
+
+test('Feature: loupe-core, Property 33: Markers are read on a low-contrast screen', async () => {
+  await forAll(8002, (rng) => ({ ...frameCase(rng), lo: float(rng, 50, 150), contrast: float(rng, 20, 30) }), 100, ({ width, height, block, Hm, occlusion, lo, contrast }, rng) => {
+    const s = scene(block);
+    const frame = renderFrame({ scenePixels: s.pixels, sceneW: W, sceneH: H, H: Hm, width, height, occlusion, samples: 2 });
+    const gray = lowContrast(frame, lo, contrast, rng);
+    const ids = blockIds(block);
+    const found = detectMarkers(gray, width, height, ids);
+    let visible = 0;
+    const foundIds = new Set(found.map((d) => d.id));
+    let seen = 0;
+    for (const m of buildMarkerFrame(W, H, block)) {
+      const b = pictureBox(Hm, m);
+      const inPicture = b.x0 > 2 && b.y0 > 2 && b.x1 < width - 2 && b.y1 < height - 2;
+      const covered = occlusion && !(b.x1 < occlusion.x || b.x0 > occlusion.x + occlusion.w || b.y1 < occlusion.y || b.y0 > occlusion.y + occlusion.h);
+      if (inPicture && !covered) {
+        visible++;
+        if (foundIds.has(m.id)) seen++;
+      }
+    }
+    assert.ok(seen >= 0.8 * visible, `only ${seen} of ${visible} visible markers read at contrast ${contrast.toFixed(1)}`);
+    const solved = solveHomography(markerCornerPairs(found, buildMarkerFrame(W, H, block)));
+    assert.equal(solved.ok, true);
+    const rms = rmsError(solved.H, Hm, block);
+    assert.ok(rms <= 1.0, `RMS error ${rms.toFixed(3)} px`);
+  });
+});
+
+test('Feature: loupe-core, Property 34: A large marker is read when the phone is close', async () => {
+  // A small scene with one marker on whole pixels, so its true corners are exact.
+  const SW = 400;
+  const SH = 400;
+  const size = 192;
+  const x0 = 104;
+  const y0 = 104;
+  await forAll(8003, (rng) => {
+    const id = int(rng, 0, DICTIONARY.length - 1);
+    const pixels = new Uint8Array(SW * SH).fill(170);
+    drawMarker(pixels, SW, SH, x0, y0, size, DICTIONARY[id]);
+    // The marker (with its quiet zone) fills 60% to 90% of the picture width.
+    const cell = size / 6;
+    const zone = size + 2 * cell;
+    const target = float(rng, 0.6, 0.9) * 540;
+    const scale = target / zone;
+    const cx = 270 + float(rng, -20, 20);
+    const cy = 480 + float(rng, -80, 80);
+    const jitter = 0.05 * target;
+    const src = [{ x: x0 - cell, y: y0 - cell }, { x: x0 + size + cell, y: y0 - cell }, { x: x0 + size + cell, y: y0 + size + cell }, { x: x0 - cell, y: y0 + size + cell }];
+    const pairs = src.map((p) => ({
+      from: p,
+      to: { x: cx + (p.x - (x0 + size / 2)) * scale + float(rng, -jitter, jitter), y: cy + (p.y - (y0 + size / 2)) * scale + float(rng, -jitter, jitter) },
+    }));
+    return { id, pixels, Hm: solveHomography(pairs).H };
+  }, 100, ({ id, pixels, Hm }) => {
+    const frame = renderFrame({ scenePixels: pixels, sceneW: SW, sceneH: SH, H: Hm, width: 540, height: 960, samples: 2 });
+    const found = detectMarkers(frame.gray, 540, 960, new Set([id]));
+    assert.equal(found.length, 1, 'the large marker is found');
+    const truth = [{ x: x0, y: y0 }, { x: x0 + size, y: y0 }, { x: x0 + size, y: y0 + size }, { x: x0, y: y0 + size }].map((p) => mapPoint(Hm, p));
+    found[0].corners.forEach((c, i) => {
+      const e = Math.hypot(c.x - truth[i].x, c.y - truth[i].y);
+      assert.ok(e <= 1.0, `corner ${i} is off by ${e.toFixed(2)} px`);
+    });
   });
 });
 

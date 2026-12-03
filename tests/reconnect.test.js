@@ -88,6 +88,17 @@ test('a phone rejoins with its token, keeps its id, and waits while the screen i
   assert.equal(s.phoneId, 'p9');
 });
 
+test('a phone that joins while the screen is gone starts out waiting for it', () => {
+  const s = createRoomClientState({ role: 'phone', roomId: 'r4' });
+  s.on({ type: 'start' });
+  s.on({ type: 'open' });
+  s.on({ type: 'accepted', phoneId: 'p1', token: 't', hostGone: true });
+  assert.equal(s.state, 'host-gone');
+  assert.equal(s.touchesAllowed(), false);
+  s.on({ type: 'host-back' });
+  assert.equal(s.state, 'connected');
+});
+
 test('a phone stops when the room is closed', () => {
   const s = createRoomClientState({ role: 'phone', roomId: 'r3' });
   s.on({ type: 'start' });

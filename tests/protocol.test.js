@@ -20,7 +20,12 @@ function message(rng, type = pick(rng, MESSAGE_TYPES)) {
   switch (type) {
     case 'host': return { t: 'host', room: id() };
     case 'join': return bool(rng) ? { t: 'join', room: id(), token: id() } : { t: 'join', room: id() };
-    case 'welcome': return bool(rng) ? { t: 'welcome', phoneId: id(), token: id(), resumed: true } : { t: 'welcome', phoneId: id(), token: id() };
+    case 'welcome': {
+      const w = { t: 'welcome', phoneId: id(), token: id() };
+      if (bool(rng)) w.resumed = true;
+      if (bool(rng)) w.hostGone = true;
+      return w;
+    }
     case 'joined': return { t: 'joined', phoneId: id() };
     case 'left': return { t: 'left', phoneId: id() };
     case 'host-left': return { t: 'host-left' };

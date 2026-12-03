@@ -207,7 +207,7 @@ export const MESSAGE_LIMIT = 64 * 1024;
 // envelope types (the "t" field is the required protocol field)
 //  host         {t:'host', room}
 //  join         {t:'join', room, token?}     // token present when resuming (Req 28.4)
-//  welcome      {t:'welcome', phoneId, token, resumed?:true}   // relay -> phone
+//  welcome      {t:'welcome', phoneId, token, resumed?:true, hostGone?:true}   // relay -> phone; hostGone when the room is in Host_Gone
 //  joined       {t:'joined', phoneId}        // relay -> host
 //  left         {t:'left', phoneId}          // relay -> host
 //  host-left    {t:'host-left'}              // relay -> phones (host-gone entered, Req 4.9)
@@ -437,6 +437,18 @@ The lens reacts to the room lifecycle messages (Req 28.8–28.11): while its own
 `createCameraSource` copies each video frame once into a full-resolution picture canvas (the camera is asked for 1920×1080), then reduces that same canvas to the Detection_Picture (longer side 960 px) and reads its gray levels. The lens shows the full picture. The solver's homography maps scene → Detection_Picture; `scaleHomography(H, detW, detH, picW, picH)` multiplies it by the size ratio to map scene → full picture, and the CSS cover transform follows. The layer is therefore drawn on the frame it was computed from, at camera sharpness.
 
 `lib/core/smoothing.js` holds a One-Euro filter (Casiez, Roussel and Vogel, 2012). `createHomographyFilter` projects the four scene corners through the new homography, filters each of the 8 Detection_Picture coordinates, and solves the homography again from the filtered corners. Defaults: `minCutoff` 1.5 Hz, `beta` 0.1 per px/s, `dCutoff` 1 Hz. The steady-motion lag is at most 1/(2π·beta) ≈ 1.6 px. The filter restarts when tracking is lost or after a 500 ms gap. Filtering happens in Detection_Picture pixels, so the tuning does not depend on the camera resolution. The simulator's frames are already Detection_Picture size, so its scale factor is 1.
+
+#### Real-phone fixes (Req 3.9, 13.7–13.9, 14.7, 15.7, 15.9, 15.10, 17.5, 28.21)
+
+- **Detector** (`detectMarkers`): fine pass with a threshold window of about min(w, h)/10 (radius min/20) and offset 7; markers are read when the median quiet-zone gray minus the median border gray is at least 15, and edges are refined at a contrast of 8. A coarse pass on the picture reduced 4 times, with a window of about min/2 of that picture, finds markers too large for the fine window; their corners are refined twice on the full picture, and they are kept only when refinement succeeds and the fine pass did not already find that id.
+- **Outliers** (`lib/core/geometry/robust.js`, `solveMarkerHomography`): solve with all markers, then drop the marker whose largest corner error is the largest multiple of max(2.5 px, 0.06 × its side), while that multiple is over 1, up to 3 times, keeping at least one marker. One Gauss-Newton step on the reprojection error (8 unknowns, normalised coordinates) follows, kept only when it lowers the error. The result carries `ref`, the centroid of the used markers in scene coordinates, which tells the lens which side of the camera is in front.
+- **Hold** (`createTrackingHold`): a frame without markers reuses the last homography for up to 600 ms; tracking (and so the gesture reducer) stays active meanwhile.
+- **Smoothing**: the One-Euro filters run on the scene points seen by 4 fixed image points (25% and 75% of the Detection_Picture width and height), one 2D filter per point with a shared cutoff, and the speed is converted to picture pixels with the local scale, so beta keeps its meaning in pixels per second. The homography is solved again from those 4 pairs.
+- **Layer**: `layerRegion` picks the scene region the view shows and a resolution k (layer pixels per scene unit) of at least the largest magnification times dpr, capped at 2048 px along the longer side. The app draws into that region; `adaptiveLayerMesh` covers the scene with 8 cells along its longer side, splits a cell while its error (edge midpoints and centroids of its triangles) is over 0.4 CSS px, up to depth 3, skips cells whose image misses the view, and drops cells with a corner behind the camera (`homogeneousW` sign differs from `ref`'s).
+- **Frames**: `createCameraSource` counts frames presented by `requestVideoFrameCallback` and `grab()` returns null until a new one arrives, so each camera frame is analysed once; without the callback it watches `currentTime`. The frame carries the callback's time for the filter.
+- **Keep-alive**: the server pings every connection every 25 s (`pingMs`, test-only shorter) and drops a connection that sent nothing since the previous ping; the usual grace period follows.
+- **Outbox**: `sendToHost` queues messages (up to 200) while the phone is not connected or the screen is gone, and sends them in order after `welcome` or `host-back`. A `welcome` with `hostGone: true` puts the phone straight into host-gone, so a phone that resumes while the screen is away keeps its queue until `host-back`.
+- **Touch timing**: `attachGestures` takes `isActive()` and asks it on every pointer event, so a touch counts as soon as tracking and the room allow it, not at the next drawn frame.
 
 ### 13. Network client and reconnect state machine (Req 5, 8, 15, 28)
 
@@ -760,3 +772,45 @@ Each property below is written for property-based tests driven by the seeded RNG
 *For any* homography, Detection_Picture size, full picture size and scene point, mapping the point through `scaleHomography(H, detW, detH, picW, picH)` equals mapping it through `H` and multiplying by the size ratios.
 
 **Validates: Requirements 13.4, 15.6, 24.18**
+
+### Property 33: Markers are read on a low-contrast screen
+
+*For any* simulated view of the screen, with or without occlusion, whose gray levels are squeezed into a range of 20 to 30 levels with noise, the detector reads at least 80% of the fully visible, uncovered markers and the solved homography is within 1.0 px RMS.
+
+**Validates: Requirements 13.7, 24.19**
+
+### Property 34: A large marker is read when the phone is close
+
+*For any* close-up view in which one marker with its quiet zone spans 60% to 90% of the picture width, with mild perspective, the detector finds it and every corner is within 1.0 px of its true position.
+
+**Validates: Requirements 13.8, 24.19**
+
+### Property 35: Markers that do not fit are dropped
+
+*For any* view with 1 to 3 markers whose corner is 10 to 30 px off, `solveMarkerHomography` drops those markers (and at most 3), and the result is within 0.5 px RMS of the true homography and better than a fit to all markers; with ordinary noise no marker is dropped, and the Gauss-Newton step never raises the reprojection error.
+
+**Validates: Requirements 14.7, 24.19**
+
+### Property 36: The last homography is kept through losses up to 600 ms
+
+*For any* sequence of frames with and without markers, the hold returns the last homography while less than 600 ms have passed since it was found and reports tracking lost after that; a drag continues through a loss shorter than 600 ms and is dropped after a longer one.
+
+**Validates: Requirements 17.5, 24.19**
+
+### Property 37: The adaptive mesh follows the perspective within 0.4 px where it is seen
+
+*For any* far or close view, every mesh triangle maps its vertices exactly, has no vertex behind the camera, belongs to a cell whose image reaches the view, and below the depth limit has an error within 0.4 px at its edge midpoints and centroid.
+
+**Validates: Requirements 15.9, 24.19**
+
+### Property 38: The layer is drawn at screen sharpness for the part in view
+
+*For any* far or close view, the layer region lies inside the scene, contains the scene point at the view centre, and has at least one layer pixel per device pixel there unless the 2048 px limit applies; up close it is finer than the former fixed 1024 px layer.
+
+**Validates: Requirements 15.10, 24.19**
+
+### Property 39: Smoothing on fixed image points follows a moving phone, also up close
+
+*For any* far or close view sliding steadily at 50 to 800 px/s, after 0.5 s each of the 4 fixed image points is mapped by the filtered homography to within 2 px of where it truly looks.
+
+**Validates: Requirements 15.7, 24.19**

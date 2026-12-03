@@ -22,7 +22,10 @@ function filesUnder(dir) {
 const API = [
   'MESSAGE_LIMIT', 'LIBRARY_CHANNEL', 'MESSAGE_TYPES', 'build', 'parse', 'channelOf', 'acceptForApp', 'byteLength',
   'DEFAULT_SCENE', 'validateApp', 'fitScene', 'isValidHttpsUrl', 'buildJoinUrl',
-  'solveHomography', 'mapPoint', 'unmapPoint', 'isDegenerate', 'invert3', 'multiply3',
+  'solveHomography', 'mapPoint', 'unmapPoint', 'isDegenerate', 'invert3', 'multiply3', 'homogeneousW',
+  'OUTLIER_DEFAULTS', 'reprojectionError', 'refineHomography', 'solveRobustHomography', 'DETECTOR_DEFAULTS',
+  'HOLD_MS', 'solveMarkerHomography', 'createTrackingHold', 'adaptiveLayerMesh', 'meshTriangleError', 'layerRegion',
+  'filterPoints', 'createPointFilter', 'OUTBOX_LIMIT',
   'DICTIONARY', 'MARKER_BITS', 'MIN_DISTANCE', 'rotate4x4', 'hamming', 'bitsToGrid', 'gridToBits',
   'MARKERS_PER_FRAME', 'BLOCK_COUNT', 'blockIndexForScreen', 'blockRange', 'blockIds', 'markerSize', 'buildMarkerFrame',
   'detectMarkers', 'readMarkerCode',

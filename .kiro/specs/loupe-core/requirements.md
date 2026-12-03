@@ -126,6 +126,7 @@ The following points were not fixed by the user and are recorded as assumptions:
 6. WHEN the Relay receives a close frame, THE Relay SHALL answer with a close frame and close the connection.
 7. IF the Relay receives an unmasked frame from a client, THEN THE Relay SHALL close the connection with close code 1002.
 8. THE Relay SHALL send text frames to clients unmasked, using the 7-bit, 16-bit or 64-bit payload length encoding that fits the payload size.
+9. THE Relay SHALL send every connection a ping frame every 25 seconds, and SHALL close a connection that sent nothing since the previous ping.
 
 ### Requirement 4: Rooms and roles
 
@@ -261,6 +262,9 @@ The following points were not fixed by the user and are recorded as assumptions:
 4. WHEN the Lens_Page receives a camera frame, THE Lens_Page SHALL keep that frame at full resolution for display and pass the Detector a Detection_Picture of about 540x960 pixels reduced from that same frame.
 5. WHEN the Detector analyses a Detection_Picture, THE Detector SHALL return every found Marker with its Marker_Id and its four corner positions in camera picture coordinates.
 6. THE Lens_Page SHALL use only Markers whose Marker_Ids belong to the Marker_Block of the joined Screen_Page.
+7. THE Detector SHALL read a Marker whose median quiet-zone gray level exceeds the median border gray level by at least 15, using a local threshold window of about min(width, height) / 10 with an offset of about 7.
+8. WHEN a Marker is too large for the local threshold window because the phone is close to the screen, THE Detector SHALL still find it, by a coarse pass on a picture reduced 4 times, and SHALL refine its corners on the full Detection_Picture.
+9. THE Lens_Page SHALL analyse each camera frame once, using requestVideoFrameCallback where the browser provides it.
 
 ### Requirement 14: Homography
 
@@ -274,6 +278,7 @@ The following points were not fixed by the user and are recorded as assumptions:
 4. THE Core SHALL provide functions to map a point through a Homography and through the inverse of a Homography.
 5. WHEN the Homography_Solver receives exact point pairs generated from a known Homography, THE Homography_Solver SHALL return a Homography that maps every input point to within 0.5 pixels of its pair.
 6. WHEN the Detector and the Homography_Solver process a Simulated_Camera frame rendered through a known Homography, with or without partial occlusion, THE Homography_Solver SHALL return a Homography that maps the scene corners of the Marker_Frame to within 1.0 pixel RMS of their rendered positions in the Detection_Picture.
+7. WHEN the Lens_Page computes the Homography from detected Markers, THE Lens_Page SHALL drop the Marker with the worst fit while its reprojection error is over max(2.5 px, 6% of its side length), at most 3 times and keeping at least one Marker, and SHALL then refine the Homography with a Gauss-Newton step on the reprojection error.
 
 ### Requirement 15: Layer drawing
 
@@ -287,8 +292,10 @@ The following points were not fixed by the user and are recorded as assumptions:
 4. WHEN the Lens_Page receives a message from the Host on the App's Channel, THE Lens_Page SHALL pass the message to the App's lens message handler.
 5. THE Lens_Page SHALL give the App's lens code a function to send a message to the Host.
 6. THE Lens_Page SHALL draw the full-resolution camera frame and map the Homography from Detection_Picture coordinates to that frame by the ratio of their sizes.
-7. WHILE tracking holds, THE Lens_Page SHALL smooth the Homography with a One-Euro filter on the picture positions of the scene corners, so that detection jitter on a still phone is reduced and the lag on a steadily moving phone stays within 2 Detection_Picture pixels.
+7. WHILE tracking holds, THE Lens_Page SHALL smooth the Homography with a One-Euro filter on the screen positions seen by 4 fixed points of the camera image (at 25% and 75% of its width and height), so that detection jitter on a still phone is reduced and the lag on a steadily moving phone stays within 2 Detection_Picture pixels, also when the screen's corners are outside the picture.
 8. WHEN Tracking_Lost starts or no frame is analysed for 500 ms, THE Lens_Page SHALL restart the filter at the next detected position.
+9. THE Lens_Page SHALL draw the layer with an adaptive mesh that splits a cell in four while its perspective error is over 0.4 CSS pixels, up to 3 times, skips cells whose image is outside the view, and draws no triangle with a point behind the camera.
+10. THE Lens_Page SHALL draw the App's layer for the scene region in view, at a resolution of at least one layer pixel per device pixel where the 2048-pixel limit allows, so that the layer stays sharp up close.
 
 ### Requirement 16: Lens performance
 
@@ -309,6 +316,7 @@ The following points were not fixed by the user and are recorded as assumptions:
 2. WHILE Tracking_Lost holds, THE Lens_Page SHALL skip the App's lens draw.
 3. WHILE Tracking_Lost holds, THE Gesture_Recognizer SHALL deliver no touch events to the App.
 4. WHEN the Lens_Page leaves Tracking_Lost, THE Lens_Page SHALL hide the hint and resume calling the App's lens draw.
+5. WHEN a frame finds no Markers less than 600 ms after the last frame that did, THE Lens_Page SHALL keep using the last Homography and keep the current gesture alive, and SHALL enter Tracking_Lost only after 600 ms without Markers.
 
 ### Requirement 18: Touch what you see
 
@@ -413,6 +421,7 @@ Every criterion of this requirement is mandatory; no test described here is opti
 16. THE Node_Test_Suite SHALL check phone resume: a Phone that rejoins within its Phone_Grace_Period with its Resume_Token gets the same phone id and the Host receives neither a leave nor a join announcement; the Host receives a leave announcement when the Phone_Grace_Period expires; a Phone that rejoins after expiry or with an unknown Resume_Token gets a new phone id and the Host receives a join announcement.
 17. THE Node_Test_Suite SHALL check that the QR_Module is imported as an ES module from `lib/vendor/qrcode.mjs` and that the recorded SHA-256 values of `lib/vendor/qrcode.mjs` and `lib/vendor/qrcode.LICENSE` match the files.
 18. THE Node_Test_Suite SHALL check the tracking filter (jitter reduction on a still signal, lag within 2 pixels on a steady motion, restart after a gap) and the mapping of the Homography from the Detection_Picture to the full frame.
+19. THE Node_Test_Suite SHALL check low-contrast and close-up detection, outlier rejection and refinement, the 600 ms hold with gestures, the adaptive mesh and layer region, smoothing on fixed image points, one analysis per camera frame, the server ping, and the phone message queue.
 
 ### Requirement 25: Browser test page
 
@@ -484,3 +493,6 @@ Every criterion of this requirement is mandatory; no check described here is opt
 18. THE Relay SHALL create Resume_Tokens from a cryptographically secure random source and SHALL never write Resume_Tokens to its log.
 19. THE Lens_Page SHALL keep its Resume_Token only in memory for the life of the page.
 20. WHEN a Phone resumes within its Phone_Grace_Period, THE Lens_Page SHALL keep the App's lens state and SHALL NOT call the App's lens setup again.
+21. WHILE the Lens_Page is Reconnecting or its Room is in Host_Gone, THE Loupe_Library SHALL queue messages the App sends to the Host (up to 200, oldest dropped first) and SHALL send them in order once the Host can receive them.
+22. WHEN a Phone joins or resumes while its Room is in Host_Gone, THE Relay SHALL say so in the welcome message, so that the Phone keeps its queued messages until the host-back announcement.
+23. THE Lens_Page SHALL decide on every touch event whether touches are allowed, so that a touch right after tracking resumes or the Host comes back is delivered.

@@ -55,7 +55,11 @@ function createElement(doc, tag) {
     el.ops = [];
     const ctx = {
       fillStyle: '#000',
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: 'low',
       fillRect: (x, y, w, h) => el.ops.push({ op: 'fillRect', fillStyle: ctx.fillStyle, x, y, w, h }),
+      drawImage: (source, ...args) => el.ops.push({ op: 'drawImage', source, args }),
+      getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
     };
     el.getContext = () => ctx;
   }
