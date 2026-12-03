@@ -1,0 +1,84 @@
+// Zoom alignment: with the zoom Feature at any Zoom_Factor and view centre, the
+// App's layer and the touches stay on the magnified camera picture. Everything
+// goes through the lens page handle and what a person does: two fingers on the
+// canvas with the zoom tool open, a tap on the canvas.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { solveHomography } from '../../lib/index.js';
+import { forAll, homography, float } from '../rng.js';
+import { startTestServer } from '../helpers.js';
+import {
+  startSession, markerPicture, recordPictures, onCanvas, pinch, W, H, VIEW_W, VIEW_H,
+} from './zoom-session.js';
+
+let server;
+before(async () => {
+  server = await startTestServer({ phoneGraceMs: 100, graceMs: 2000 });
+});
+after(() => server.close());
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Where the canvas point `q` of a picture drawn with transform `from` is, once the picture is drawn with `to`. */
+function reproject(from, to, q) {
+  const [a, b, c, d, e, f] = from.transform;
+  const det = a * d - b * c;
+  const x = q.x - e;
+  const y = q.y - f;
+  const picture = { x: (d * x - c * y) / det, y: (-b * x + a * y) / det };
+  return onCanvas(to, picture);
+}
+
+test('Feature: loupe-features, Property 14: Zoom keeps the layer and touches aligned with the magnified picture', async () => {
+  // **Validates: Requirements 12.8, 12.10**
+  const s = await startSession(server, 'zoom-view-property');
+  try {
+    const pictures = recordPictures(s);
+    const zoomTool = s.tools()[1];
+    await forAll(1214, (rng) => {
+      const { H: Hview } = homography(rng, { sceneW: W, sceneH: H, width: VIEW_W, height: VIEW_H, solve: solveHomography, fill: [0.6, 0.85] });
+      return {
+        Hview,
+        factor: float(rng, 1.3, 6),
+        mid: { x: float(rng, 150, VIEW_W - 150), y: float(rng, 100, VIEW_H - 100) },
+        gap: float(rng, 60, 120),
+        points: Array.from({ length: 4 }, () => ({ x: float(rng, 100, W - 100), y: float(rng, 100, H - 100) })),
+      };
+    }, 100, ({ Hview, factor, mid, gap, points }) => {
+      // Live view at zoom 1: the baseline of where each scene point is.
+      s.zoom.setZoom(1);
+      s.camera.show(markerPicture(s.block, Hview));
+      s.run(16);
+      assert.equal(s.lens.status, 'tracking');
+      const live = pictures.shown();
+      const before = points.map((P) => s.lens.sceneToCss(P));
+      for (const p of before) assert.ok(p, 'the screen is tracked');
+
+      // Two fingers magnify about the point between them.
+      zoomTool.click();
+      pinch(s, mid, gap, factor);
+      zoomTool.click();
+      const zoom = s.zoom.zoom();
+      assert.ok(Math.abs(zoom - Math.min(6, factor)) < 1e-6, `the pinch sets the Zoom_Factor (${zoom})`);
+      s.run(1);
+      const magnified = pictures.shown();
+
+      points.forEach((P, i) => {
+        const where = s.lens.sceneToCss(P);
+        // The scene point is where the same point of the camera picture is drawn.
+        const expected = reproject(live, magnified, before[i]);
+        assert.ok(dist(where, expected) <= 1, `layer ${dist(where, expected).toFixed(2)} px from the magnified picture at ${zoom.toFixed(2)}x`);
+        // A touch on that spot lands on the same scene point.
+        if (where.x > 0 && where.x < VIEW_W && where.y > 0 && where.y < VIEW_H) {
+          const count = s.taps.length;
+          s.tap(where);
+          assert.equal(s.taps.length, count + 1, 'the tap reaches the App');
+          const back = s.lens.sceneToCss(s.taps.at(-1));
+          assert.ok(dist(back, where) <= 1, `touch ${dist(back, where).toFixed(3)} px from the finger`);
+        }
+      });
+    });
+  } finally {
+    await s.close();
+  }
+});
