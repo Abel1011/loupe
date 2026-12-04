@@ -71,7 +71,7 @@ Three apps in `apps/` show what the template is for. Each has its own spec in `.
 | App | What it does | Features |
 |---|---|---|
 | [Ghost Duel](apps/ghost-duel/README.md) (`/apps/ghost-duel/app.js`) | A ghost hunt for two or more phones. The ghosts show up only on the phones, glued to the screen; the first good shot by the shared clock wins each one. The big screen is the referee: the hall, the scores, the shot effects and the results. | `clock`, `thumb`, `aim`, `language`, `zoom`, `numbers` |
-| [Museum Lens](apps/museum-lens/app.js) (`/apps/museum-lens/app.js`) | A shelf with a Greek amphora, the Rosetta Stone and an Inca khipu in 3D. A phone pulls an object out of the screen, turns it and resizes it in its hand, and reads its card in its own language. | `thumb`, `layer3d`, `showcase`, `language`, `zoom`, `numbers` |
+| [Museum Lens](apps/museum-lens/README.md) (`/apps/museum-lens/app.js`) | A shelf with a Greek amphora, the Rosetta Stone and an Inca khipu in 3D. A phone pulls an object out of the screen, turns it and resizes it in its hand, and reads its card in its own language. | `thumb`, `layer3d`, `showcase`, `language`, `zoom`, `numbers` |
 | [Inside the Body](apps/inside-the-body/README.md) (`/apps/inside-the-body/app.js`) | An anatomy mannequin on the big screen and an X-ray lens on every phone: the closer the phone, the deeper the layer, from muscles to bones. Tap a part for its card in the phone's language. | `thumb`, `aim`, `language`, `zoom`, `numbers` |
 
 ## Make an app
