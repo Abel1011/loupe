@@ -273,7 +273,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 22.10_
 
   - [x] 10.7 Real-phone check for `zoom` (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): frozen view kept the layer glued, zoom 6 kept it glued and a tap landed on the right cell.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: frozen view kept the layer glued, zoom 6 kept it glued and a tap landed on the right cell.
     - The user freezes, turns the phone away, taps the frozen layer, and zooms to 6 to confirm the layer stays glued
     - _Requirements: 12.3, 12.8_
 
@@ -351,7 +351,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5, 22.5, 22.6_
 
   - [x] 13.4 Real-phone check for `numbers` (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): the panel opened on the phone and on the screen and the D key toggled it.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: the panel opened on the phone and on the screen and the D key toggled it.
     - The user opens the panel on the phone and on the screen and sees the numbers change while moving the phone
     - _Requirements: 20.2_
 
@@ -405,7 +405,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 7.3, 22.6, 22.8_
 
   - [x] 15.5 Real-phone check for `tilt` (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): turning the phone like a steering wheel after calibrating gave the right roll and pitch in portrait and landscape.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: turning the phone like a steering wheel after calibrating gave the right roll and pitch in portrait and landscape.
     - The user turns the phone like a steering wheel in portrait and landscape and confirms the readings after calibrating
     - _Requirements: 17.2, 17.4_
 
@@ -561,7 +561,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 22.10_
 
   - [x] 22.8 Real-phone check for `layer3d` (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): objects inside and in front of the screen showed, the gyroscope bridge held while turned away and the return blended back.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: objects inside and in front of the screen showed, the gyroscope bridge held while turned away and the return blended back.
     - The user looks at objects inside and in front of the screen, turns the phone away and back, and confirms the bridge and the return
     - _Requirements: 8.6, 8.7, 8.8, 8.11_
 
@@ -727,7 +727,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 15.12, 21.8, 22.6_
 
   - [x] 26.8 Real-phone check for `faint-markers` (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): faint markers were found at normal distance with the colours taken from the App background.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: faint markers were found at normal distance with the colours taken from the App background.
     - The user checks that faint Markers in the App's colours are found on a real phone at the default and at the minimum Faint_Contrast
     - _Requirements: 15.8, 15.12_
 
@@ -802,7 +802,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 20.6, 20.8, 20.9, 20.10, 22.6_
 
   - [x] 29.5 Real-phone measurement run (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): the five steps ran and the summary was downloaded from the screen.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: the five steps ran and the summary was downloaded from the screen.
     - The user runs the guided Measurement_Run on a real phone and downloads the summary from the Screen_Page
     - _Requirements: 20.6, 20.9_
 
@@ -832,7 +832,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 23.1, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.10, 22.6_
 
   - [x] 30.5 Real-phone check for `language` (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): the greeting changed with the language, the screen listed the language and it was kept after a reload.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: the greeting changed with the language, the screen listed the language and it was kept after a reload.
     - Two phones pick different languages; each phone shows its own greeting, the screen lists both languages being read, and the choice stays after a reload
     - _Requirements: 23.1, 23.3, 23.6_
 
@@ -858,7 +858,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.8, 24.9, 24.10, 24.12, 22.6_
 
   - [x] 31.5 Real-phone check for `aim` (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): aim and shoot worked, then the arrow pad sat opposite the Shoot button.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: aim and shoot worked, then the arrow pad sat opposite the Shoot button.
     - The player aims at a numbered cell with the phone and shoots, then switches to Arrows and steers the Crosshair with the arrow buttons while the phone stays still; the Arrow_Pad sits under the other thumb than the Shoot button
     - _Requirements: 24.2, 24.3, 24.5, 24.7_
 
@@ -928,7 +928,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 14.5, 14.12_
 
   - [x] 33.2 Real-phone check for `faint-markers` (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): faint markers were found at normal distance with the colours taken from the App background.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: faint markers were found at normal distance with the colours taken from the App background.
     - The user checks that the Markers in the colours taken from the App's background (the default `#10141c` and `#343840`) are found on a real phone
     - _Requirements: 15.8, 15.13_
 
@@ -945,7 +945,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 9.10, 9.11, 9.13, 9.14_
 
   - [x] 33.6 Real-phone check for `numbers` (run by the user, not automated)
-    - Passed 2026-12-03 on Android Chrome (phone model not recorded): the panel opened on the phone and on the screen and the D key toggled it.
+    - Passed 2026-12-03 on a Samsung Galaxy S26 FE on Android Chrome: the panel opened on the phone and on the screen and the D key toggled it.
     - The user opens and closes the Numbers_Panel on the screen with the `D` key while a phone tracks
     - _Requirements: 20.12_
 
