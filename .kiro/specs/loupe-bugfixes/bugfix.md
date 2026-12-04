@@ -7,7 +7,7 @@ Two defects were found on a real phone (Android Chrome) while checking the Featu
 1. **`faint-markers`: Markers lost at a normal distance.** The Detector marks a pixel dark when it is `offset` levels below its local mean. The old fixed faint colours (`#a4a4a4` dark, `#c8c8c8` light) are mid-gray. Next to them lay the dark surroundings (the App background, default `#10141c`, and the bezel), so the local mean around each Marker was pulled below the Marker's dark cells and the Markers were not found unless the phone was very close.
 2. **`showcase`: Return seemed to do nothing.** Pressing Return put the object back at its resting position at once, along the same line of sight from the phone. On the phone the object did not visibly move, so the button looked dead.
 
-Fixes: the faint colours now come from `screen.background` (design Adjustments 4 and 12 of `loupe-features`), and Return flies the object back in `RETURN_MS` = 500 ms.
+Both fixes landed in commit 70f2fac: the faint colours now come from `screen.background` (design Adjustments 4 and 12 of `loupe-features`), and Return flies the object back in `RETURN_MS` = 500 ms.
 
 ## Bug Analysis
 
@@ -47,8 +47,8 @@ Fixes: the faint colours now come from `screen.background` (design Adjustments 4
 
 #### Fix and Verification
 
-**Cause.** Fixed mid-gray defaults in `lib/core/features/faint-markers/index.js` (since 787bd91) and a Detector that thresholds against a local mean.
-**Fix.** `colorsFromBackground(background)` and `faintColors(options, background)` in that file; `lib/features/faint-markers/index.js` passes `ctx.look?.background` (from `validateApp` in `lib/core/contract.js`, default `DEFAULT_LOOK.background`); the strip geometry is in `lib/core/markers/frame.js` (`stripDepth`, `FAINT_EXTRA`) and is drawn by `lib/screen/marker-frame.js`. Introduced in 70f2fac.
+**Cause.** Fixed mid-gray defaults in `lib/core/features/faint-markers/index.js` (added in 787bd91) and a Detector that thresholds against a local mean.
+**Fix.** `colorsFromBackground(background)` and `faintColors(options, background)` in that file; `lib/features/faint-markers/index.js` passes `ctx.look?.background` (from `validateApp` in `lib/core/contract.js`, default `DEFAULT_LOOK.background`); the strip geometry is in `lib/core/markers/frame.js` (`stripDepth`, `FAINT_EXTRA`) and is drawn by `lib/screen/marker-frame.js`. Fixed in 70f2fac (its stat shows the colour change in `lib/core/features/faint-markers/index.js` and `lib/features/faint-markers/index.js`; the strip geometry files listed here are not in that stat).
 **Verification.** Node: `tests/features/faint-markers-check.test.js`, `faint-markers-page.test.js`, `faint-markers-detect.test.js`, `faint-markers-realistic.test.js`, `faint-markers-sim.test.js`, `tests/marker-layout.test.js`. Real phone: Android Chrome, passed 2026-12-03.
 
 | Test file | Test name |
@@ -100,8 +100,8 @@ Fixes: the faint colours now come from `screen.background` (design Adjustments 4
 
 #### Fix and Verification
 
-**Cause.** The return set the rest transform at once, so no frames showed the way back (the object left its camera-fixed place and reappeared along the same ray).
-**Fix.** `RETURN_MS` and `blendTransform` in `lib/core/features/showcase/index.js`; `flyBack(time)`, `restTransform` and the `returning` map in `lib/features/showcase/index.js` (an object that is returning finishes its flight before a later state change puts it at rest).
+**Cause.** A picked-up object is held on the ray through the tapped point: `ask(id, css)` in `lib/features/showcase/index.js` calls `pickOut(pose, transform, at, layer.project)` (defined in `lib/core/features/showcase/index.js`) with `at = css`, and that ray passes through the object's resting place. A return without a flight therefore looked like the object only shrank in place.
+**Fix.** The 500 ms return flight: `RETURN_MS` and `blendTransform` in `lib/core/features/showcase/index.js`; `flyBack(time)`, `restTransform` and the `returning` map in `lib/features/showcase/index.js` (an object that is returning finishes its flight before a later state change puts it at rest). Landed in 70f2fac (both showcase files are in its stat).
 **Verification.** Node: `tests/features/showcase-fly.test.js`, `tests/features/showcase-page.test.js`. Real phone: Android Chrome, passed 2026-12-03 (the object flies back into the screen after Return).
 
 | Test file | Test name |

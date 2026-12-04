@@ -2,7 +2,7 @@
 
 ## Overview
 
-Two defects from the real-phone checks. Both fixes are small and local to a Feature; neither changes the library entry, the contract or the room protocol.
+Two defects from the real-phone checks. Both fixes landed in commit 70f2fac. Both fixes are small and local to a Feature; neither changes the library entry, the contract or the room protocol.
 
 ## Bug 1: faint markers lost at normal distance
 
@@ -24,7 +24,7 @@ Two defects from the real-phone checks. Both fixes are small and local to a Feat
 
 ## Bug 2: showcase Return did nothing visible
 
-**Root cause.** Return set the object to its rest transform in one step. The held object was fixed in the camera frame, and the rest position lies along the same line of sight from the phone, so the picture hardly changed.
+**Root cause.** A picked-up object is held on the ray through the tapped point (`ask` in `lib/features/showcase/index.js` calls `pickOut` from `lib/core/features/showcase/index.js` with `at = css`), and that ray passes through the object's resting place. Return set the object to its rest transform in one step, so without a flight it looked like the object only shrank in place.
 
 **Fix.**
 - `RETURN_MS = 500` and `blendTransform(from, to, k)` in `lib/core/features/showcase/index.js`: position and scale are interpolated, orientation by quaternion.

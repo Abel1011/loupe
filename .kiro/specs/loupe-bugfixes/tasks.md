@@ -1,6 +1,6 @@
 # Implementation Plan
 
-All tasks are done. No task is open.
+All tasks are done. No task is open. Both fixes landed in commit 70f2fac.
 
 - [x] 1. Fix faint markers lost at normal distance
   - [x] 1.1 Take the faint colours from `screen.background`
