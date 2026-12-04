@@ -49,7 +49,7 @@ Both pages: `scene`, `audio` (off until `audio.enable()` from a tap), `screenNum
 
 Screen: `roomId`, `phones()`, `phoneColor(phoneId)`, `sendToPhone`, `sendToAll`, `sendRetained(key, body)`.
 
-Lens: `phoneId()`, `screens()`, `sendToHost(body)`, `buttonSlot(spec)`, `tracking()`, `toScene({x,y})`, `toCss({x,y})`, `viewCenter()`, `pose()`, `myColor()`.
+Lens: `phoneId()`, `screens()`, `sendToHost(body)`, `buttonSlot(spec)`, `addElement(el)` with `document`, `tracking()`, `toScene({x,y})`, `toCss({x,y})`, `viewCenter()`, `pose()`, `myColor()`.
 
 - `toScene`, `toCss`, `viewCenter` and `pose` return null without a homography. Check `tracking()` before drawing things glued to the screen.
 - The screen owns the state. Phones send small events to it and draw what the screen retains.

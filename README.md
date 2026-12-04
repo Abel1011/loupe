@@ -63,6 +63,16 @@ Each screen gets its own screen number and so its own markers, and every screen'
 
 A phone looks for the markers of every screen in the room and follows the one it sees. `api.screenNumber()` and `api.screens()` on the lens name the screen in view and all of them, `onScreenChange({ screen, previous }, api)` in the app's `lens` part runs when the phone turns to another screen, and Features get the same through `screenNumber()`, `screens()` and `onScreenChange(fn)` on their context. `sendToHost` goes to the screen in view (the room's first screen until the phone has seen one). While a room has several screens, `onMessage` on the lens also gets `screen`, the number of the screen that sent the message. In a room with one screen, messages carry no `screen` and the phone always talks to that screen. Press **Q** on a screen to hide or show its QR code.
 
+## Apps built on Loupe
+
+Three apps in `apps/` show what the template is for. Each has its own spec in `.kiro/specs/<app>/` and its own tests (`apps/<app>/app.test.js`, run by `npm test`). Open one on the screen page or in the Simulator by its path, for example `http://localhost:3000/simulator?app=/apps/ghost-duel/app.js`.
+
+| App | What it does | Features |
+|---|---|---|
+| [Ghost Duel](apps/ghost-duel/README.md) (`/apps/ghost-duel/app.js`) | A ghost hunt for two or more phones. The ghosts show up only on the phones, glued to the screen; the first good shot by the shared clock wins each one. The big screen is the referee: the hall, the scores, the shot effects and the results. | `clock`, `thumb`, `aim`, `language`, `zoom`, `numbers` |
+| [Museum Lens](apps/museum-lens/app.js) (`/apps/museum-lens/app.js`) | A shelf with a Greek amphora, the Rosetta Stone and an Inca khipu in 3D. A phone pulls an object out of the screen, turns it and resizes it in its hand, and reads its card in its own language. | `thumb`, `layer3d`, `showcase`, `language`, `zoom`, `numbers` |
+| [Inside the Body](apps/inside-the-body/README.md) (`/apps/inside-the-body/app.js`) | An anatomy mannequin on the big screen and an X-ray lens on every phone: the closer the phone, the deeper the layer, from muscles to bones. Tap a part for its card in the phone's language. | `thumb`, `aim`, `language`, `zoom`, `numbers` |
+
 ## Make an app
 
 An app is one JavaScript module whose default export has a fixed shape. The library checks it when a page loads and lists every problem it finds. Importing the module must do nothing: the library calls into it.
@@ -154,6 +164,7 @@ On the lens:
 - `api.screens()`: every screen number of the room, the first screen first.
 - `api.sendToHost(body)`: send a message to the screen in view.
 - `api.buttonSlot({ label, icon, size, color, onPress, onRelease })`: add a button to the phone's controls.
+- `api.addElement(el)`: add the app's own element over the view, below the tools; it goes away when the lens stops. Make it with `api.document`. Returns a remove function.
 - `api.tracking()`: true while a homography is in use, so the layer is glued to the screen.
 - `api.toScene({ x, y })` (lens): the scene point under a point of the view in CSS px, or null without a homography.
 - `api.toCss({ x, y })` (lens): where a scene point appears in the view in CSS px, or null without a homography.
@@ -376,6 +387,7 @@ lib/              the library; apps import only lib/index.js
   screen/ lens/ network/ sim/ ui/   browser code by role
   features/       the browser part of each Feature, one folder per Feature
   vendor/         qrcode-generator and three/ (three.js), unchanged, each with its licence
+apps/             apps built on Loupe: ghost-duel/, museum-lens/, inside-the-body/, each with its tests
 tests/            tests, test apps and the browser test page
   apps/           test apps, one per Feature
   features/       tests of the Features
