@@ -14,7 +14,7 @@ import * as appModule from './app.js';
 import { lensView, screenViewers, describeReaders, SCENE } from './app.js';
 import { LAYERS, ALL_PARTS, PART_IDS } from './anatomy.js';
 import {
-  LAYER_IDS, MODES, BODY_HEIGHT, FAR_BODIES, depthFromDistance, layerIndex, targetDepth, approachDepth, mirrorX, mirrorShape,
+  LAYER_IDS, MODES, BODY_HEIGHT, FAR_BODIES, BODIES_PER_LAYER, viewMessage, depthFromDistance, layerIndex, targetDepth, approachDepth, mirrorX, mirrorShape,
   hitPart, partContains, partBounds, textFor, partText, parseView, layerCounts,
 } from './logic.js';
 import { UI, PARTS, LANGUAGES, SCREEN } from './texts.js';
@@ -84,7 +84,8 @@ test('Feature: inside-the-body, Property 7: the module follows the App contract 
   assert.deepEqual(app.features[1].options, { mode: 'phone', modes: ['phone'] });
   // Every view message is small JSON.
   for (const layer of LAYER_IDS) for (const id of [null, ...PART_IDS]) {
-    const body = { type: 'view', layer, part: id };
+    const body = viewMessage(layer, id);
+    assert.deepEqual(body, { type: 'view', layer, part: id });
     assert.ok(byteLength(JSON.stringify(body)) < Math.min(MESSAGE_LIMIT, 200));
   }
   // The screen and the lens draw on a canvas that paints nothing, without throwing.
@@ -210,6 +211,16 @@ test('Feature: inside-the-body, Property 3: a tap opens the part\'s card and a s
   app.lens.onTap({ x: at.x, y: at.y }, stub.api);
   stub.press(UI.en.bones);
   assert.equal(lensView(stub.api).selected, null, 'another layer closes the card');
+  // On Auto, moving closer to another layer closes the card too (Requirement 6.3).
+  const organsAt = (FAR_BODIES - 2 * BODIES_PER_LAYER) * BODY_HEIGHT;
+  const near = stubLens({ distance: organsAt });
+  app.lens.setup(near.api);
+  runLens(near, g, 2500);
+  app.lens.onTap({ x: at.x, y: at.y }, near.api);
+  assert.equal(lensView(near.api).selected, 'heart', 'the heart opens on Auto at the organs');
+  near.setDistance(0.8 * BODY_HEIGHT);
+  runLens(near, g, 2500);
+  assert.equal(lensView(near.api).selected, null, 'the bones do not hold the heart, so its card closes');
   // Aiming: the crosshair on the sternum names it.
   const bones = LAYERS[4].parts, sternum = bones.find((p) => p.id === 'sternum');
   const aimStub = stubLens({ distance: 0.8 * BODY_HEIGHT, aim: pointOn(sternum, bones) });
@@ -316,7 +327,18 @@ test('Feature: inside-the-body, Property 6: on real pages the rail has six butto
     lens.features.language.setLanguage('es');
     await until(() => labels().includes(UI.es.bones), WAIT, 'the rail speaks Spanish');
     assert.deepEqual(labels(), MODES.map((m) => UI.es[m]));
+    // the rail sits on the edge away from the holding thumb, and marks the chosen mode
+    const rail = () => p.root.findAll('body-rail')[0];
+    assert.equal(rail().className, 'body-rail', 'right hand: the rail on the left');
+    lens.features.thumb.setHoldingSide('left');
+    lens.features.language.setLanguage('en');
+    lens.features.language.setLanguage('es');
+    await until(() => rail().className === 'body-rail right', WAIT, 'left hand: the rail moves to the right');
+    const classOf = (label) => buttons().find((b) => b.getAttribute('aria-label') === label).className;
+    assert.match(classOf(UI.es.auto), /\bon\b/, 'Auto is the chosen mode');
     buttons().find((b) => b.getAttribute('aria-label') === UI.es.bones).click();
+    await until(() => /\bon\b/.test(classOf(UI.es.bones)), WAIT, 'the chosen layer is ringed');
+    assert.doesNotMatch(classOf(UI.es.auto), /\bon\b/);
     await until(() => screenViewers(screenApi).some(([, v]) => v.layer === 'bones'), WAIT, 'the screen records the phone on the bones');
     assert.deepEqual(screenViewers(screenApi).map(([, v]) => v), [{ layer: 'bones', part: null }]);
     await until(() => screenApi.features.language.languages().some((l) => l.code === 'es'), WAIT, 'the screen sees Spanish being read');

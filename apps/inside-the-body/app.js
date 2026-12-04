@@ -558,7 +558,7 @@ export default {
   id: 'inside-the-body',
   scene: { ...SCENE },
   meta: { title: 'Inside the Body' },
-  // thumb before aim: the rail sits under the holding thumb. aim in phone mode only: the crosshair stays at the view's centre.
+  // thumb before aim: aim reads thumb's Holding_Side, and the rail goes on the other edge. aim in phone mode only: the crosshair stays at the view's centre.
   // zoom and numbers give every phone the Freeze and Zoom tools and the numbers panel.
   features: ['thumb', { name: 'aim', options: { mode: 'phone', modes: ['phone'] } }, 'language', 'zoom', 'numbers'],
   screen: {
