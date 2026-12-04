@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "loupe-sim": {
+      "command": "node",
+      "args": ["tools/loupe-sim-mcp.mjs"],
+      "disabled": false,
+      "autoApprove": ["status", "run_frames"]
+    }
+  }
+}
