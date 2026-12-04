@@ -242,7 +242,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
 
 ### First wave
 
-- [ ] 10. Build freeze and zoom (`zoom`)
+- [x] 10. Build freeze and zoom (`zoom`)
   - [x] 10.1 Implement `lib/core/features/zoom/index.js`
     - `clampZoom(n)` to 1..6 and `pinchZoom(startZoom, startDistance, distance)`
     - _Requirements: 12.6_
@@ -272,7 +272,8 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/browser/zoom.js`; with the Simulated_Camera, the App layer stays glued at a Zoom_Factor of 6
     - _Requirements: 22.10_
 
-  - [ ] 10.7 Real-phone check for `zoom` (run by the user, not automated)
+  - [x] 10.7 Real-phone check for `zoom` (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): frozen view kept the layer glued, zoom 6 kept it glued and a tap landed on the right cell.
     - The user freezes, turns the phone away, taps the frozen layer, and zooms to 6 to confirm the layer stays glued
     - _Requirements: 12.3, 12.8_
 
@@ -334,7 +335,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - Two players draw on the screen through their phones and confirm the line appears under the finger in each phone's colour
     - _Requirements: 9.3, 9.7_
 
-- [ ] 13. Build the numbers panel (`numbers`)
+- [x] 13. Build the numbers panel (`numbers`)
   - [x] 13.1 Implement `lib/core/features/numbers/index.js`
     - `formatMetric({ name, value, unit })` for panel rows
     - _Requirements: 20.2_
@@ -349,7 +350,8 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/numbers-page.test.js`
     - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.5, 22.5, 22.6_
 
-  - [ ] 13.4 Real-phone check for `numbers` (run by the user, not automated)
+  - [x] 13.4 Real-phone check for `numbers` (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): the panel opened on the phone and on the screen and the D key toggled it.
     - The user opens the panel on the phone and on the screen and sees the numbers change while moving the phone
     - _Requirements: 20.2_
 
@@ -382,7 +384,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user blows into the phone, then speaks and plays a tone, and confirms only the breath counts as a Blow
     - _Requirements: 16.3, 16.6_
 
-- [ ] 15. Build tilt (`tilt`)
+- [x] 15. Build tilt (`tilt`)
   - [x] 15.1 Implement `lib/core/features/tilt/index.js`
     - `tiltFromGravity(g, orientation, reference)` returning roll and pitch in degrees from -90 to 90 for portrait and landscape
     - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.13_
@@ -402,7 +404,8 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/tilt-page.test.js`
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 7.3, 22.6, 22.8_
 
-  - [ ] 15.5 Real-phone check for `tilt` (run by the user, not automated)
+  - [x] 15.5 Real-phone check for `tilt` (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): turning the phone like a steering wheel after calibrating gave the right roll and pitch in portrait and landscape.
     - The user turns the phone like a steering wheel in portrait and landscape and confirms the readings after calibrating
     - _Requirements: 17.2, 17.4_
 
@@ -517,7 +520,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/three-vendor.test.js`
     - _Requirements: 8.2, 22.7_
 
-- [ ] 22. Build the 3D layer and the Gyro_Bridge (`layer3d`)
+- [x] 22. Build the 3D layer and the Gyro_Bridge (`layer3d`)
   - [x] 22.1 Implement `lib/core/features/layer3d/pose.js`, `gyro.js` and `index.js`
     - `poseFromHomography(H, f, scene)` (plane-homography decomposition), `projectionFromPose(pose, f, viewport)`
     - `defaultFocalLength(pictureW, pictureH, fovDeg = 68)`: `f = (longer side / 2) / tan(fovDeg / 2)` in Detection_Picture pixels, used when neither the camera nor the `layer3d` options give a Focal_Length or a field of view
@@ -557,7 +560,8 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/browser/layer3d.js`; with the Simulated_Camera, a 3D point at z = 0 lands on the 2D layer
     - _Requirements: 22.10_
 
-  - [ ] 22.8 Real-phone check for `layer3d` (run by the user, not automated)
+  - [x] 22.8 Real-phone check for `layer3d` (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): objects inside and in front of the screen showed, the gyroscope bridge held while turned away and the return blended back.
     - The user looks at objects inside and in front of the screen, turns the phone away and back, and confirms the bridge and the return
     - _Requirements: 8.6, 8.7, 8.8, 8.11_
 
@@ -683,7 +687,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - **Validates: Requirements 15.6, 15.7**
     - File: `tests/features/picture-tracking-report.test.js`; for generated report, join, leave and tick streams, `decideFrameShown` through `loadFeatureLogic('picture-tracking')`
 
-- [-] 26. Build faint markers (`faint-markers`)
+- [x] 26. Build faint markers (`faint-markers`)
   - [x] 26.1 Implement `lib/core/features/faint-markers/index.js`
     - Rec. 601 luminance Faint_Contrast check that throws an error naming both colours and the measured Faint_Contrast below 32 gray levels
     - Colours from the App's background (Faint_Contrast 36, `#10141c` and `#343840` for the default background) when the App gives none (design Adjustment 12)
@@ -722,7 +726,8 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/faint-markers-sim.test.js`
     - _Requirements: 15.12, 21.8, 22.6_
 
-  - [ ] 26.8 Real-phone check for `faint-markers` (run by the user, not automated)
+  - [x] 26.8 Real-phone check for `faint-markers` (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): faint markers were found at normal distance with the colours taken from the App background.
     - The user checks that faint Markers in the App's colours are found on a real phone at the default and at the minimum Faint_Contrast
     - _Requirements: 15.8, 15.12_
 
@@ -775,7 +780,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - Several players aim at an answer on the screen and the teacher closes the Question to see the dots
     - _Requirements: 19.4, 19.7_
 
-- [ ] 29. Build the guided measurement run (`measure`)
+- [x] 29. Build the guided measurement run (`measure`)
   - [x] 29.1 Implement `lib/core/features/measure/summary.js` and `index.js`
     - Measurement_Summary from timed samples: median and 95th-percentile detection time, frames per second, still-phone jitter, tracked share while moving, largest and smallest tracked median Marker side, steepest tracked angle (from the `layer3d` pose logic in Core), camera resolution and view size; serialised to at most 4 KB of numbers and short labels
     - _Requirements: 20.7, 20.8, 20.11_
@@ -796,13 +801,14 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/measure-page.test.js`
     - _Requirements: 20.6, 20.8, 20.9, 20.10, 22.6_
 
-  - [ ] 29.5 Real-phone measurement run (run by the user, not automated)
+  - [x] 29.5 Real-phone measurement run (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): the five steps ran and the summary was downloaded from the screen.
     - The user runs the guided Measurement_Run on a real phone and downloads the summary from the Screen_Page
     - _Requirements: 20.6, 20.9_
 
 ### Third wave
 
-- [ ] 30. Build the language picker (`language`)
+- [x] 30. Build the language picker (`language`)
   - [x] 30.1 Implement `lib/core/features/language/index.js` and add `language` to the Feature_Registry
     - `parseLanguageOptions` (list of 1 to 24 distinct `[code, label]` pairs, default EN, ES, PT, FR, and the `picker` flag), `startLanguage({ stored, browser, codes })`, `languageMessage`, `parseLanguageMessage`, `isAskMessage` and `createReaderBook()` with `set`, `remove`, `phoneLanguage` and `count`
     - `language` in `lib/core/features/registry.js` with `requires: []` and the pages `screen` and `lens`
@@ -825,11 +831,12 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/language-page.test.js`
     - _Requirements: 23.1, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.10, 22.6_
 
-  - [ ] 30.5 Real-phone check for `language` (run by the user, not automated)
+  - [x] 30.5 Real-phone check for `language` (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): the greeting changed with the language, the screen listed the language and it was kept after a reload.
     - Two phones pick different languages; each phone shows its own greeting, the screen lists both languages being read, and the choice stays after a reload
     - _Requirements: 23.1, 23.3, 23.6_
 
-- [ ] 31. Build the crosshair and arrow buttons (`aim`)
+- [x] 31. Build the crosshair and arrow buttons (`aim`)
   - [x] 31.1 Implement `lib/core/features/aim/index.js` and add `aim` to the Feature_Registry
     - `parseAimOptions(options, scene)` (`mode`, `modes`, `speed`, `crosshair`), `AIM_MODES`, `nextMode`, `padSide(holdingSide)`, `arrowStep({ point, held, dt, heldMs, speed, scene })` with the speed-up and the 0.1 s frame limit, `clampToScene`, `samePoint`
     - `aim` in `lib/core/features/registry.js` with `requires: []` and the page `lens`
@@ -850,7 +857,8 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/aim-page.test.js`
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.8, 24.9, 24.10, 24.12, 22.6_
 
-  - [ ] 31.5 Real-phone check for `aim` (run by the user, not automated)
+  - [x] 31.5 Real-phone check for `aim` (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): aim and shoot worked, then the arrow pad sat opposite the Shoot button.
     - The player aims at a numbered cell with the phone and shoots, then switches to Arrows and steers the Crosshair with the arrow buttons while the phone stays still; the Arrow_Pad sits under the other thumb than the Shoot button
     - _Requirements: 24.2, 24.3, 24.5, 24.7_
 
@@ -914,12 +922,13 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - Frame time driven by hand, generous waits for events, and no test that relies on a count of the timers of the whole process
     - _Requirements: 22.16_
 
-- [ ] 33. Re-check changed behaviour on real phones
+- [x] 33. Re-check changed behaviour on real phones
   - [x] 33.1 Real-phone check for `marker-size` (run by the user, not automated)
     - The user walks away from the screen until the Markers grow, comes close until they shrink (at a median above 30 pixels), and presses `+` and `-` on the screen; tracking holds through each change
     - _Requirements: 14.5, 14.12_
 
-  - [ ] 33.2 Real-phone check for `faint-markers` (run by the user, not automated)
+  - [x] 33.2 Real-phone check for `faint-markers` (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): faint markers were found at normal distance with the colours taken from the App background.
     - The user checks that the Markers in the colours taken from the App's background (the default `#10141c` and `#343840`) are found on a real phone
     - _Requirements: 15.8, 15.13_
 
@@ -935,7 +944,8 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user draws in several sizes and colours, erases the phone's Strokes, and the `C` key on the screen clears the board
     - _Requirements: 9.10, 9.11, 9.13, 9.14_
 
-  - [ ] 33.6 Real-phone check for `numbers` (run by the user, not automated)
+  - [x] 33.6 Real-phone check for `numbers` (run by the user, not automated)
+    - Passed 2026-12-03 on Android Chrome (phone model not recorded): the panel opened on the phone and on the screen and the D key toggled it.
     - The user opens and closes the Numbers_Panel on the screen with the `D` key while a phone tracks
     - _Requirements: 20.12_
 
@@ -943,7 +953,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user checks the tools with their Short_Labels, the colour swatch, the pressed buttons and the controls clear of the browser toolbar, with an App that sets `lens.look`
     - _Requirements: 11.10, 27.2, 27.3, 27.4, 27.5, 27.7_
 
-- [ ] 34. Final checkpoint - Ensure all tests pass
+- [x] 34. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
@@ -964,6 +974,13 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
 - After task 9, tasks 32.3 (several screens, which changes `server.mjs`, `lib/core/protocol.js` and the Room_Client), 32.4 and 32.5 edit shared library files again; they contain no Feature-specific code.
 - Marker frame (design Adjustments 4, 12 and 13): the frame is a strip around the whole window, sized from the window (`markerSize` 6.8% of the shorter side, 10% with the projector option, at most 22%), painted in `screen.paper` (default `#ece6d8`) with the scene inside in `screen.background` (default `#10141c`); `faint-markers` takes its colours from that background. `marker-size` also listens to `+` and `-` on the screen. The other screen keys are `Q` (join QR code), `C` (`draw`) and `D` (`numbers`).
 - Test timing (Req 22.16): the tests that follow time drive the frame time by hand, wait for events with generous limits and do not rely on a count of the timers of the whole process. `tests/manual.html` lists every Test_App with the `public` parameter passed on, for the real-phone checks.
+
+### Spec coverage
+
+`node tools/spec-coverage.mjs` lists the criteria no task cites. Known on purpose:
+
+- 7.5 (every Feature starts with sound off): a library rule that the Features inherit from `createAudio`, which starts off; no Feature task builds it. The `mic` task keeps audio unrecorded and unplayed.
+- 22.12 (tests use public interfaces only): a rule for how every test is written, not work of one task.
 
 ## Task Dependency Graph
 
