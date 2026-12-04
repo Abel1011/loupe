@@ -3,9 +3,9 @@
   "hooks": [
     {
       "name": "Run related tests on save",
-      "timeout": 150,
+      "timeout": 40,
       "trigger": "PostFileSave",
-      "description": "When a file under lib/, tests/ or apps/ is saved, run the related Node tests with a time limit and report failures. Off by default: it slows every save; rename to .json to turn it on.",
+      "description": "When a file under lib/ or tests/ is saved, run its few related Node tests within 25 s and report failures. A change that touches more tests waits for the Stop hook, so a save never holds up the work.",
       "matcher": "(^|[\\\\/])(lib|tests|apps)[\\\\/].*\\.(js|mjs)$",
       "action": {
         "type": "command",

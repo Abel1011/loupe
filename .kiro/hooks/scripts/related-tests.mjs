@@ -2,6 +2,8 @@
 // Usage: node .kiro/hooks/scripts/related-tests.mjs [path] [--list]
 //        node .kiro/hooks/scripts/related-tests.mjs --changed
 // The path comes from argv[2] or from the hook event on stdin. `--list` prints the mapped files only.
+// On save it runs at most SAVE_MAX_FILES test files within SAVE_LIMIT_MS, so a save stays quick; a
+// change with more related tests is left to the Stop hook.
 // `--changed` maps every file git reports as changed (lib/, tests/, server.mjs and apps/) and runs
 // all their tests once, within 60 s: the Stop hook uses it, so tests run once per agent turn and
 // never on each save.
@@ -9,6 +11,10 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT, exists, report, runNodeTests, targetPath } from './lib.mjs';
+
+/** A save runs at most this many test files, within this time; more waits for the Stop hook. */
+const SAVE_MAX_FILES = 4;
+const SAVE_LIMIT_MS = 25000;
 
 const globToRegExp = (glob) =>
   new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`);
@@ -133,7 +139,11 @@ function main() {
     report('OK', [`nothing to run: no related tests found for ${target.rel}`]);
     return;
   }
-  const result = runNodeTests(list);
+  if (list.length > SAVE_MAX_FILES) {
+    report('OK', [`${target.rel}: ${list.length} related test files, left to the Stop hook`]);
+    return;
+  }
+  const result = runNodeTests(list, { limitMs: SAVE_LIMIT_MS, testTimeoutMs: 20000 });
   report(result.status, [`${target.rel}: ${result.lines[0]} (${list.length} test files)`, ...result.lines.slice(1)]);
 }
 
