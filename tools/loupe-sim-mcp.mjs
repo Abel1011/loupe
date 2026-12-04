@@ -20,7 +20,8 @@
 
 import path from 'node:path';
 import { format } from 'node:util';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { validateApp, startScreen, startSimulator, renderFrame, multiply3, buildWindowFrame, drawMarker, DICTIONARY } from '../lib/index.js';
@@ -33,6 +34,8 @@ const SERVER_INFO = Object.freeze({ name: 'loupe-sim', version: '0.1.0' });
 /** The current MCP revision first; the handshake revisions after it, newest first. */
 export const PROTOCOL_VERSIONS = Object.freeze(['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']);
 const HANDSHAKE_VERSIONS = PROTOCOL_VERSIONS.slice(1);
+/** How long a client may keep the tools/list result, in ms (the tools never change while the server runs). */
+const TOOLS_TTL_MS = 3600000;
 
 const INSTRUCTIONS = 'Try a Loupe App in the Simulator: open_app, then tap, drag, pinch, gesture or set_pose, and read status. '
   + 'The camera picture holds the screen\'s marker frame only (the fake canvas cannot paint the App\'s scene), so tracking and touch are real, the App\'s drawing is not seen.';
@@ -656,7 +659,9 @@ export function startMcpServer({ input, write, log = () => {}, errors = [] }) {
         reply({});
         return;
       case 'tools/list':
-        reply({ tools: TOOLS });
+        // The 2026-07-28 revision asks list results for a cache lifetime and scope. The tools never
+        // change while the server runs and are the same for every client, so an hour, public.
+        reply({ tools: TOOLS, ttlMs: TOOLS_TTL_MS, cacheScope: 'public' });
         return;
       case 'tools/call': {
         const name = params.name;
@@ -717,6 +722,15 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   }
   process.on('uncaughtException', (error) => console.error('Uncaught exception', error));
   process.on('unhandledRejection', (error) => console.error('Unhandled rejection', error));
+  // Note where this checkout is, so the loupe power's launcher (power/bin/loupe-sim.mjs), which
+  // Kiro starts from the installed power's own folder, can find it.
+  try {
+    mkdirSync(path.join(homedir(), '.loupe'), { recursive: true });
+    writeFileSync(path.join(homedir(), '.loupe', 'checkout'), `${ROOT}
+`);
+  } catch (error) {
+    log(`could not note the checkout: ${error.message}`);
+  }
   log(`ready (${PROTOCOL_VERSIONS[0]}, root ${ROOT})`);
   await startMcpServer({ input: process.stdin, write: (text) => process.stdout.write(text), log, errors });
   log('stdin ended, bye');

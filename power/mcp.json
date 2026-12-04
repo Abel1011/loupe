@@ -4,7 +4,9 @@
     "loupe-sim": {
       "type": "stdio",
       "command": "node",
-      "args": ["tools/loupe-sim-mcp.mjs"]
+      "args": [
+        "${PLUGIN_ROOT}/bin/loupe-sim.mjs"
+      ]
     }
   }
 }

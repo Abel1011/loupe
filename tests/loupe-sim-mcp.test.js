@@ -93,6 +93,9 @@ test('loupe-sim opens the counter Test_App, the lens tracks within 1.5 px, a tap
     const names = list.result.tools.map((t) => t.name);
     assert.deepEqual(names, ['open_app', 'set_pose', 'run_frames', 'tap', 'drag', 'pinch', 'gesture', 'status', 'close_app']);
     for (const tool of list.result.tools) assert.equal(tool.inputSchema.type, 'object', `${tool.name} has an input schema`);
+    // Kiro's client rejects a list result without a cache lifetime and scope (MCP 2026-07-28).
+    assert.ok(Number.isFinite(list.result.ttlMs) && list.result.ttlMs > 0, 'tools/list has ttlMs');
+    assert.ok(['public', 'private'].includes(list.result.cacheScope), 'tools/list has cacheScope');
 
     const bad = await server.request('tools/call', { name: 'open_app', arguments: { app: 'lib/index.js' } });
     assert.equal(bad.result.isError, true, 'a path outside apps/ and tests/apps/ is a tool error');

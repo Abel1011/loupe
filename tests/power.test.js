@@ -73,16 +73,19 @@ test('plugin.json matches the Agent Plugins manifest schema and the power rules'
   assert.ok(plugin.keywords.length > 0);
 });
 
-test('mcp.json matches the schema and starts a script that exists in the repo', () => {
+test('mcp.json matches the schema and starts the power\'s launcher, which runs the repo\'s server', () => {
   assert.deepEqual(validate(mcpSchema, mcp, mcpSchema), []);
   assert.equal(mcp.$schema, 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json');
   const server = mcp.mcpServers['loupe-sim'];
   assert.equal(server.type, 'stdio');
   assert.equal(server.command, 'node');
-  assert.ok(existsSync(path.join(ROOT, server.args[0])), `${server.args[0]} exists`);
-  // Same command as the repo's own Kiro settings.
+  // Kiro installs the power as a copy, so it starts a launcher from the power's own folder...
+  assert.deepEqual(server.args, ['${PLUGIN_ROOT}/bin/loupe-sim.mjs']);
+  assert.ok(existsSync(path.join(POWER, 'bin', 'loupe-sim.mjs')), 'power/bin/loupe-sim.mjs exists');
+  // ...and the launcher runs the same server as the repo's own Kiro settings.
   const local = readJson(path.join(ROOT, '.kiro', 'settings', 'mcp.json')).mcpServers['loupe-sim'];
-  assert.deepEqual(server.args, local.args);
+  assert.ok(existsSync(path.join(ROOT, local.args[0])), `${local.args[0]} exists`);
+  assert.match(readFileSync(path.join(POWER, 'bin', 'loupe-sim.mjs'), 'utf8'), /tools', 'loupe-sim-mcp\.mjs'/);
 });
 
 test('the skill has name and description front matter', () => {
