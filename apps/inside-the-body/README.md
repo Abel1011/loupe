@@ -1,5 +1,9 @@
 # Inside the Body
 
+![Inside the Body: the mannequin on the big screen, and a phone seeing inside the body](../../home/app-inside-the-body.webp)
+
+Try it: [big screen](https://loupe.botsperu.com/screen?app=/apps/inside-the-body/app.js) · [Simulator](https://loupe.botsperu.com/simulator?app=/apps/inside-the-body/app.js)
+
 An anatomy mannequin on the big screen for the whole class, and an X-ray lens on every phone.
 
 - **Screen**: the body's outline, the five layers as a legend with how many phones look at each, a dot in each phone's colour on the part it opened, and the languages being read.

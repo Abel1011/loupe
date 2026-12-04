@@ -1,5 +1,9 @@
 # Museum Lens
 
+![Museum Lens: the shelf with the three objects on the big screen, and a phone showing the 3D case](../../home/app-museum-lens.webp)
+
+Try it: [big screen](https://loupe.botsperu.com/screen?app=/apps/museum-lens/app.js) · [Simulator](https://loupe.botsperu.com/simulator?app=/apps/museum-lens/app.js)
+
 A museum shelf on the big screen with a Greek amphora, the Rosetta Stone and an Inca khipu, each a real 3D render turning slowly in its place. Every phone sees the shelf as a lit 3D case behind the glass.
 
 - **Take an object out:** tap it, drag it, or aim at it and press the big button. It flies out of the screen into your hand, with its card beside it in your phone's language (English, Spanish, Portuguese or French).

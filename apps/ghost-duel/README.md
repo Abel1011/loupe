@@ -1,5 +1,9 @@
 # Ghost Duel
 
+![Ghost Duel: the haunted hall on the big screen, and a phone pointed at it showing the ghosts](../../home/app-ghost-duel.webp)
+
+Try it: [big screen](https://loupe.botsperu.com/screen?app=/apps/ghost-duel/app.js) · [Simulator](https://loupe.botsperu.com/simulator?app=/apps/ghost-duel/app.js)
+
 A ghost hunt for two or more phones. The ghosts show up only on the phones, glued to the big screen; everyone hunts the same ghosts, and the first good shot by the shared clock wins each one. Golden ghosts are smaller, faster and worth 3 points.
 
 The big screen is the referee. It shows a dark hall with candles, the scores, where each shot landed, the countdown and the results, and it never draws a ghost.

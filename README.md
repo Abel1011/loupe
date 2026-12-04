@@ -2,6 +2,10 @@
 
 Loupe is a template for apps where a phone becomes a magic lens over a big screen: a laptop, a TV or a projector. The big screen shows one picture for everybody. Each phone pointed at it sees its own secret layer, glued to the screen in perspective, and can act on it by touching what it sees.
 
+**Try it:** [loupe.botsperu.com](https://loupe.botsperu.com) (the big screen and the Simulator of each app, no install).
+
+![How Loupe works: the big screen draws the scene inside a strip of coded markers with a QR code to join; each phone finds the markers and draws its own layer glued to the screen; touches land in scene coordinates](home/how-it-works.webp)
+
 The library does the hard parts:
 
 - finding the screen in the phone's camera, using coded markers drawn in a light strip along the edges of the whole window;
@@ -79,6 +83,15 @@ Three apps in `apps/` show what the template is for. Each has its own spec in `.
 | [Ghost Duel](apps/ghost-duel/README.md) (`/apps/ghost-duel/app.js`) | A ghost hunt for two or more phones. The ghosts show up only on the phones, glued to the screen; the first good shot by the shared clock wins each one. The big screen is the referee: the hall, the scores, the shot effects and the results. | `clock`, `thumb`, `aim`, `language`, `zoom`, `numbers` |
 | [Museum Lens](apps/museum-lens/README.md) (`/apps/museum-lens/app.js`) | A shelf with a Greek amphora, the Rosetta Stone and an Inca khipu in 3D. A phone pulls an object out of the screen, turns it and resizes it in its hand, and reads its card in its own language. | `thumb`, `layer3d`, `showcase`, `language`, `zoom`, `numbers` |
 | [Inside the Body](apps/inside-the-body/README.md) (`/apps/inside-the-body/app.js`) | An anatomy mannequin on the big screen and an X-ray lens on every phone: the closer the phone, the deeper the layer, from muscles to bones. Tap a part for its card in the phone's language. | `thumb`, `aim`, `language`, `zoom`, `numbers` |
+
+
+<table>
+  <tr>
+    <td width="33%"><a href="apps/ghost-duel/README.md"><img src="home/app-ghost-duel.webp" alt="Ghost Duel: the haunted hall on the big screen and the ghosts on the phone"></a><br><b>Ghost Duel</b></td>
+    <td width="33%"><a href="apps/museum-lens/README.md"><img src="home/app-museum-lens.webp" alt="Museum Lens: the shelf on the big screen and the 3D case on the phone"></a><br><b>Museum Lens</b></td>
+    <td width="33%"><a href="apps/inside-the-body/README.md"><img src="home/app-inside-the-body.webp" alt="Inside the Body: the mannequin on the big screen and the X-ray layers on the phone"></a><br><b>Inside the Body</b></td>
+  </tr>
+</table>
 
 ## Make an app
 
@@ -200,6 +213,8 @@ The phone's tools and buttons are styled by `lib/ui/loupe.css`: round, dark tran
 A page sets them on the lens root or in its own CSS (`.loupe-lens { --loupe-accent: #ffd54a; }`). An App passes the same values by look key in `lens.look`, for example `lens: { look: { accent: '#ffd54a', font: 'Georgia, serif' }, setup, draw }`. An App that lists `thumb` can also pass them there: `features: [{ name: 'thumb', options: { look: { accent: '#ffd54a', font: 'Georgia, serif' } } }]`. One control can have its own accent with `color` in its spec, for example `api.buttonSlot({ label: 'Fire', icon: '✸', size: 'big', color: '#ff7a59', onPress })`. A tool shows the first word of its label under its icon; `short` sets another word. In a framework, include `loupe.css` or the controls are plain browser buttons.
 
 ## Features
+
+![The 20 Features of Loupe, each turned on by name in an app's contract](home/features.webp)
 
 A Feature is an optional capability. An app turns one on by listing it in the `features` field of its contract, as a name or as `{ name, options }`:
 
