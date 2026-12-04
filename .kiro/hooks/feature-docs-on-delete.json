@@ -3,13 +3,13 @@
   "hooks": [
     {
       "name": "Check Feature docs on delete",
+      "timeout": 60,
       "trigger": "PostFileDelete",
       "description": "When a file is deleted from a Feature folder, check every registry Feature against the README, tasks and product.md.",
       "matcher": "(^|[\\\\/])lib[\\\\/](core[\\\\/])?features[\\\\/]",
       "action": {
         "type": "command",
-        "command": "node .kiro/hooks/scripts/check-feature-docs.mjs --all",
-        "timeout": 60
+        "command": "node .kiro/hooks/scripts/check-feature-docs.mjs --all"
       }
     }
   ]

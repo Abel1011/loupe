@@ -20,6 +20,8 @@ export function readEvent() {
     if (!process.stdin.isTTY) text = readFileSync(0, 'utf8');
   } catch { /* no stdin */ }
   try {
+    // A shell may put a byte order mark before the JSON (PowerShell does): drop it.
+    text = text.replace(/^﻿/, '');
     return text.trim() ? JSON.parse(text) : {};
   } catch {
     return {};
@@ -91,7 +93,10 @@ export function runNodeTests(files, { limitMs = 120000, testTimeoutMs = 60000, m
   const run = spawnSync(
     process.execPath,
     ['--test', `--test-timeout=${testTimeoutMs}`, '--test-reporter=spec', ...files],
-    { cwd: ROOT, encoding: 'utf8', timeout: limitMs, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
+    // stdin is ignored: the hook's own stdin (the event JSON) must not reach the test processes, or on Windows
+    // they wait on it and the run never ends.
+    // LOUPE_HOOK_RUN marks tests started by a hook, so a test of the hooks does not start them again.
+    { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LOUPE_HOOK_RUN: '1' }, timeout: limitMs, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
   );
   if (run.error && run.error.code === 'ETIMEDOUT') {
     return { status: 'TIMEOUT', lines: [`TIMEOUT: tests did not finish within ${limitMs / 1000} s and were killed`] };

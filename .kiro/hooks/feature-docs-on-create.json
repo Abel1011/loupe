@@ -3,13 +3,13 @@
   "hooks": [
     {
       "name": "Check Feature docs on create",
+      "timeout": 60,
       "trigger": "PostFileCreate",
       "description": "When a file is created in a Feature folder, check the README, tasks and product.md still match.",
       "matcher": "(^|[\\\\/])lib[\\\\/](core[\\\\/])?features[\\\\/]",
       "action": {
         "type": "command",
-        "command": "node .kiro/hooks/scripts/check-feature-docs.mjs",
-        "timeout": 60
+        "command": "node .kiro/hooks/scripts/check-feature-docs.mjs"
       }
     }
   ]

@@ -1,5 +1,7 @@
 // Validates a Loupe app against the app contract and runs the app's own tests.
-// Usage: node .kiro/hooks/scripts/check-app.mjs [path] [--file <app module>]
+// Usage: node .kiro/hooks/scripts/check-app.mjs [path] [--file <app module>] [--quick]
+// `--quick` only validates the module (about 0.3 s), for hooks that fire on every save; the app's
+// tests then run once when the agent stops (related-tests.mjs --changed).
 // The path (argv[2] or the hook event) can be apps/<name>/app.js, apps/<name>.js or any
 // other file in apps/<name>/ (the sibling app.js is checked). `--file` checks that module
 // directly (used by tests); the tests then come from the module's own folder.
@@ -71,7 +73,9 @@ async function main() {
   try {
     tests = readdirSync(testDir).filter((n) => n.endsWith('.test.js')).map((n) => rel(path.join(testDir, n)));
   } catch { /* no folder */ }
-  if (tests.length === 0) {
+  if (process.argv.includes('--quick')) {
+    lines.push(tests.length ? `${tests.length} test file(s), run when the agent stops` : 'no tests yet');
+  } else if (tests.length === 0) {
     lines.push('no tests yet');
   } else {
     const result = runNodeTests(tests);

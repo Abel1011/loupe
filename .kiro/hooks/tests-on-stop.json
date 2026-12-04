@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run the tests of what changed when the agent stops",
+      "timeout": 90,
+      "trigger": "Stop",
+      "description": "Once per agent turn, never on each save: run the Node tests related to every file changed under lib/, tests/, apps/ or server.mjs, within 60 s, and report any failure.",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/related-tests.mjs --changed"
+      }
+    }
+  ]
+}

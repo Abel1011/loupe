@@ -107,3 +107,38 @@ test('check-app ignores files outside apps/', () => {
   assert.equal(code, 0);
   assert.match(out, /^OK nothing to run/);
 });
+
+test('related-tests really runs the mapped tests when the event comes on stdin, as Kiro sends it, and finishes', () => {
+  const started = Date.now();
+  const { code, out } = run('related-tests.mjs', [], { hook_event_name: 'PostFileSave', file_path: 'tests/structure.test.js' });
+  assert.equal(code, 0);
+  assert.match(out, /^OK tests\/structure\.test\.js: \d+ tests, \d+ passed, 0 failed/, out);
+  assert.ok(Date.now() - started < 50000, 'the run ends on its own instead of waiting on the hook\'s stdin');
+});
+
+test('a byte order mark before the event JSON, as PowerShell writes it, is ignored', () => {
+  const result = spawnSync(process.execPath, [script('related-tests.mjs'), '--list'], {
+    cwd: ROOT,
+    input: `﻿${JSON.stringify({ file_path: 'lib/features/thumb/index.js' })}`,
+    encoding: 'utf8',
+    timeout: 60000,
+    windowsHide: true,
+  });
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /^OK lib\/features\/thumb\/index\.js/, result.stdout);
+});
+
+test('check-app --quick only validates the app, so a hook on every save stays fast', () => {
+  const started = Date.now();
+  const { code, out } = run('check-app.mjs', ['--quick', '--file', 'tests/apps/aim-app.js']);
+  assert.equal(code, 0);
+  assert.match(out, /^OK tests\/apps\/aim-app\.js:/, out);
+  assert.ok(!/tests: /.test(out), 'no test run in quick mode');
+  assert.ok(Date.now() - started < 10000, 'it answers in a few seconds at most');
+});
+
+test('related-tests --changed runs the tests of every changed file once and reports one line first', () => {
+  const { code, out } = run('related-tests.mjs', ['--changed'], { hook_event_name: 'Stop' });
+  assert.equal(code, 0);
+  assert.match(out.split('\n')[0], /^(OK|FAIL|TIMEOUT) /, out);
+});
