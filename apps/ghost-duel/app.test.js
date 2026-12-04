@@ -456,6 +456,19 @@ test('Feature: ghost-duel, Property 21: shot effect model', async () => {
   assert.equal(s.effects.length, 0);
 });
 
+test('a hit in the last moments of a ghost still wins it once its window closes', () => {
+  let s2 = step(createGame(11), { type: 'join', phoneId: 'p1', now: 0 });
+  s2 = step(s2, { type: 'tick', now: 4300 });
+  const g = s2.ghosts.find((x) => x.spawnAt <= 4300) ?? s2.ghosts[0];
+  const at = g.spawnAt + g.lifetimeMs - 40;
+  s2 = step(s2, { type: 'tick', now: at });
+  s2 = step(s2, { type: 'shot', shot: { phoneId: 'p1', ...ghostPosition(g, at), at }, now: at });
+  s2 = step(s2, { type: 'tick', now: at + 60 }); // the ghost has expired, its window is still open
+  s2 = step(s2, { type: 'tick', now: at + 200 });
+  assert.equal(s2.board.get('p1').score, ghostPoints(g));
+  assert.equal(s2.board.get('p1').hits, 1);
+});
+
 test('messages and texts: parsers reject malformed messages, texts fall back to English', () => {
   assert.deepEqual(parseShot({ type: 'shot', x: 1, y: 2, at: 3 }), { x: 1, y: 2, at: 3 });
   for (const bad of [null, {}, { type: 'shot', x: NaN, y: 1, at: 1 }, { type: 'shot', x: '1', y: 1, at: 1 }]) assert.equal(parseShot(bad), null);
@@ -533,7 +546,7 @@ test('the screen draws the hall, the bar, the countdown and the results, and nev
   assert.ok(r.texts().includes('Scan the code to join the duel'), 'with no phone');
   app.screen.onJoin('p1', api);
   app.screen.onJoin('p2', api);
-  for (const [at, expected] of [[100, '3'], [2500, '1'], [3100 + ROUND_MS - 5000, null], [3000 + ROUND_MS + 500, null]]) {
+  for (const [at, expected] of [[100, '3'], [2500, '1'], [3300, 'GO!'], [3100 + ROUND_MS - 5000, null], [3000 + ROUND_MS + 500, null]]) {
     setNow(at);
     r = recorder();
     app.screen.draw(r.g, api, at);

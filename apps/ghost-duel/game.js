@@ -73,7 +73,8 @@ function tick(s, now) {
     return { ...next, effects: next.effects.filter((e) => !isEffectDone(e, now)) };
   }
   // running: ghosts that expired or were won leave, and new ones replace them
-  const gone = next.ghosts.filter((g) => isExpired(g, now) || next.awarded.has(g.id));
+  // a ghost with a shot still waiting for its resolution window stays until the window closes
+  const gone = next.ghosts.filter((g) => next.awarded.has(g.id) || (isExpired(g, now) && !next.pending.has(g.id)));
   if (gone.length) next = { ...next, ghosts: next.ghosts.filter((g) => !gone.includes(g)) };
   if (roundEnd(next.roundStart) - now > NO_SPAWN_LAST_MS && next.ghosts.length < GHOST_COUNT) {
     const events = Array.from({ length: GHOST_COUNT - next.ghosts.length }, () => ({ at: now }));

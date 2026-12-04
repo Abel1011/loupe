@@ -44,7 +44,7 @@ apps/ghost-duel/
   rng.js             Seeded PRNG (mulberry32), pure, no Math.random.
   ghost.js           Ghost creation and motion: createGhost, ghostPosition,
                      ghostVelocityX, fadeAlpha, facing, hitRadius, isAlive,
-                     ghostPoints, swayBounds.
+                     isExpired, ghostPoints.
   spawner.js         Keeps four Ghosts in play: initialGhosts, nextRespawnAt,
                      applyRespawns. Pure reducer over (seed, events).
   hits.js            Hit testing and overlap resolution: classifyShot.
@@ -206,8 +206,9 @@ Clock_Time, with no extra network traffic.
 
 ```js
 /**
- * initialGhosts(seed, roundStart) -> { ghosts, seed }
- * Creates GHOST_COUNT ghosts spawning at roundStart + COUNTDOWN_MS.
+ * initialGhosts(seed, roundStart, firstId) -> { ghosts, seed, nextId }
+ * Creates GHOST_COUNT ghosts, each spawning 0 to RESPAWN_MAX_MS after the
+ * countdown ends.
  */
 export function initialGhosts(seed, roundStart) { /* ... */ }
 
@@ -282,9 +283,9 @@ so the award is the same for any arrival order (Requirement 7.6).
  */
 export function createBoard() { /* -> Map */ }
 export function ensurePhone(board, phoneId) { /* -> board, entry 0/0/0 if new */ }
-/** Counts an accepted shot: shots + 1, and hits + 1 when isHit. */
-export function recordShot(board, phoneId, isHit) { /* -> board */ }
-/** Adds the ghost's points to the winner's score only. */
+/** Counts an accepted shot: shots + 1. A won ghost adds hits + 1 in applyAward. */
+export function recordShot(board, phoneId) { /* -> board */ }
+/** Adds the ghost's points and one hit to the winner only. */
 export function applyAward(board, phoneId, points) { /* -> board */ }
 /** Every entry back to 0/0/0, same phone ids. */
 export function resetBoard(board) { /* -> board */ }
@@ -293,8 +294,8 @@ export function removePhone(board, phoneId) { /* -> board */ }
 export function totalScore(board) { /* -> number */ }
 ```
 
-`hits <= shots` holds because `recordShot` is the only place either changes and
-it never adds a hit without a shot.
+`hits <= shots` holds because a ghost is awarded only to a shot `recordShot`
+counted, and `applyAward` refuses a hit beyond the shots.
 
 ### scoreboard.js
 
@@ -419,18 +420,19 @@ export function bannerOutcome(phoneId, winners) { /* ... */ }
 ```js
 /**
  * A Shot_Effect, drawn only by the Screen_Page:
- *   { kind: 'miss' | 'hit', at, x, y, color, points?, name?, golden? }
+ *   { kind: 'miss' | 'hit', at, x, y, phoneId, points?, name?, golden? }
+ * The screen draws it in the Phone_Colour of phoneId.
  * 'miss': a ring at (x, y) in the shooter's color (also used for a Hit that
  *   lost its Resolution_Window, Requirement 13.10).
  * 'hit': a burst at the awarded Ghost's position in the shooter's color,
  *   with points and the winner's name for the "+N <name>" label; `golden`
  *   true triggers the brief full-screen flash (Requirement 13.9).
  */
-export function shotEffect(kind, at, x, y, color, extra) { /* -> effect */ }
+export function shotEffect(kind, at, x, y, phoneId, extra) { /* -> effect */ }
 
 /**
  * effectProgress(effect, now) -> number in [0, 1]
- * Age of the effect divided by its duration (MISS_RING_MS or HIT_BURST_MS).
+ * Age of the effect divided by its duration (EFFECT_MS).
  */
 export function effectProgress(effect, now) { /* ... */ }
 
@@ -442,16 +444,16 @@ export function isEffectDone(effect, now) { /* ... */ }
 
 ```js
 /**
- * createGame(seed, now) -> GameState
+ * createGame(seed) -> GameState (no round yet: the first join starts one)
  * GameState: {
  *   seed, roundStart, ghosts: Map<id, Ghost>, awarded: Set<ghostId>,
  *   pending: PendingHits, board: Map<phoneId, {score, hits, shots}>,
  *   names: Map<phoneId, string>, numbers: Map<phoneId, number>,
- *   lastWinners: phoneId[], nextGhostId, effects: ShotEffect[],
+ *   nextGhostId, effects: ShotEffect[], awards (the latest), awardSeq,
  *   aimMode: 'aim' | 'arrows',
  * }
  */
-export function createGame(seed, now) { /* ... */ }
+export function createGame(seed) { /* ... */ }
 
 /**
  * step(state, event) -> state
@@ -486,8 +488,8 @@ export function createGame(seed, now) { /* ... */ }
  */
 export function step(state, event) { /* ... */ }
 
-/** The join snapshot (Requirement 10.5). */
-export function snapshot(state) {
+/** The join snapshot (Requirement 10.5); colorOf gives each row its Phone_Colour. */
+export function snapshot(state, now, colorOf) {
   /* -> { phase, roundStart, aimMode, ghosts: [...], rows: [...] } */
 }
 ```
@@ -541,7 +543,7 @@ Default export following the app contract (`lib/core/contract.js`):
 - `id: 'ghost-duel'`, `scene: { width: 1600, height: 900 }`.
 - `features: ['clock', 'thumb', { name: 'aim', options: { mode: 'phone', modes: ['phone'], crosshair: false } }, 'language', 'zoom', 'numbers']`.
 - `paint.js` holds the drawing of both pages (Requirements 17 and 18); the lens draws the chip, the banner, the notices, the Aim crosshair and the shot flash on an overlay added with `api.addElement`, in its own animation loop, since `lens.draw` runs only while the phone tracks the screen.
-- `screen.setup(api)`: creates `state = createGame(seed, api.features.clock.now())`.
+- `screen.setup(api)`: creates `state = createGame(seed)`.
 - `screen.draw(g, api, time)`: `step` with a `tick` at `api.features.clock.now()`, then draws, in order:
   - the dark hall and candles, painted once per scale, and the live flames (Requirements 13.1, 17.1 to 17.6), and no Ghost (13.2);
   - the Top_Bar: title, the two Aim_Mode buttons, `timeLeftSeconds` in the
@@ -639,8 +641,8 @@ Banner_Outcome (Lens_Page only)
 - `createGhost`, `classifyShot` and the protocol parsers reject non-finite
   numbers by producing a miss or `null`, never by throwing. A malformed Shot
   (Requirement 6.5) or a corrupt room message is ignored.
-- `app.js` wraps every Feature callback it registers in the context's
-  `guard(fn)`, so one bad message cannot stop the game loop.
+- The library calls every app function through its own guard, so an error in
+  one message or frame is logged and the game loop keeps running.
 - A phone id never seen before gets a 0/0/0 board entry when first read, so
   Requirements 8.4 and 10.1 hold without a separate error path.
 - `step` never throws. An event with fields outside its expected shape is a
@@ -789,7 +791,7 @@ Unit tests (`apps/ghost-duel/app.test.js`, `node:test`, silent) cover examples
 and edge cases that a property does not need to repeat:
 
 - The app module passes the library's app contract validation, declares a
-  1600 x 900 scene, and lists exactly `['clock', 'aim', 'language', 'thumb']`
+  1600 x 900 scene, and lists exactly `clock`, `thumb`, `aim`, `language`, `zoom` and `numbers`
   (Requirements 1.1, 1.2, 1.7).
 - Importing `app.js` runs no code beyond defining the module (Requirement 1.4),
   and every pure module runs under Node with no browser globals (Requirement

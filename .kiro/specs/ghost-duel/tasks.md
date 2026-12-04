@@ -16,7 +16,7 @@ Conventions for every task:
 
 - [x] 1. Set up the app folder and shared constants
   - [x] 1.1 Create `apps/ghost-duel/constants.js`, `apps/ghost-duel/rng.js` and the test file
-    - `constants.js`: every named constant from the design: `SCENE` (1600 x 900), `HALL` (x 200 to 1400, y 190 to 720), `ROUND_SECONDS` (60), `RESULTS_MS` (12000), `COUNTDOWN_MS` (3000), `RESOLUTION_WINDOW_MS` (150), `RESPAWN_MAX_MS` (1200), `GHOST_COUNT` (4), `URGENT_MS` (10000), lifetime ranges per kind, `GOLDEN_SHARE` (0.22), `AX_MIN/AX_MAX` (80, 280), `AY_MIN/AY_MAX` (40, 150), `WOBBLE_AMPLITUDE` (7), `WOBBLE_RATE` (3.1), `NORMAL_WX/NORMAL_WY` (0.5 to 1.2, 0.6 to 1.4), `GOLDEN_WX/GOLDEN_WY` (1.5 to 2.2, 1.8 to 2.6), `NORMAL_SIZE` (0.85 to 1.15), `GOLDEN_SIZE` (0.62), `BASE_RADIUS` (64), `FADE_SECONDS` (0.6), `NORMAL_POINTS` (1), `GOLDEN_POINTS` (3), and the effect constants `MISS_RING_MS`, `HIT_BURST_MS`, `GOLDEN_FLASH_MS` and `FLASH_COLOR`
+    - `constants.js`: every named constant from the design: `SCENE` (1600 x 900), `HALL` (x 200 to 1400, y 190 to 720), `ROUND_SECONDS` (60), `RESULTS_MS` (12000), `COUNTDOWN_MS` (3000), `RESOLUTION_WINDOW_MS` (150), `RESPAWN_MAX_MS` (1200), `GHOST_COUNT` (4), `URGENT_MS` (10000), lifetime ranges per kind, `GOLDEN_SHARE` (0.22), `AX_MIN/AX_MAX` (80, 280), `AY_MIN/AY_MAX` (40, 150), `WOBBLE_AMPLITUDE` (7), `WOBBLE_RATE` (3.1), `NORMAL_WX/NORMAL_WY` (0.5 to 1.2, 0.6 to 1.4), `GOLDEN_WX/GOLDEN_WY` (1.5 to 2.2, 1.8 to 2.6), `NORMAL_SIZE` (0.85 to 1.15), `GOLDEN_SIZE` (0.62), `BASE_RADIUS` (64), `FADE_SECONDS` (0.6), `NORMAL_POINTS` (1), `GOLDEN_POINTS` (3), and the look constants `EFFECT_MS` (1800), `GOLDEN_FLASH_MS` (500), `FLASH_RGB`, `SHOT_FLASH_MS` (160), `MARK_MS` (1100), the ghost colours, `OVER_COLOR` and `TINT`
     - `rng.js`: seeded mulberry32 with `createSeed(seed)` and `nextFloat(seed) -> [seed, value]`, no `Math.random`
     - Create `apps/ghost-duel/app.test.js` with the `node:test` imports and a first test that `rng.js` returns the same sequence for the same seed and that the constants match the requirements (scene 1600 x 900, Hall bounds, ranges, `URGENT_MS`)
     - _Requirements: 1.5, 1.7, 2.4, 2.6, 2.7, 3.1, 3.2, 4.4, 5.5, 9.3, 9.6, 13.5_
@@ -196,7 +196,7 @@ Conventions for every task:
 - [x] 13. Implement the shot effect model
   - [x] 13.1 Create `apps/ghost-duel/effects.js`
     - `shotEffect(kind, at, x, y, color, extra) -> { kind, at, x, y, color, points?, name?, golden? }` for a `miss` ring at the aim point or a `hit` burst at the awarded ghost's position with `points` and `name` for the "+N <name>" label; `golden` is true exactly for a `hit` on a golden ghost
-    - `effectProgress(effect, now)`: age divided by `MISS_RING_MS` or `HIT_BURST_MS`, clamped to 0 to 1; `isEffectDone(effect, now)` is true once the progress reaches 1
+    - `effectProgress(effect, now)`: age divided by `EFFECT_MS`, clamped to 0 to 1; `isEffectDone(effect, now)` is true once the progress reaches 1
     - _Requirements: 13.6, 13.7, 13.8, 13.9, 13.10_
 
   - [x]* 13.2 Write property test for the shot effect model
@@ -211,7 +211,7 @@ Conventions for every task:
 - [x] 15. Implement the game reducer
   - [x] 15.1 Create `apps/ghost-duel/game.js`
     - `createGame(seed, now)` with four ghosts, an empty `effects` list and `aimMode` set to `aim`, and `step(state, event)` for `tick`, `shot`, `join`, `leave`, `name`, `restart` and `aimMode` events
-    - `tick`: close expired resolution windows, apply awards to the board, push a `hit` effect per award (at the ghost's position, with points, winner name and `golden`) and a `miss` effect per losing pending hit, respawn expired or awarded ghosts while more than 2500 ms of the round are left, drop effects that are done, and start the next round when the results period has lasted `RESULTS_MS` and the board has a phone (reset the board, create four ghosts, store `lastWinners` when the results period starts)
+    - `tick`: close expired resolution windows, apply awards to the board, push a `hit` effect per award (at the ghost's position, with points, winner name and `golden`) and a `miss` effect per losing pending hit, respawn expired or awarded ghosts while more than 2500 ms of the round are left, drop effects that are done, and start the next round when the results period has lasted `RESULTS_MS` and the board has a phone (reset the board, create four ghosts); the winners and the results card are read live from the board
     - `shot`: ignored outside the `running` phase; otherwise count it with `recordShot` and classify it with `classifyShot`; a miss pushes a `miss` effect at once; a hit is buffered with `addPendingHit` and resolved on a later `tick`
     - `join`: board entry 0/0/0 with the lowest phone number no phone in the room uses, and in `waiting` (or in `results` past `RESULTS_MS`) start a round; `leave`: remove the entry with `removePhone`; `name`: store the typed name
     - `restart`: in any phase, start a new round at once; `aimMode`: set `aim` or `arrows`, ignored for a bad value
@@ -263,7 +263,7 @@ Conventions for every task:
 
 - [x] 17. Implement the app module
   - [x] 17.1 Create `apps/ghost-duel/app.js` with the screen drawing
-    - Default export with `id: 'ghost-duel'`, `scene: { width: 1600, height: 900 }`, `features` set to exactly `clock`, `aim`, `language` and `thumb`, and `screen`, `lens`; importing it starts no work
+    - Default export with `id: 'ghost-duel'`, `scene: { width: 1600, height: 900 }`, `features` set to exactly `clock`, `thumb`, `aim` (options `mode: 'phone'`, `modes: ['phone']`, `crosshair: false`), `language`, `zoom` and `numbers`, and `screen`, `lens`; importing it starts no work
     - `screen.setup`: `createGame` with the shared clock time. `screen.draw`: `step` with a `tick` at `clock.now()`, then draw, in this order and with no ghost at all:
       - the dark hall with candles
       - the top bar: title, the two aim mode buttons (Aim and Arrows, the active one marked), the time left in the middle from `timeLeftSeconds` (red when `isUrgent`), and each row's name and points in its Phone_Colour (from `scoreboardRows`)
@@ -272,8 +272,8 @@ Conventions for every task:
       - with no phones joined: "Scan the code to join the duel"
       - during the results period: the results card from `resultsSummary` with the title, a table (player, ghosts, accuracy, points) and "Next round in a few seconds · R to start now"
     - Draw every item with the exact values of Requirement 17: the hall painting once per scale and the live flames (17.1 to 17.6), the golden flash and the effects (17.7, 17.8), the top bar, the aim mode buttons with the "C" hint, the players from the right edge, the timer and the join line (17.9 to 17.12), the countdown (17.13) and the results card (17.14)
-    - The two aim mode buttons (click) and the **C** key dispatch an `aimMode` event; the **R** and **Enter** keys dispatch `restart` in any phase. Key handlers are added in `setup`, never at import time
-    - Screen texts are English. Wrap Feature callbacks with the context's `guard`. Never turn sound on
+    - The two aim mode buttons (click) and the **C** key dispatch an `aimMode` event; the **R** and **Enter** keys dispatch `restart` in any phase. Key and click handlers are added on the first screen draw (the screen api has no window; the canvas gives it), never at import time
+    - Screen texts are English. Never turn sound on
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.7, 17.8, 17.9, 17.10, 17.11, 17.12, 17.13, 17.14, 1.1, 1.2, 1.3, 1.4, 1.7, 9.2, 9.4, 9.11, 11.9, 12.4, 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.11, 13.12, 13.13, 14.7_
 
   - [x] 17.2 Add the screen's room handling to `apps/ghost-duel/app.js`
@@ -283,7 +283,7 @@ Conventions for every task:
     - _Requirements: 1.6, 7.1, 10.2, 10.5, 10.6, 10.7, 11.9, 13.3_
 
   - [x] 17.3 Add the phone setup, fire button and message handling to `apps/ghost-duel/app.js`
-    - `lens.setup`: the crosshair from the `aim` Feature drawn on that phone only, set to the Aim_Mode from the last `state` (the centre of the phone's view in Aim mode, glued to the screen and moved by the pad in Arrows mode); the fire button placed through `buttonSlot` (`thumb` layout); the language code from the `language` Feature; and a name field that sends `{ type: 'name', name }`
+    - `lens.setup`: the crosshair from the `aim` Feature drawn on that phone only, set to the Aim_Mode from the last `state` (the centre of the phone's view in Aim mode, glued to the screen and moved by the pad in Arrows mode); the fire button placed through `buttonSlot` (`thumb` layout); the language code from the `language` Feature; and a tap on the chip that asks for the name (`prompt`) and sends `{ type: 'name', name }`
     - Fire button: big, labelled "SHOOT" in #ff5a5a. Send `{ type: 'shot', x, y, at }` with the crosshair's scene point and `clock.now()`, start the white flash and play the shot sound. Outside `running` send nothing and show "Wait for GO!" in the countdown or "The round is not on" otherwise (1 s); in Aim mode with no screen point send nothing and show "Point at the screen to aim" (1.2 s)
     - Show "GO! Shoot the ghosts" (1.2 s) when the round starts running, and the aim mode notice of Requirement 18.8 (2.2 s) when the mode changes
     - `lens.onMessage`: keep the last `state` (phase, round start, aim mode, ghosts, rows, winners); on an `award` compute `wonGhostMark` for this phone, keep it at the award's `x` and `y` for a short time, and when this phone won it vibrate once and play a sound once (sound stays off until the player turns it on)
@@ -304,7 +304,7 @@ Conventions for every task:
     - _Requirements: 11.5, 12.2, 12.3, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.11, 15.12, 15.13, 15.14, 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7_
 
   - [x]* 17.5 Write unit tests for the app contract, purity and the screen
-    - The module passes `validateApp` from `lib/index.js`, declares a 1600 x 900 scene and lists exactly `clock`, `aim`, `language` and `thumb`
+    - The module passes `validateApp` from `lib/index.js`, declares a 1600 x 900 scene and lists exactly `clock`, `thumb`, `aim`, `language`, `zoom` and `numbers`
     - Importing `app.js` has no side effects, and every pure module runs with `globalThis.window` undefined
     - `app.js` imports only `lib/index.js` and sibling files
     - Every pure module exports the named functions of Requirement 16.1 (position, creation, respawn, hit test, resolution, scoring, fade, facing, round phase, results summary, accuracy, crosshair state, won ghost mark, banner outcome, urgent timer, shot effect)
@@ -334,7 +334,7 @@ Conventions for every task:
 - [x] 19. Check the app in the Simulator with @loupe-sim
   - [x] 19.1 Run Ghost Duel in the Simulator through the `loupe-sim` MCP server
     - The simulated camera does not paint the app's scene, so judge the game through `status` and the Feature snapshots, never through pictures. Tracking and touch are real; the app's drawing is not seen
-    - `open_app` for `apps/ghost-duel/app.js` with two simulated phones; confirm `clock`, `aim`, `language` and `thumb` report `ok` on the screen and on each phone, both phones track the screen, `status` shows no console errors, and `aimPoint()` and `language()` appear in the Feature snapshots
+    - `open_app` for `apps/ghost-duel/app.js` with two simulated phones; confirm `clock`, `thumb`, `aim`, `language`, `zoom` and `numbers` report `ok` on the screen and on each phone, both phones track the screen, `status` shows no console errors, and `aimPoint()` and `language()` appear in the Feature snapshots
     - The screen never draws a ghost: the screen's state in `status` holds four ghosts as data (spawn time, kind, sway parameters) (that the screen draws no ghost shape is checked by the recording-context test in 17.5, since the simulated camera does not paint the scene); the ghosts' positions are read only from the phones' snapshots at several clock times with `run_frames`, where they change smoothly, follow the sway formula, stay in the Hall (x 200 to 1400, y 190 to 720), do not move in a straight line and do not bounce
     - Fading and golden: a ghost's alpha is 0 at spawn, reaches 1 after 0.6 s and falls to 0 over its last 0.6 s; a golden ghost is smaller and sways faster than a normal one
     - Crosshair: `set_pose` and `run_frames` bring each phone's crosshair onto a ghost; the phone's snapshot reports the crosshair state `over` while it is inside the hit radius (64 times the size factor) and `off` outside, and each phone reports only its own crosshair

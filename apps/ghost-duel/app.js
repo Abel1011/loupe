@@ -132,11 +132,15 @@ function drawScreen(g, api, time) {
   drawHall(st, g);
   paintFlames(g, time);
   paintEffects(g, st.game.effects, now, colorOf);
-  const timer = phase === 'running' ? { text: clockText(timeLeftSeconds(st.game.roundStart, now)), urgent: isUrgent(st.game.roundStart, now) } : null;
+  // the timer while running; with no player the bar shows the join line in its place
+  const timer = phase === 'running' && rows.length ? { text: clockText(timeLeftSeconds(st.game.roundStart, now)), urgent: isUrgent(st.game.roundStart, now) } : null;
   st.zones = paintTopBar(g, { aimMode: st.game.aimMode, rows, timer });
+  const go = st.game.roundStart === null ? Infinity : now - (st.game.roundStart + COUNTDOWN_MS);
   if (phase === 'countdown') {
     const left = st.game.roundStart + COUNTDOWN_MS - now;
     paintCountdown(g, countdownSeconds(st.game.roundStart, now), 1 - (left % 1000) / 1000);
+  } else if (phase === 'running' && go < 1000) {
+    paintCountdown(g, 0, go / 1000); // GO! for the first second of the round
   }
   if (phase === 'results') paintResults(g, resultsSummary(rows, winners));
   broadcast(st, api, now);

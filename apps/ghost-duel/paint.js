@@ -76,6 +76,7 @@ export function paintHall(g) {
       g.stroke();
     }
   }
+  for (const x of [300, 800, 1300]) paintMoonlight(g, x);
   g.fillStyle = '#5a1e2a';
   g.beginPath();
   g.ellipse(800, 800, 420, 70, 0, 0, Math.PI * 2);
@@ -154,7 +155,12 @@ function paintWindow(g, x, moon) {
   g.moveTo(x - w / 2, top + 210);
   g.lineTo(x + w / 2, top + 210);
   g.stroke();
-  g.fillStyle = gradient(g.createLinearGradient(0, bottom, 0, H), [[0, 'rgba(160,180,255,.10)'], [1, 'rgba(160,180,255,0)']], 'rgba(160,180,255,.05)');
+}
+
+/** The moonlight under a window, on the floor (painted after the floor, so it shows). */
+function paintMoonlight(g, x) {
+  const w = 220;
+  g.fillStyle = gradient(g.createLinearGradient(0, 660, 0, H), [[0, 'rgba(160,180,255,.10)'], [1, 'rgba(160,180,255,0)']], 'rgba(160,180,255,.05)');
   g.beginPath();
   g.moveTo(x - w / 2, 660);
   g.lineTo(x + w / 2, 660);
