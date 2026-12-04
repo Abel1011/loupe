@@ -119,7 +119,7 @@ Terms from `loupe-core` and `loupe-features` keep their meaning: **App**, **Scre
 
 #### Acceptance Criteria
 
-1. THE App module SHALL pass `validateApp`, with the id `inside-the-body`, a 1600 x 900 scene, `screen.background` set to the scene's colour and the Features `thumb`, `aim` (phone mode only) and `language`.
+1. THE App module SHALL pass `validateApp`, with the id `inside-the-body`, a 1600 x 900 scene, `screen.background` set to the scene's colour and the Features `thumb`, `aim` (phone mode only), `language`, `zoom` (Freeze and Zoom, so a player can lower the arm and look closer at a part) and `numbers` (the tracking numbers panel).
 2. THE App SHALL import only `lib/index.js` (in its tests) and its own files, and SHALL do nothing on import: no `window`, `document`, timers, sockets or sound at top level.
 3. THE App SHALL keep sound off.
 4. THE App SHALL keep the screen's state on the Screen_Page and send only small View_Messages (well under 64 KB).

@@ -80,7 +80,7 @@ test('Feature: inside-the-body, Property 7: the module follows the App contract 
   assert.deepEqual(app.scene, { width: 1600, height: 900 });
   assert.equal(typeof app.screen.background, 'string');
   const names = app.features.map((f) => (typeof f === 'string' ? f : f.name));
-  assert.deepEqual(names, ['thumb', 'aim', 'language']);
+  assert.deepEqual(names, ['thumb', 'aim', 'language', 'zoom', 'numbers']);
   assert.deepEqual(app.features[1].options, { mode: 'phone', modes: ['phone'] });
   // Every view message is small JSON.
   for (const layer of LAYER_IDS) for (const id of [null, ...PART_IDS]) {
@@ -311,7 +311,7 @@ test('Feature: inside-the-body, Property 6: on real pages the rail has six butto
     lens = await startLens({ root: p.root, app, room: screen.roomId, location: p.location, search: p.search });
     assert.equal(lens.ok, true, lens.error);
     await until(() => lens.client.state === 'connected', WAIT, 'the lens joins the room');
-    for (const name of ['thumb', 'aim', 'language']) assert.notEqual(lens.features[name]?.state, 'unavailable', `${name} started`);
+    for (const name of ['thumb', 'aim', 'language', 'zoom', 'numbers']) assert.notEqual(lens.features[name]?.state, 'unavailable', `${name} started`);
     const buttons = () => p.root.findAll('loupe-button');
     const labels = () => buttons().map((b) => b.getAttribute('aria-label'));
     assert.deepEqual(labels(), MODES.map((m) => UI.en[m]));

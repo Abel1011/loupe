@@ -89,7 +89,7 @@ State per lens api in a `WeakMap`: `mode` (`auto` or a Layer), `depth`, the open
 
 ### Property 6: On real pages the rail works in the phone's language
 
-*For any* phone that joins the real Screen_Page, its Lens_Page starts `thumb`, `aim` and `language`, shows the six Rail buttons labelled in the Phone_Language, relabels them when the language changes, and a press on a Layer button reaches the screen's record as a View_Message.
+*For any* phone that joins the real Screen_Page, its Lens_Page starts `thumb`, `aim`, `language`, `zoom` and `numbers`, shows the six Rail buttons labelled in the Phone_Language, relabels them when the language changes, and a press on a Layer button reaches the screen's record as a View_Message.
 
 **Validates: Requirements 4.1, 4.2, 7.3**
 

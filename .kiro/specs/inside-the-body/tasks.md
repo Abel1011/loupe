@@ -68,6 +68,7 @@ The code is plain JavaScript ES modules for Node 22+, with no build step and no 
   - Open `/screen?app=/apps/inside-the-body/app.js` on a big screen and join with a phone
   - Move from far to close and see muscles, blood, organs, nerves and bones in turn, with the blood flowing, the heart beating, the lungs breathing and the impulses travelling
   - Use the Rail, aim at parts, tap for the Card, switch through EN, ES, PT and FR; check the screen's legend counts, dots and languages
+  - Freeze the view, lower the arm, zoom in on a part and tap it; open the numbers panel
   - _Requirements: 9.4, 2.1, 2.3, 2.4, 2.5, 2.6, 2.7, 4.4, 5.4_
 
 ## Notes
