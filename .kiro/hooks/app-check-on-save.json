@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check app on save",
+      "trigger": "PostFileSave",
+      "description": "When a file under apps/ is saved, check the app with validateApp and run the app's own tests.",
+      "matcher": "(^|[\\\\/])apps[\\\\/].*\\.(js|mjs)$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/check-app.mjs",
+        "timeout": 150
+      }
+    }
+  ]
+}

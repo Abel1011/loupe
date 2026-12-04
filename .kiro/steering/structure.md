@@ -24,6 +24,7 @@ tests/            the template's tests and their small test apps
   browser/        checks that run in a real browser, loaded by browser.html
   browser.html    page that runs the browser checks (?auto)
   manual.html     links to every test app, for trying on real phones
+apps/             apps built on the template: apps/<name>/app.js and apps/<name>/app.test.js (imports only lib/index.js)
 tools/            developer scripts that generate checked-in files (not part of the library)
 server.mjs        static files and room relay
 screen.html       the screen page
