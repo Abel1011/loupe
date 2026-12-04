@@ -1,0 +1,12 @@
+.git
+.kiro
+.tmp
+node_modules
+power
+tests/browser
+*.log
+.env
+.env.*
+BRIEF.md
+Dockerfile
+.dockerignore

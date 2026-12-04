@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loupe</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; background: #10141c; color: #e9edf3; font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 880px; margin: 0 auto; padding: 40px 20px 56px; }
+    h1 { font-size: 40px; margin: 0 0 6px; letter-spacing: 0.01em; }
+    .lead { font-size: 18px; color: #b8c2d0; margin: 0 0 28px; }
+    .how { background: #171d28; border: 1px solid #263044; border-radius: 14px; padding: 16px 20px; margin-bottom: 28px; }
+    .how ol { margin: 6px 0 0; padding-left: 20px; }
+    .apps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+    .app { background: #171d28; border: 1px solid #263044; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .app h2 { margin: 0; font-size: 20px; }
+    .app p { margin: 0; color: #b8c2d0; font-size: 15px; flex: 1; }
+    .links { display: flex; flex-wrap: wrap; gap: 8px; }
+    a.button { display: inline-block; padding: 9px 14px; border-radius: 22px; text-decoration: none; font-weight: 700; font-size: 14px; }
+    a.primary { background: #7cffb2; color: #08110c; }
+    a.secondary { border: 1px solid #3a4660; color: #e9edf3; }
+    a { color: #7cffb2; }
+    footer { margin-top: 32px; color: #8a95a8; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Loupe</h1>
+    <p class="lead">A phone becomes a magic lens over a big screen. The big screen shows one picture for everybody; each phone pointed at it sees its own secret layer, glued to the screen in perspective, and acts on it by touching what it sees.</p>
+
+    <div class="how">
+      <strong>How to try it</strong>
+      <ol>
+        <li>Open an app's <em>big screen</em> on a laptop, TV or projector.</li>
+        <li>Scan its QR code with Chrome on an Android phone, allow the camera, and point the phone at the screen.</li>
+        <li>No phone at hand? Open the app <em>in the Simulator</em>: the screen and a simulated phone side by side.</li>
+      </ol>
+    </div>
+
+    <div class="apps">
+      <section class="app">
+        <h2>Ghost Duel</h2>
+        <p>A ghost hunt for two or more phones. The ghosts show up only on the phones; the first good shot by the shared clock wins each one, and the big screen keeps the score.</p>
+        <div class="links">
+          <a class="button primary" href="/screen?app=/apps/ghost-duel/app.js">Big screen</a>
+          <a class="button secondary" href="/simulator?app=/apps/ghost-duel/app.js">Simulator</a>
+        </div>
+      </section>
+      <section class="app">
+        <h2>Museum Lens</h2>
+        <p>A shelf with a Greek amphora, the Rosetta Stone and an Inca khipu in 3D. Pull an object out of the screen, turn it in your hand and read its card in your language.</p>
+        <div class="links">
+          <a class="button primary" href="/screen?app=/apps/museum-lens/app.js">Big screen</a>
+          <a class="button secondary" href="/simulator?app=/apps/museum-lens/app.js">Simulator</a>
+        </div>
+      </section>
+      <section class="app">
+        <h2>Inside the Body</h2>
+        <p>An anatomy mannequin for the class and an X-ray lens on every phone: the closer you get, the deeper you see, from muscles to bones.</p>
+        <div class="links">
+          <a class="button primary" href="/screen?app=/apps/inside-the-body/app.js">Big screen</a>
+          <a class="button secondary" href="/simulator?app=/apps/inside-the-body/app.js">Simulator</a>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Every one of the 20 Features has a small test app: <a href="/tests/manual.html">try them one by one</a>.
+      Code, specs and docs: <a href="https://github.com/Abel1011/loupe">github.com/Abel1011/loupe</a>.
+    </footer>
+  </main>
+</body>
+</html>

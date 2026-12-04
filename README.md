@@ -52,6 +52,12 @@ The join QR code on the screen now points to the tunnel. Players scan it with Ch
 
 To try every Feature on real phones, open `http://localhost:3000/tests/manual.html?public=https://<your-tunnel>.trycloudflare.com`. It links to one test app per Feature, with a line on what to check, and passes the tunnel address on to each screen link.
 
+### On a server
+
+The `Dockerfile` runs the whole of Loupe (pages, room relay and Simulator) in one Node process on port 3000, with no dependencies to install. Put it behind an HTTPS proxy, as Dokploy, Traefik or Caddy do: phones need HTTPS for the camera, and the pages then use `wss://` for the room on the same address, so the QR code needs no `public` parameter. The home page (`/`) links to each app's big screen and Simulator.
+
+With Dokploy: create an Application from this GitHub repository, choose the Dockerfile build type, add a domain with HTTPS (Let's Encrypt) pointing to container port 3000, and deploy. WebSockets pass through the proxy as they are.
+
 ### Several screens
 
 The server has eight marker blocks, so up to eight screens (in any rooms) get markers of their own; a ninth would share a block with the first. Up to three screens can share one room. Open the first screen page as usual, then open the second and the third with that room's id in the `room` parameter (it is the `room` in the join link under the QR code):
@@ -397,7 +403,9 @@ tests/            tests, test apps and the browser test page
 tools/            generate-dictionary.mjs, which produced the checked-in marker table, loupe-sim-mcp.mjs, the loupe-sim MCP server, build-power.mjs, which regenerates the copies in power/, and spec-coverage.mjs (`node tools/spec-coverage.mjs [--spec name] [--json] [--strict]` lists design properties no test names and requirement criteria no task cites)
 power/            the Kiro power: plugin.json, mcp.json, bin/ (the launcher of the loupe-sim server), dev.kiro/ steering and skills/
 server.mjs        static files and the WebSocket room relay
+index.html        the home page, with a link to each app
 screen.html lens.html simulator.html   the three pages
+Dockerfile        runs Loupe on a server behind an HTTPS proxy
 ```
 
 ## Licence
