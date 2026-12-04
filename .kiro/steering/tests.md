@@ -11,7 +11,7 @@ Runner, output file and scope rules are in `tech.md`. Folder rules are in `struc
 
 - Only `node:test` and `node:assert/strict`. No test library, no dependency.
 - Files end in `.test.js`. Helpers and test apps do not, so the runner does not run them as tests.
-- `npm.cmd test` runs `node --test "tests/**/*.test.js"`. Add `--test-timeout=<ms>` and an overall limit on the command when a tool runs it, and write the report to a file under `.tmp/` (see `tech.md`). Wait for the file and read it. Do not rerun because no output came back.
+- `npm.cmd test` runs `node --test --test-concurrency=4 "tests/**/*.test.js" "apps/**/*.test.js"`. Four files at a time keeps the camera and relay tests from starving each other on a laptop; with one file per core the whole suite can stall. Add `--test-timeout=<ms>` and an overall limit on the command when a tool runs it, and write the report to a file under `.tmp/` (see `tech.md`). Wait for the file and read it. Do not rerun because no output came back.
 - A test run is silent: no sound, no console output. A test that triggers `console.error` on purpose replaces it first and restores it in `finally`:
 
 ```js

@@ -17,7 +17,7 @@ apps/<name>/app.test.js   the app's own node:test tests
 - Import only from the library entry: `import { DEFAULT_SCENE } from '../../lib/index.js';`. Never import from deeper paths, `tools/` or another app.
 - `server.mjs` serves any non-hidden file under the repo root, so the app opens as `/screen?app=/apps/<name>/app.js` and `/simulator?app=/apps/<name>/app.js`.
 - Importing the module does nothing: no `window`, `document`, timers, sockets or sound at top level. `validateApp` is called on a Node import in tests.
-- `npm test` only runs `tests/**/*.test.js`. Run app tests with `node --test "apps/**/*.test.js"` (see `tests.md` for the output-to-file rule).
+- `npm test` runs `tests/**/*.test.js` and `apps/**/*.test.js`. Run one app's tests alone with `node --test "apps/<name>/*.test.js"` (see `tests.md` for the output-to-file rule).
 
 ## The contract (`validateApp`, `lib/core/contract.js`)
 

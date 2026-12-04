@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: 'lib/features/**'
+fileMatchPattern: ['lib/features/**', 'lib/core/features/**']
 ---
 
 # Writing a Feature

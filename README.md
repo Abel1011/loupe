@@ -314,7 +314,7 @@ Svelte and plain pages follow the same pattern: call `start…` with an element,
 npm test
 ```
 
-(On Windows PowerShell, where `npm.ps1` may be blocked, use `npm.cmd test`.) This runs `node --test "tests/**/*.test.js"`, so you can also call that command yourself, or give it one file. It uses Node's built-in `node:test` runner. The tests include one set per Feature in `tests/features/`. The tests start the real server on a free port, talk to it over WebSocket, and run the marker detector on simulated camera frames. Property tests draw many random cases from a seeded generator in `tests/rng.js`; a failure prints the seed and the case.
+(On Windows PowerShell, where `npm.ps1` may be blocked, use `npm.cmd test`.) This runs `node --test --test-concurrency=4 "tests/**/*.test.js" "apps/**/*.test.js"` (four files at a time, so the camera and relay tests do not starve each other on a laptop), so you can also call that command yourself, or give it one file. It uses Node's built-in `node:test` runner. The tests include one set per Feature in `tests/features/`. The tests start the real server on a free port, talk to it over WebSocket, and run the marker detector on simulated camera frames. Property tests draw many random cases from a seeded generator in `tests/rng.js`; a failure prints the seed and the case.
 
 The browser checks open the real screen and lens pages in the simulator and use them the way a person would. Start the server and open:
 
@@ -338,6 +338,24 @@ test('hello follows the app contract', () => {
 });
 ```
 
+## Try an app from Kiro (loupe-sim MCP)
+
+`tools/loupe-sim-mcp.mjs` is an MCP server (stdio, no dependencies) that lets a Kiro agent open an app in the Simulator by itself and read real numbers back. It runs the app in Node the way the tests do: the real relay on a free port, the real screen page, and the Simulator with one to three simulated phones running the real lens, on the fake page of `tests/fake-dom.js`. The fake canvas cannot paint, so each camera frame shows the screen's marker frame (strip and Markers, a gray scene) through the phone's true pose. Tracking and touch are real; what the app draws is not in the picture.
+
+`.kiro/settings/mcp.json` registers it as `loupe-sim` with `node tools/loupe-sim-mcp.mjs`, a path relative to the workspace root (this assumes Kiro starts workspace MCP servers there; if it does not, put the absolute path in `args`). `status` and `run_frames` only read or advance time, so they need no approval. The `loupe-app-builder` agent uses it after an app's tests pass.
+
+| Tool | What it does |
+|---|---|
+| `open_app { app, phones? }` | Validates `apps/<name>/app.js` or `tests/apps/<name>-app.js`, starts the screen and 1 to 3 phones, runs frames until they track. Returns the Features and their results, lens status, Tracking_Error in px and Screen_Number. |
+| `set_pose { phone?, distance?, yaw?, pitch?, roll?, x?, y? }` | The Simulator's view controls, then 20 frames. |
+| `run_frames { n }` | Runs n frames of 33 ms. |
+| `tap { phone?, x, y }`, `drag { phone?, from, to }`, `pinch { phone?, x, y, scale }` | Touches the lens where a scene point shows, with pointer events. Returns the messages each page received. |
+| `gesture { phone?, kind }` | `flick-up`, `flick-right`, `twist` or `shake`, as the Simulator's gesture buttons. |
+| `status { phone? }` | Lens status, Tracking_Error, the last messages the screen App and each phone App received, page metrics, console errors, Feature results and Feature_Api snapshots. |
+| `close_app {}` | Stops everything. The server also stops when stdin ends. |
+
+To try it by hand, pipe JSON-RPC lines into `node tools/loupe-sim-mcp.mjs`; `tests/loupe-sim-mcp.test.js` shows the exchange.
+
 ## Layout
 
 ```
@@ -352,7 +370,7 @@ tests/            tests, test apps and the browser test page
   features/       tests of the Features
   browser/        checks for browser.html
   manual.html     links to the test apps for trying by hand
-tools/            generate-dictionary.mjs, which produced the checked-in marker table
+tools/            generate-dictionary.mjs, which produced the checked-in marker table, and loupe-sim-mcp.mjs, the loupe-sim MCP server
 server.mjs        static files and the WebSocket room relay
 screen.html lens.html simulator.html   the three pages
 ```

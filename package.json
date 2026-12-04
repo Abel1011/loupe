@@ -16,6 +16,6 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test \"tests/**/*.test.js\" \"apps/**/*.test.js\""
+    "test": "node --test --test-concurrency=4 \"tests/**/*.test.js\" \"apps/**/*.test.js\""
   }
 }
