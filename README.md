@@ -44,6 +44,18 @@ The join QR code on the screen now points to the tunnel. Players scan it with Ch
 
 Up to eight screens can run on one server with their own markers.
 
+### Several screens
+
+Up to three screens can share one room. Open the first screen page as usual, then open the second and the third with that room's id in the `room` parameter (it is the `room` in the join link under the QR code):
+
+```
+http://localhost:3000/screen?app=/tests/apps/counter-app.js&room=<room id>
+```
+
+Each screen gets its own screen number and so its own markers, and every screen's QR code leads to the same room. A fourth screen is refused ("room full"). A screen that drops keeps its number for its grace period and gets it back when it reconnects; after that its number is free again. Each screen runs its own copy of the app and hears every phone join and leave.
+
+A phone looks for the markers of every screen in the room and follows the one it sees. `api.screenNumber()` and `api.screens()` on the lens name the screen in view and all of them, `onScreenChange({ screen, previous }, api)` in the app's `lens` part runs when the phone turns to another screen, and Features get the same through `screenNumber()`, `screens()` and `onScreenChange(fn)` on their context. `sendToHost` goes to the screen in view (the room's first screen until the phone has seen one). While a room has several screens, `onMessage` on the lens also gets `screen`, the number of the screen that sent the message. In a room with one screen, messages carry no `screen` and the phone always talks to that screen. Press **Q** on a screen to hide or show its QR code.
+
 ## Make an app
 
 An app is one JavaScript module whose default export has a fixed shape. The library checks it when a page loads and lists every problem it finds. Importing the module must do nothing: the library calls into it.
@@ -55,7 +67,7 @@ export default {
   scene: { width: 1920, height: 1080 }, // optional; scene coordinates, 1920 x 1080 by default
 
   screen: {
-    paper: '#fff',          // optional; CSS colour of the strip that holds the markers (white by default)
+    paper: '#ece6d8',       // optional; CSS colour of the strip that holds the markers (a soft cream by default: less glare than white)
     background: '#10141c', // optional; CSS colour of the room between the strip and the scene (dark #10141c by default). Use your scene's own colour so the letterbox blends in.
     setup(api) {
       api.sendRetained('state', { taps: 0 }); // phones that join later get this at once
@@ -104,11 +116,41 @@ The screen page draws a frame around the **whole window** (the screen canvas), n
 - **Count.** At most 24 markers, as many as fit with no two quiet zones touching. The 12 gaps of a full frame are shared between the long and the short edges in proportion to their length, so the spacing is about the same all round: on 1366 x 768 that is 9 along the top and bottom and 5 down each side.
 - **Scale.** The marker-size Feature grows the scale by 1.2 up to 2.6 when a phone cannot see the markers, and shrinks it again. Only the 22% limit on the side applies. On 1366 x 768 at scale 2.6 the side is 138 px and the scene is 711 x 400, about half of the window's height (18 markers).
 - **Projector.** For a big, far-away picture, start the screen with `startScreen({ projector: true })` or open the screen page with `?projector=1` (or `?projector=true`): the markers are 10% of the shorter side instead of 6.8%.
-- **Colours.** `paper` should be a light colour: it is the strip and the markers' own light colour. With the faint-markers Feature the paper is the light faint colour and the markers are the dark faint colour; there is no separate band. The Test_Apps set `background` to their scene colour.
+- **Colours.** `paper` should be a light colour: it is the strip and the markers' own light colour. With the faint-markers Feature the paper is the light faint colour and the markers are the dark faint colour; there is no separate band. Without colours of its own, faint-markers takes them from `background`: a dark background is the dark colour and the light one is 36 levels above it, so the frame blends into the App. Dark backgrounds give faint markers the longest range. The Test_Apps set `background` to their scene colour.
 - **Phones.** The screen sends the marker side and the window rectangle (both in scene units, the rectangle usually reaching below zero and past the scene's width and height) in the retained `marker-frame` message `{ size, seq, win: [x, y, w, h] }` on `loupe:phone`, plus `faint: true` while the deeper strip is on. The phones build the same layout from it, so what they map to the scene is exact. Touches and your layer still use scene coordinates.
 Open it with `?app=/apps/hello.js` on the screen page or the simulator. The screen page owns the app's state; the relay only passes messages and keeps the last retained message per key. Messages are JSON and at most 64 KB. Sound starts off: call `api.audio.enable()` from a tap before playing sounds.
 
 If an app needs helpers from the library, it imports them from `lib/index.js` only, never from deeper paths. [`tests/apps/minimal-app.js`](tests/apps/minimal-app.js) is the smallest valid app, and [`tests/apps/counter-app.js`](tests/apps/counter-app.js) shows messages, retained state and per-phone state.
+
+### App api
+
+Besides the members in the example above, the `api` an App gets has these. On the lens they follow the screen in view in a room with several screens.
+
+- `api.tracking()` (lens): true while a homography is in use, so the layer is glued to the screen.
+- `api.toScene({ x, y })` (lens): the scene point under a point of the view in CSS px, or null without a homography.
+- `api.toCss({ x, y })` (lens): where a scene point appears in the view in CSS px, or null without a homography.
+- `api.viewCenter()` (lens): the scene point under the middle of the view (the aim point, without the `wand` Feature), or null.
+- `api.pose()` (lens): the phone's pose `{ distance, position, angle, R, f }` from the homography in use, or null: `distance` to the screen's plane and `position` (z > 0 in front of the screen) in scene units, `angle` in degrees between the view axis and the screen's normal.
+- `api.myColor()` (lens): this phone's colour from the screen in view, or null until the screen sent it.
+- `api.phoneColor(phoneId)` (screen): the colour this screen gave that phone, or null.
+
+### Button style
+
+The phone's tools and buttons are styled by `lib/ui/loupe.css`: round, dark translucent buttons with a light rim, a tool's icon above a short uppercase label, an accent ring on the big button, and the accent fill while a button is held or a tool is on. Every colour and font is a CSS custom property with a default, so you can restyle them without editing the stylesheet:
+
+| Property | Look key | Default |
+| --- | --- | --- |
+| `--loupe-accent` | `accent` | `#7cffb2`, the big button's ring and the held or on fill |
+| `--loupe-accent-fg` | `accentText` | `#000`, text on the accent fill |
+| `--loupe-button-bg` | `background` | `rgba(0, 0, 0, 0.55)` |
+| `--loupe-button-fg` | `text` | `#fff` |
+| `--loupe-button-border` | `border` | `rgba(255, 255, 255, 0.5)` |
+| `--loupe-font` | `font` | `Inter, system-ui, sans-serif` |
+| `--loupe-label-font` | `labelFont` | `ui-monospace, 'JetBrains Mono', Consolas, monospace`, the short labels |
+| `--loupe-radius` | `radius` | `50%` |
+| `--loupe-shadow` | `shadow` | `0 2px 14px rgba(0, 0, 0, 0.45)` |
+
+A page sets them on the lens root or in its own CSS (`.loupe-lens { --loupe-accent: #ffd54a; }`). An App passes the same values by look key in `lens.look`, for example `lens: { look: { accent: '#ffd54a', font: 'Georgia, serif' }, setup, draw }`. An App that lists `thumb` can also pass them there: `features: [{ name: 'thumb', options: { look: { accent: '#ffd54a', font: 'Georgia, serif' } } }]`. One control can have its own accent with `color` in its spec, for example `api.buttonSlot({ label: 'Fire', icon: '✸', size: 'big', color: '#ff7a59', onPress })`. A tool shows the first word of its label under its icon; `short` sets another word. In a framework, include `loupe.css` or the controls are plain browser buttons.
 
 ## Use Loupe with a framework
 
