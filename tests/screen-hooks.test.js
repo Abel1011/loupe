@@ -154,7 +154,7 @@ test('Marker_Frame scale, colours and shown setting apply from the next frame; a
   const base = geoAt(1);
   assert.equal(markerFrame.getScale(), 1);
   assert.equal(markerFrame.getSize(), base.size);
-  assert.deepEqual(markerFrame.getColors(), { dark: '#000', light: '#fff' });
+  assert.deepEqual(markerFrame.getColors(), { dark: '#000', light: '#ece6d8' });
   assert.equal(markerFrame.isShown(), true);
 
   screen.canvas.ops.length = 0;
@@ -356,7 +356,7 @@ test('without screen.paper and screen.background the paper is white and the back
   await until(() => screen.client.state === 'connected' && screen.block !== null, 2000, 'the screen hosts its room');
   p.win.runFrames(1);
   const ops = screen.canvas.ops.filter((o) => o.op === 'fillRect');
-  assert.equal(ops[0].fillStyle, '#fff', 'the default paper is white');
+  assert.equal(ops[0].fillStyle, '#ece6d8', 'the default paper is a soft cream');
   assert.ok(ops[0].x === 0 && ops[0].y === 0 && ops[0].w >= p.win.innerWidth, 'over the whole canvas');
   assert.ok(ops.some((o) => o.fillStyle === '#10141c'), 'the default background is dark');
   assert.equal(ops.filter((o) => o.fillStyle === '#000').length, 24);

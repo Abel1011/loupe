@@ -17,6 +17,8 @@ const BREAKS = [
   [(a) => { delete a.lens; }, 'lens'],
   [(a) => { delete a.lens.draw; }, 'lens.draw'],
   [(a) => { a.lens.onTap = {}; }, 'lens.onTap'],
+  [(a) => { a.lens.onScreenChange = 'switch'; }, 'lens.onScreenChange'],
+  [(a) => { a.lens.look = 'green'; }, 'lens.look'],
   [(a) => { a.scene = { width: -1, height: 100 }; }, 'scene.width'],
   [(a) => { a.scene = { width: 100, height: 'tall' }; }, 'scene.height'],
   [(a) => { a.meta = 'x'; }, 'meta'],
@@ -58,17 +60,17 @@ test('a module without a default export is rejected', () => {
   assert.throws(() => validateApp({ notDefault: 1 }), /default export/);
 });
 
-test('screen.paper and screen.background are optional CSS colours, a white paper and a dark background by default, and a wrong value is named', () => {
+test('screen.paper and screen.background are optional CSS colours, a cream paper and a dark background by default, and a wrong value is named', () => {
   const noop = () => {};
   const app = (screen = {}) => ({ id: 'looks', screen: { setup: noop, draw: noop, ...screen }, lens: { setup: noop, draw: noop } });
 
-  // Without them the strip is white and the letterbox is dark (#10141c), and the App's own object is not changed.
-  assert.deepEqual(validateApp({ default: app() }).look, { paper: '#fff', background: '#10141c' });
-  assert.deepEqual(DEFAULT_LOOK, { paper: '#fff', background: '#10141c' });
+  // Without them the strip is a soft cream (#ece6d8) and the letterbox is dark (#10141c), and the App's own object is not changed.
+  assert.deepEqual(validateApp({ default: app() }).look, { paper: '#ece6d8', background: '#10141c' });
+  assert.deepEqual(DEFAULT_LOOK, { paper: '#ece6d8', background: '#10141c' });
 
   // Either one, or both; the value is kept as given (trimmed).
   assert.deepEqual(validateApp({ default: app({ paper: '#f5f0e6' }) }).look, { paper: '#f5f0e6', background: '#10141c' });
-  assert.deepEqual(validateApp({ default: app({ background: ' rgb(10, 20, 30) ' }) }).look, { paper: '#fff', background: 'rgb(10, 20, 30)' });
+  assert.deepEqual(validateApp({ default: app({ background: ' rgb(10, 20, 30) ' }) }).look, { paper: '#ece6d8', background: 'rgb(10, 20, 30)' });
   assert.deepEqual(validateApp({ default: app({ paper: '#eee', background: '#102030' }) }).look, { paper: '#eee', background: '#102030' });
 
   // Not a colour string: the error names the property.
@@ -77,4 +79,12 @@ test('screen.paper and screen.background are optional CSS colours, a white paper
   }
   // Both wrong: both are named.
   assert.throws(() => validateApp({ default: app({ paper: 1, background: 2 }) }), /screen\.paper:.*screen\.background:/);
+});
+
+test('lens.onScreenChange and lens.look are optional, and an App with them is valid', () => {
+  const noop = () => {};
+  const app = { id: 'lens-extras', screen: { setup: noop, draw: noop }, lens: { setup: noop, draw: noop, onScreenChange: noop, look: { accent: '#ffd54a' } } };
+  const checked = validateApp({ default: app });
+  assert.equal(checked.lens.onScreenChange, noop);
+  assert.deepEqual(checked.lens.look, { accent: '#ffd54a' });
 });

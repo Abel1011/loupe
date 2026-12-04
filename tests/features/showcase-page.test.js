@@ -21,6 +21,7 @@ import { startTestServer, until } from '../helpers.js';
 import { createFakeWindow } from '../fake-dom.js';
 
 const logic = await loadFeatureLogic('showcase');
+const layer3dLogic = await loadFeatureLogic('layer3d');
 const { width: W, height: H } = DEFAULT_SCENE;
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -31,6 +32,9 @@ const QUAD = [{ x: 120, y: 70 }, { x: 850, y: 60 }, { x: 860, y: 480 }, { x: 100
 const FRAME_MS = 33;
 /** Frames that last longer than a flight (333 ms), as the phone's own clock counts them. */
 const FLIGHT_FRAMES = Math.ceil(logic.FLIGHT_MS / FRAME_MS) + 2;
+const RETURN_FRAMES = Math.ceil(logic.RETURN_MS / FRAME_MS) + 2;
+/** Frames after which a dragged object has glided all the way to the finger (about a second). */
+const GLIDE_FRAMES = 32;
 const HELD_DISTANCE = 600;
 const WAIT = 5000;
 const REST = Object.fromEntries(OBJECTS.map((o) => [o.id, o.rest]));
@@ -43,9 +47,13 @@ after(() => server.close());
 
 // ---- what the camera sees ---------------------------------------------------
 
-/** QUAD scaled by `scale` and moved by `dx` about the view centre: the phone moved. */
-function view({ scale = 1, dx = 0 } = {}) {
-  return QUAD.map((p) => ({ x: CENTRE.x + dx + (p.x - CENTRE.x) * scale, y: CENTRE.y + (p.y - CENTRE.y) * scale }));
+/** QUAD scaled by `scale`, turned by `turn` radians and moved by `dx` about the view centre: the phone moved. */
+function view({ scale = 1, dx = 0, turn = 0 } = {}) {
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  return QUAD.map((p) => {
+    const [x, y] = [(p.x - CENTRE.x) * scale, (p.y - CENTRE.y) * scale];
+    return { x: CENTRE.x + dx + x * c - y * s, y: CENTRE.y + x * s + y * c };
+  });
 }
 
 const pictures = new Map();
@@ -95,10 +103,10 @@ function page() {
 const pointerEvent = (type, t) => ({ type, pointerId: 1, clientX: 0, clientY: 0, timeStamp: t, preventDefault() {}, stopPropagation() {} });
 
 /** A phone: a Lens_Page with the camera, frames run by hand. */
-async function startPhone(room, quad = QUAD) {
+async function startPhone(room, quad = QUAD, app = showcaseApp) {
   const p = page();
   const camera = createCamera(p.doc);
-  const lens = await startLens({ root: p.root, app: showcaseApp, room, location: p.location, search: p.search, frameSource: camera });
+  const lens = await startLens({ root: p.root, app, room, location: p.location, search: p.search, frameSource: camera });
   assert.equal(lens.ok, true, lens.error);
   await until(() => lens.block !== null && lens.client.touchesAllowed(), WAIT, 'the lens joins the room');
   const layer = lens.features.layer3d;
@@ -176,9 +184,10 @@ function snap(obj) {
   return { position: { x: obj.position.x, y: obj.position.y, z: obj.position.z }, quaternion: obj.quaternion.toArray(), scale: obj.scale.x, visible: obj.visible };
 }
 
-async function startSession() {
+/** A screen and its phones; `app` is the showcase App both pages run (with its Feature options). */
+async function startSession(app = showcaseApp) {
   const sp = page();
-  const screen = await startScreen({ root: sp.root, app: showcaseApp, location: sp.location, search: sp.search });
+  const screen = await startScreen({ root: sp.root, app, location: sp.location, search: sp.search });
   assert.equal(screen.ok, true, screen.error);
   await until(() => screen.client.state === 'connected' && screen.block !== null, WAIT, 'the screen hosts its room');
   const phones = [];
@@ -188,7 +197,7 @@ async function startSession() {
     api: screen.features.showcase,
     runScreen: () => sp.win.runFrames(1, (clock += 16)),
     async addPhone(quad = QUAD) {
-      const phone = await startPhone(screen.roomId, quad);
+      const phone = await startPhone(screen.roomId, quad, app);
       phones.push(phone);
       return phone;
     },
@@ -423,18 +432,20 @@ test('showcase: a two-finger pinch scales between 0.25 and 4, a twist turns abou
     assert.ok(Math.abs(cube.scale.x - scale) < 1e-9, 'a twist does not scale it');
     lift();
 
-    // A one-finger drag of (100, 40) px moves it by that much in the view, at the same distance; it neither turns nor scales it.
+    // A one-finger drag of (100, 40) px that starts on the cube moves it by that much in the view, at the same
+    // distance, once it has glided after the finger; it neither turns nor scales it.
     const beforeDrag = cube.quaternion.clone();
     const shownBefore = a.cssOf('cube');
     const eye = a.layer.pose().position;
-    a.pointer('pointerdown', at, 1);
-    a.pointer('pointermove', { x: at.x + 100, y: at.y + 40 }, 1);
+    a.pointer('pointerdown', shownBefore, 1);
+    a.pointer('pointermove', { x: shownBefore.x + 100, y: shownBefore.y + 40 }, 1);
+    a.run(GLIDE_FRAMES);
     const shownAfter = a.cssOf('cube');
     assert.ok(Math.hypot(shownAfter.x - (shownBefore.x + 100), shownAfter.y - (shownBefore.y + 40)) < 1, `moved by the finger, from ${shownBefore.x}, ${shownBefore.y} to ${shownAfter.x}, ${shownAfter.y}`);
     assert.ok(Math.abs(dist3(eye, cube.position) - HELD_DISTANCE) < 1e-3, 'still 600 units out');
     assert.ok(angleBetween(cube.quaternion, beforeDrag) < 1e-6, 'a drag does not turn it');
     assert.ok(Math.abs(cube.scale.x - scale) < 1e-9, 'a drag does not scale it');
-    a.pointer('pointerup', { x: at.x + 100, y: at.y + 40 }, 1);
+    a.pointer('pointerup', { x: shownBefore.x + 100, y: shownBefore.y + 40 }, 1);
 
     // Pointer events while holding never ask for or drop anything.
     assert.equal(a.api.holding(), 'cube');
@@ -512,9 +523,15 @@ test('showcase: return puts the object back at its resting position for every ph
     assert.ok(dist3(a.snap('ball').position, REST.ball) > 50, 'the ball left the screen');
     await until(() => b.state('ball') === 'taken', WAIT, 'B hears it');
 
+    const before = a.snap('ball').position;
     a.press('Return');
     assert.equal(a.api.holding(), null);
     assert.equal(a.state('ball'), 'rest');
+    // It flies back: part of the way after a few frames, at rest once the flight is over.
+    a.run(3);
+    const midway = dist3(a.snap('ball').position, REST.ball);
+    assert.ok(midway > 1 && midway < dist3(before, REST.ball), `on its way back (${midway.toFixed(1)} units from rest)`);
+    a.run(RETURN_FRAMES);
     near3(a.snap('ball').position, REST.ball, 0, 'back at the resting position');
     assert.equal(a.snap('ball').scale, 1);
     assert.equal(a.buttons().length, 0);
@@ -603,6 +620,7 @@ test('showcase: a drag that starts on an object pulls it out and goes on draggin
     const under = a.cssOf('cube');
     assert.ok(Math.hypot(under.x - (css.x + 60), under.y - css.y) < 4, 'it caught up with the finger');
     a.pointer('pointermove', { x: css.x + 100, y: css.y + 30 });
+    a.run(GLIDE_FRAMES);
     const moved = a.cssOf('cube');
     assert.ok(Math.hypot(moved.x - (css.x + 100), moved.y - (css.y + 30)) < 4, 'and goes on with it');
     a.pointer('pointerup', { x: css.x + 100, y: css.y + 30 });
@@ -612,6 +630,177 @@ test('showcase: a drag that starts on an object pulls it out and goes on draggin
     assert.equal(b.api.ask('cube'), false);
   } finally {
     s.close();
+  }
+});
+
+test('showcase: an object pulled out by a drag glides after the finger from the first frame, with no jump', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const css = a.cssOf('cube');
+    const finger = { x: css.x + 80, y: css.y + 20 };
+    a.pointer('pointerdown', css);
+    a.pointer('pointermove', { x: css.x + 20, y: css.y + 5 });
+    a.pointer('pointermove', finger);
+    await until(() => a.api.holding() === 'cube', WAIT, 'the cube is held by the drag');
+    const gapTo = (p, f) => Math.hypot(p.x - f.x, p.y - f.y);
+    // At the grant it is still where it rested, under the point the finger went down on.
+    let last = a.cssOf('cube');
+    assert.ok(gapTo(last, css) < 1e-6, 'no jump when the hold is granted');
+    // Frame by frame it moves in small steps and keeps closing in on the finger.
+    const glide = (to, frames) => {
+      let gap = gapTo(last, to);
+      const start = gap;
+      for (let frame = 0; frame < frames; frame++) {
+        a.run();
+        const now = a.cssOf('cube');
+        const step = gapTo(now, last);
+        assert.ok(step < 0.4 * start + 1, `frame ${frame}: a step of ${step.toFixed(1)} px out of ${start.toFixed(1)}, not a jump`);
+        assert.ok(gapTo(now, to) <= gap + 0.5, `frame ${frame}: it keeps closing in on the finger`);
+        last = now;
+        gap = gapTo(now, to);
+      }
+      return gap;
+    };
+    assert.ok(glide(finger, FLIGHT_FRAMES + GLIDE_FRAMES) < 1, 'it ends under the finger');
+    const eye = a.layer.pose().position;
+    assert.ok(Math.abs(dist3(eye, a.snap('cube').position) - HELD_DISTANCE) < 1e-3, '600 units out');
+
+    // The same finger goes on moving it: the cube glides after it again, at the same distance.
+    const next = { x: finger.x - 120, y: finger.y + 60 };
+    a.pointer('pointermove', next);
+    assert.ok(glide(next, GLIDE_FRAMES) < 1, 'under the finger again');
+    assert.ok(Math.abs(dist3(eye, a.snap('cube').position) - HELD_DISTANCE) < 1e-3, 'still 600 units out');
+    a.pointer('pointerup', next);
+
+    // A new drag that starts on the Held_Object takes it along from where the finger touched it.
+    const grabbed = { x: last.x + 10, y: last.y - 10 };
+    a.pointer('pointerdown', grabbed);
+    a.pointer('pointermove', { x: grabbed.x + 50, y: grabbed.y });
+    assert.ok(glide({ x: last.x + 50, y: last.y }, GLIDE_FRAMES) < 1, 'it keeps its place under the finger');
+    a.pointer('pointerup', { x: grabbed.x + 50, y: grabbed.y });
+    assert.equal(a.api.holding(), 'cube');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: while an object is held, a drag that starts away from it turns it about the vertical axis of the view and leaves it in place', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    await a.grab('cube');
+    a.run(2);
+    const cube = a.objects.cube;
+    const before = a.snap('cube');
+    const turn0 = cube.quaternion.clone();
+    const away = { x: 40, y: 500 };
+    const shown = a.cssOf('cube');
+    assert.ok(Math.hypot(shown.x - away.x, shown.y - away.y) > 250, 'the finger goes down away from the cube');
+    a.pointer('pointerdown', away);
+    a.pointer('pointermove', { x: away.x + 50, y: away.y });
+    assert.ok(Math.abs(angleBetween(cube.quaternion, turn0) - 50 * logic.TURN_RAD_PER_PX) < 1e-6, `turned 0.5 rad, got ${angleBetween(cube.quaternion, turn0)}`);
+    a.pointer('pointermove', { x: away.x + 50, y: away.y + 80 });
+    assert.ok(Math.abs(angleBetween(cube.quaternion, turn0) - 50 * logic.TURN_RAD_PER_PX) < 1e-6, 'moving up or down does not turn it');
+    a.run(GLIDE_FRAMES);
+    near3(a.snap('cube').position, before.position, 1e-6, 'it stays where it was');
+    assert.equal(a.snap('cube').scale, before.scale);
+    a.pointer('pointerup', { x: away.x + 50, y: away.y + 80 });
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: a finger left on the screen after a pinch neither moves nor turns the object', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    await a.grab('cube');
+    a.run(2);
+    const at = a.cssOf('cube');
+    a.pointer('pointerdown', at, 1);
+    a.pointer('pointerdown', { x: at.x + 100, y: at.y }, 2);
+    a.pointer('pointermove', { x: at.x + 150, y: at.y }, 2);
+    a.pointer('pointerup', { x: at.x + 150, y: at.y }, 2);
+    a.run(GLIDE_FRAMES);
+    const after = a.snap('cube');
+    assert.ok(Math.abs(after.scale - 1.5) < 1e-6, 'the pinch scaled it');
+    a.pointer('pointermove', { x: at.x + 60, y: at.y + 30 }, 1);
+    a.run(GLIDE_FRAMES);
+    sameTransform(a.snap('cube'), after, 'the finger left behind');
+    a.pointer('pointerup', { x: at.x + 60, y: at.y + 30 }, 1);
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: with drag, turn and pinch off, a tap still pulls an object out but fingers neither drag, turn nor scale it', async () => {
+  const app = { ...showcaseApp, features: [{ name: 'showcase', options: { drag: false, turn: false, pinch: false } }] };
+  const s = await startSession(app);
+  try {
+    const a = await s.addPhone();
+    // A drag that starts on the ball asks for nothing, even when it ends where it started.
+    const ball = a.cssOf('ball');
+    a.pointer('pointerdown', ball);
+    a.pointer('pointermove', { x: ball.x + 60, y: ball.y });
+    a.pointer('pointerup', ball);
+    // Messages of one phone arrive in order: the tap's ask is the barrier.
+    await a.grab('cube');
+    assert.deepEqual(s.api.objects().map((o) => o.id), ['cube'], 'the drag did not ask for the ball');
+    a.run(2);
+    const before = a.snap('cube');
+    const at = a.cssOf('cube');
+    a.pointer('pointerdown', at, 1);
+    a.pointer('pointermove', { x: at.x + 80, y: at.y + 20 }, 1);
+    a.pointer('pointerdown', { x: at.x + 100, y: at.y }, 2);
+    a.pointer('pointermove', { x: at.x + 200, y: at.y + 60 }, 2);
+    a.pointer('pointerup', at, 1);
+    a.pointer('pointerup', at, 2);
+    a.pointer('pointerdown', { x: 40, y: 500 }, 3);
+    a.pointer('pointermove', { x: 140, y: 500 }, 3);
+    a.pointer('pointerup', { x: 140, y: 500 }, 3);
+    a.run(GLIDE_FRAMES);
+    sameTransform(a.snap('cube'), before, 'untouched by the fingers');
+    assert.equal(a.api.holding(), 'cube');
+  } finally {
+    s.close();
+  }
+});
+
+test('showcase: a Held_Object turns with the phone, and with tilt off it keeps its orientation in the room as it follows the phone', async () => {
+  const qOf = (pose) => layer3dLogic.quaternionFromMatrix(pose.matrix);
+  for (const tilt of [true, false]) {
+    const app = tilt ? showcaseApp : { ...showcaseApp, features: [{ name: 'showcase', options: { tilt: false } }] };
+    const s = await startSession(app);
+    try {
+      const a = await s.addPhone();
+      await a.grab('cube');
+      a.run(2);
+      const before = a.snap('cube');
+      const poseBefore = a.layer.pose();
+      // The phone rolls about 9 degrees and steps back a little.
+      a.move(view({ scale: 0.9, turn: 0.15 }));
+      const after = a.snap('cube');
+      const phoneTurn = logic.qAngle(qOf(poseBefore), qOf(a.layer.pose()));
+      assert.ok(phoneTurn > 0.1, `the phone turned ${phoneTurn} rad`);
+      const objectTurn = logic.qAngle(before.quaternion, after.quaternion);
+      if (tilt) assert.ok(Math.abs(objectTurn - phoneTurn) < 1e-3, `tilt: it turned ${objectTurn} rad with the phone's ${phoneTurn}`);
+      else assert.ok(objectTurn < 1e-6, `no tilt: it kept its orientation, turned ${objectTurn} rad`);
+      assert.ok(Math.abs(dist3(a.layer.pose().position, after.position) - HELD_DISTANCE) < 1e-3, 'it follows the phone, 600 units out');
+      assert.ok(dist3(after.position, before.position) > 20, 'it moved with the phone');
+
+      // A twist still turns it, about the view axis.
+      const at = a.cssOf('cube');
+      a.pointer('pointerdown', at, 1);
+      a.pointer('pointerdown', { x: at.x + 100, y: at.y }, 2);
+      a.pointer('pointermove', { x: at.x + 100 * Math.cos(Math.PI / 6), y: at.y + 100 * Math.sin(Math.PI / 6) }, 2);
+      a.run(2);
+      assert.ok(Math.abs(logic.qAngle(a.snap('cube').quaternion, after.quaternion) - Math.PI / 6) < 1e-3, 'a twist turns it 30°');
+      a.pointer('pointerup', at, 1);
+      a.pointer('pointerup', at, 2);
+    } finally {
+      s.close();
+    }
   }
 });
 
@@ -636,13 +825,13 @@ test('showcase: taps need the screen in view, and a drag away from an object ask
   }
 });
 
-test('showcase: an option is refused by name and the page keeps running', async () => {
+test('showcase: an unknown option is refused by name and the page keeps running', async () => {
   const sp = page();
   const app = { ...showcaseApp, features: [{ name: 'showcase', options: { speed: 2 } }], screen: { setup() {}, draw() {} } };
   const screen = await startScreen({ root: sp.root, app, location: sp.location, search: sp.search });
   try {
     assert.deepEqual(screen.results.map((r) => [r.name, r.ok]), [['showcase', false]]);
-    assert.match(screen.results[0].error, /showcase.*no options/);
+    assert.match(screen.results[0].error, /showcase.*unknown option "speed"/);
   } finally {
     screen.stop();
   }

@@ -8,13 +8,6 @@
 // in the window.
 import { frameGeometry, buildWindowFrame, mapPoint } from '../../lib/index.js';
 
-/**
- * The Marker_Scale the faint tests set up the window at: faint Markers need about 15 picture pixels of light
- * margin around them, so at the simulators' distance the screen's Marker_Size Feature would have grown them
- * to about this (1.2^4).
- */
-export const FAINT_TEST_SCALE = 1.2 ** 4;
-
 /** Frame geometry of a scene in a window, with the helpers the tests need. */
 export function windowSetup(sceneW, sceneH, winW, winH, { faint = true, scale = 1 } = {}) {
   const geo = frameGeometry({ sceneW, sceneH, winW, winH, faint, scale });

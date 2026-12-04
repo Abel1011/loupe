@@ -12,6 +12,7 @@ import { startScreen, startLens, loadFeatureLogic } from '../../lib/index.js';
 import numbersApp from '../apps/numbers-app.js';
 import { startTestServer, host, until } from '../helpers.js';
 import { createFakeWindow } from '../fake-dom.js';
+import { keyboardOf } from './screen-keys.js';
 
 const VIEW_W = 960;
 const VIEW_H = 540;
@@ -44,10 +45,11 @@ async function startScreenPage() {
   p.root.clientHeight = 700;
   p.win.innerWidth = 1600;
   p.win.innerHeight = 700;
+  const press = keyboardOf(p.win);
   const screen = await startScreen({ root: p.root, app: numbersApp, location: p.location, search: p.search });
   assert.equal(screen.ok, true, screen.error);
   await until(() => screen.client.state === 'connected' && screen.block !== null, 2000, 'the screen hosts its room');
-  return { p, handle: screen, control: () => p.doc.body.findAll('loupe-screen-button')[0] };
+  return { p, handle: screen, press, control: () => p.doc.body.findAll('loupe-screen-button')[0] };
 }
 
 async function startLensPage() {
@@ -100,6 +102,27 @@ test('screen: the panel starts closed, opens and closes with the # button', asyn
     assert.ok(panelOf(p), 'one press opens it');
     control().click();
     assert.equal(panelOf(p), null, 'the next press closes it');
+  } finally {
+    handle.stop();
+  }
+});
+
+test('screen: the D key opens and closes the panel, but not while typing in a field or with Ctrl held', async () => {
+  const { p, handle, press } = await startScreenPage();
+  try {
+    press('d');
+    assert.ok(panelOf(p), 'D opens the panel');
+    press('D');
+    assert.equal(panelOf(p), null, 'and closes it again, with Caps Lock too');
+    press('d', { target: p.doc.createElement('input') });
+    press('d', { target: p.doc.createElement('textarea') });
+    press('d', { ctrlKey: true });
+    assert.equal(panelOf(p), null, 'keys meant for something else leave the panel alone');
+    press('d');
+    assert.equal(handle.features.numbers.open, true, 'the Feature_Api follows the key');
+    handle.stop();
+    press('d');
+    assert.equal(panelOf(p), null, 'after stop() the key does nothing');
   } finally {
     handle.stop();
   }

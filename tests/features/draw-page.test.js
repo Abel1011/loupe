@@ -11,11 +11,12 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startScreen, startLens, DEFAULT_SCENE, solveHomography, mapPoint, buildMarkerFrame, drawMarker, renderFrame, DICTIONARY,
-  FEATURE_REGISTRY,
+  FEATURE_REGISTRY, loadFeatureLogic,
 } from '../../lib/index.js';
 import drawApp from '../apps/draw-app.js';
-import { startTestServer, until } from '../helpers.js';
+import { startTestServer, join, until } from '../helpers.js';
 import { createFakeWindow } from '../fake-dom.js';
+import { keyboardOf } from './screen-keys.js';
 
 const { width: W, height: H } = DEFAULT_SCENE;
 const VIEW_W = 960;
@@ -75,7 +76,7 @@ function page(server_) {
   const location = { origin, protocol: 'http:', host: `127.0.0.1:${server_.port}`, href: `${origin}/`, search: '' };
   const root = doc.createElement('div');
   doc.body.appendChild(root);
-  return { win, doc, root, location, search: new URLSearchParams() };
+  return { win, doc, root, location, search: new URLSearchParams(), press: keyboardOf(win) };
 }
 
 /** Records what a 2D context draws: stroke() and fill() calls with their style, and the lines. */
@@ -95,9 +96,9 @@ function spy(g) {
   return log;
 }
 
-async function startSession() {
+async function startSession(app = drawApp) {
   const sp = page(server);
-  const screen = await startScreen({ root: sp.root, app: drawApp, location: sp.location, search: sp.search });
+  const screen = await startScreen({ root: sp.root, app, location: sp.location, search: sp.search });
   assert.equal(screen.ok, true, screen.error);
   await until(() => screen.client.state === 'connected' && screen.block !== null, 2000, 'the screen hosts its room');
   const phones = [];
@@ -111,7 +112,7 @@ async function startSession() {
     async addPhone() {
       const p = page(server);
       const camera = createCamera(p.doc);
-      const lens = await startLens({ root: p.root, app: drawApp, room: screen.roomId, location: p.location, search: p.search, frameSource: camera });
+      const lens = await startLens({ root: p.root, app, room: screen.roomId, location: p.location, search: p.search, frameSource: camera });
       assert.equal(lens.ok, true, lens.error);
       await until(() => lens.block === screen.block && lens.client.touchesAllowed(), 2000, 'the lens joins the room');
       let clock = 0;
@@ -122,7 +123,7 @@ async function startSession() {
         run(n = 1) {
           for (let i = 0; i < n; i++) p.win.runFrames(1, (clock += FRAME_MS));
         },
-        tool: () => p.root.findAll('loupe-tool').find((t) => t.getAttribute('aria-label') === 'Draw'),
+        tool: (label = 'Draw') => p.root.findAll('loupe-tool').find((t) => t.getAttribute('aria-label') === label),
         // A person puts a finger down at a scene point, drags through the others and lifts.
         pointer(type, css, t, id = 1) {
           lens.canvas.fire(type, { type, pointerId: id, clientX: css.x, clientY: css.y, timeStamp: t, preventDefault() {}, stopPropagation() {} });
@@ -344,6 +345,224 @@ test('stroke points reach the screen at least every 50 ms while the finger moves
     await until(() => s.api.listStrokes()[0].done, 2000, 'the end of the line');
   } finally {
     await s.close();
+  }
+});
+
+/** The next message on the draw channel that a phone in the room hears from the screen. */
+const drawNews = (watcher) => watcher.client.waitFor((m) => m.t === 'all' && m.channel === 'loupe:draw', 2000, 'a draw message to the phones');
+
+test('the Erase tool next to Draw removes only that phone\'s Strokes, from the screen and for every phone', async () => {
+  const s = await startSession();
+  const watcher = await join(server, s.screen.roomId);
+  try {
+    const a = await s.addPhone();
+    const b = await s.addPhone();
+    const labels = a.p.root.findAll('loupe-tool').map((t) => t.getAttribute('aria-label'));
+    assert.equal(labels.indexOf('Erase'), labels.indexOf('Draw') + 1, 'Erase sits right after Draw in the Tool_Column');
+    assert.equal(a.tool('Erase').textContent, '⌫');
+
+    a.api.setDrawing(true);
+    b.api.setDrawing(true);
+    drawPath(a, 1000);
+    drawPath(a, 2000);
+    drawPath(b, 3000);
+    await until(() => s.api.listStrokes().filter((st) => st.done).length === 3, 3000, 'three strokes');
+
+    a.tool('Erase').click();
+    await until(() => s.api.listStrokes().length === 1, 3000, 'the strokes of phone A are erased');
+    assert.equal(s.api.listStrokes()[0].phoneId, b.lens.phoneId, 'the stroke of phone B stays');
+    s.boardLog.strokes.length = 0;
+    s.runScreen(1);
+    assert.deepEqual(s.boardLog.strokes.map((d) => d.strokeStyle), [b.api.myColor()], 'the screen draws only the stroke of phone B');
+    assert.deepEqual((await drawNews(watcher)).body, { erased: a.lens.phoneId }, 'every phone is told whose strokes went');
+
+    // Phone A draws on after erasing.
+    drawPath(a, 4000);
+    await until(() => s.api.listStrokes().filter((st) => st.done).length === 2, 3000, 'a new stroke of phone A');
+  } finally {
+    await watcher.client.close();
+    await s.close();
+  }
+});
+
+test('the C key on the screen removes every Stroke and tells the phones, but not while typing in a field or with Ctrl held', async () => {
+  const s = await startSession();
+  const watcher = await join(server, s.screen.roomId);
+  try {
+    const a = await s.addPhone();
+    const b = await s.addPhone();
+    a.api.setDrawing(true);
+    b.api.setDrawing(true);
+    drawPath(a, 1000);
+    drawPath(b, 2000);
+    await until(() => s.api.listStrokes().filter((st) => st.done).length === 2, 3000, 'two strokes');
+
+    s.sp.press('c', { target: s.sp.doc.createElement('input') });
+    s.sp.press('c', { ctrlKey: true });
+    s.sp.press('x');
+    assert.equal(s.api.listStrokes().length, 2, 'keys meant for something else leave the strokes alone');
+
+    s.sp.press('c');
+    assert.deepEqual(s.api.listStrokes(), []);
+    s.boardLog.strokes.length = 0;
+    s.runScreen(1);
+    assert.equal(s.boardLog.strokes.length, 0, 'the screen draws nothing');
+    assert.deepEqual((await drawNews(watcher)).body, { cleared: true }, 'every phone is told');
+  } finally {
+    await watcher.client.close();
+    await s.close();
+  }
+});
+
+test('a Stroke disappears from the screen 3 minutes after it was drawn, counted on the screen\'s frame clock', async () => {
+  const s = await startSession();
+  try {
+    const phone = await s.addPhone();
+    phone.api.setDrawing(true);
+    drawPath(phone, 1000);
+    await until(() => s.api.listStrokes()[0]?.done, 3000, 'the stroke');
+    const frameAt = (time) => s.sp.win.runFrames(1, time);
+    frameAt(10000);
+    frameAt(10000 + 180000 - 1);
+    assert.equal(s.api.listStrokes().length, 1, 'still there just before 3 minutes');
+    s.boardLog.strokes.length = 0;
+    frameAt(10000 + 180000);
+    assert.deepEqual(s.api.listStrokes(), [], 'gone at 3 minutes');
+    assert.equal(s.boardLog.strokes.length, 0, 'and no longer drawn');
+  } finally {
+    await s.close();
+  }
+});
+
+test('with expireMs 0 a Stroke stays until it is erased', async () => {
+  const s = await startSession({ ...drawApp, features: [{ name: 'draw', options: { width: STROKE_WIDTH, expireMs: 0 } }] });
+  try {
+    const phone = await s.addPhone();
+    phone.api.setDrawing(true);
+    drawPath(phone, 1000);
+    await until(() => s.api.listStrokes()[0]?.done, 3000, 'the stroke');
+    s.sp.win.runFrames(1, 10000);
+    s.sp.win.runFrames(1, 10000 + 24 * 3600 * 1000);
+    assert.equal(s.api.listStrokes().length, 1, 'still there a day later');
+    phone.api.erase();
+    await until(() => s.api.listStrokes().length === 0, 3000, 'erased from the phone');
+  } finally {
+    await s.close();
+  }
+});
+
+test('an expireMs option that is not 0 or a positive number of ms is reported by name', async () => {
+  const sp = page(server);
+  const app = { ...drawApp, features: [{ name: 'draw', options: { expireMs: -1 } }], screen: { ...drawApp.screen, setup() {} } };
+  const screen = await startScreen({ root: sp.root, app, location: sp.location, search: sp.search });
+  try {
+    assert.deepEqual(screen.results.map((r) => [r.name, r.ok]), [['draw', false]]);
+    assert.match(screen.results[0].error, /draw.*expireMs/);
+  } finally {
+    screen.stop();
+  }
+});
+
+test('the Size tool steps the line through thin, medium and thick, and the new width starts with the next Stroke', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const labels = a.p.root.findAll('loupe-tool').map((t) => t.getAttribute('aria-label'));
+    assert.equal(labels.indexOf('Size'), labels.indexOf('Erase') + 1, 'Size sits right after Erase in the Tool_Column');
+    assert.equal(a.api.width(), 10, 'the medium width is the width option');
+
+    a.api.setDrawing(true);
+    const css = PATH.map((p) => a.lens.sceneToCss(p));
+    a.pointer('pointerdown', css[0], 1000);
+    a.pointer('pointermove', css[1], 1016);
+    a.tool('Size').click(); // to thick, while a line is open
+    assert.equal(a.api.width(), 10, 'the open line keeps its width');
+    a.pointer('pointermove', css[2], 1032);
+    a.pointer('pointerup', css[2], 1100);
+    assert.equal(a.api.width(), 20, 'thick is twice the medium width');
+    drawPath(a, 2000);
+    await until(() => s.api.listStrokes().filter((st) => st.done).length === 2, 3000, 'two strokes');
+    assert.deepEqual(s.api.listStrokes().map((st) => st.width), [10, 20], 'the first Stroke medium, the next one thick');
+
+    a.tool('Size').click(); // back round to thin
+    assert.equal(a.api.width(), 5);
+    a.api.setWidth(12);
+    assert.equal(a.api.width(), 12);
+    assert.throws(() => a.api.setWidth(0), /draw: setWidth/);
+  } finally {
+    await s.close();
+  }
+});
+
+test('the Color tool steps from the phone\'s own colour through the palette, and the screen draws each Stroke in the colour it was drawn with', async () => {
+  const s = await startSession();
+  try {
+    const a = await s.addPhone();
+    const labels = a.p.root.findAll('loupe-tool').map((t) => t.getAttribute('aria-label'));
+    assert.equal(labels.indexOf('Color'), labels.indexOf('Size') + 1, 'Color sits right after Size in the Tool_Column');
+    assert.equal(a.api.color(), null, 'it starts on the phone\'s own colour');
+
+    a.api.setDrawing(true);
+    drawPath(a, 1000);
+    a.tool('Color').click();
+    assert.equal(a.api.color(), '#111111', 'the first colour of the palette');
+    drawPath(a, 2000);
+    a.api.setColor('#E53935');
+    drawPath(a, 3000);
+    await until(() => s.api.listStrokes().filter((st) => st.done).length === 3, 3000, 'three strokes');
+    assert.deepEqual(s.api.listStrokes().map((st) => st.color), [a.api.myColor(), '#111111', '#e53935']);
+    s.boardLog.strokes.length = 0;
+    s.runScreen(1);
+    assert.deepEqual(s.boardLog.strokes.map((d) => d.strokeStyle), [a.api.myColor(), '#111111', '#e53935'], 'the screen draws them so');
+
+    a.api.setColor(null);
+    assert.equal(a.api.color(), null, 'null goes back to the phone\'s own colour');
+    assert.throws(() => a.api.setColor('red'), /draw: setColor/);
+  } finally {
+    await s.close();
+  }
+});
+
+test('with colors [] there is no Color tool, a colors option that is not a list of #rrggbb is reported by name, and a colour that is not #rrggbb never reaches the board', async () => {
+  const quiet = { ...drawApp, features: [{ name: 'draw', options: { width: 10, colors: [] } }] };
+  const s = await startSession(quiet);
+  try {
+    const a = await s.addPhone();
+    assert.equal(a.tool('Color'), undefined);
+  } finally {
+    await s.close();
+  }
+  const sp = page(server);
+  const app = { ...drawApp, features: [{ name: 'draw', options: { colors: ['red'] } }], screen: { ...drawApp.screen, setup() {} } };
+  const screen = await startScreen({ root: sp.root, app, location: sp.location, search: sp.search });
+  try {
+    assert.match(screen.results[0].error, /draw.*colors/);
+  } finally {
+    screen.stop();
+  }
+  const logic = await loadFeatureLogic('draw');
+  assert.equal(logic.parseStrokeMessage({ id: 1, width: 4, color: 'url(x)', points: [], end: false }).color, undefined);
+  assert.equal(logic.parseStrokeMessage({ id: 1, width: 4, color: '#ABCDEF', points: [], end: false }).color, '#abcdef');
+});
+
+test('with sizes [] there is no Size tool, and a sizes option that is not a list of positive numbers is reported by name', async () => {
+  const quiet = { ...drawApp, features: [{ name: 'draw', options: { width: 10, sizes: [] } }] };
+  const s = await startSession(quiet);
+  try {
+    const a = await s.addPhone();
+    assert.equal(a.tool('Size'), undefined);
+    assert.equal(a.api.width(), 10);
+  } finally {
+    await s.close();
+  }
+  const sp = page(server);
+  const app = { ...drawApp, features: [{ name: 'draw', options: { sizes: [1, -2] } }], screen: { ...drawApp.screen, setup() {} } };
+  const screen = await startScreen({ root: sp.root, app, location: sp.location, search: sp.search });
+  try {
+    assert.deepEqual(screen.results.map((r) => [r.name, r.ok]), [['draw', false]]);
+    assert.match(screen.results[0].error, /draw.*sizes/);
+  } finally {
+    screen.stop();
   }
 });
 

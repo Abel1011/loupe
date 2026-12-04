@@ -86,18 +86,18 @@ const nextRoom = () => `faint-markers-${process.pid}-${++rooms}`;
 
 // ---- the screen ----------------------------------------------------------------
 
-test('faint-markers: without options the screen draws every Marker in #a4a4a4 on #c8c8c8, a Faint_Contrast of 36', async () => {
+test('faint-markers: without options the screen draws every Marker in the App background #10141c on #343840, a Faint_Contrast of 36', async () => {
   const { screen, draw } = await openScreen(faintApp);
   try {
     assert.deepEqual(screen.results, [{ name: 'faint-markers', ok: true, error: null }]);
-    assert.deepEqual({ ...screen.features['faint-markers'] }, { dark: '#a4a4a4', light: '#c8c8c8', contrast: 36 });
+    assert.deepEqual({ ...screen.features['faint-markers'] }, { dark: '#10141c', light: '#343840', contrast: 36 });
     const ops = draw();
-    assert.equal(markerSquares({ ops }, '#a4a4a4').length, 24, 'the 24 Markers are dark gray');
+    assert.equal(markerSquares({ ops }, '#10141c').length, 24, 'the 24 Markers are in the dark colour');
     assert.equal(markerSquares({ ops }, '#000').length, 0, 'no black Marker is left');
-    assert.ok(ops.some((o) => o.op === 'fillRect' && o.fillStyle === '#c8c8c8' && o.w < SIDE), 'the 0 bits are light gray');
+    assert.ok(ops.some((o) => o.op === 'fillRect' && o.fillStyle === '#343840' && o.w < SIDE), 'the 0 bits are in the light colour');
     // The light colour is also the paper: the whole canvas, with the App's background inside the deeper strip.
     const { inner } = GEO;
-    assert.ok(ops.some((o) => o.op === 'fillRect' && o.fillStyle === '#c8c8c8' && o.x === 0 && o.y === 0 && o.w >= 1600 && o.h >= 900), 'the paper is the light colour');
+    assert.ok(ops.some((o) => o.op === 'fillRect' && o.fillStyle === '#343840' && o.x === 0 && o.y === 0 && o.w >= 1600 && o.h >= 900), 'the paper is the light colour');
     assert.ok(ops.some((o) => o.op === 'fillRect' && o.x === inner.x && o.y === inner.y && o.w === inner.w && o.h === inner.h), 'the inside of the strip is the App background');
   } finally {
     screen.stop();

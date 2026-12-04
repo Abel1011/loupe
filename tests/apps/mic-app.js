@@ -15,6 +15,7 @@ export const seen = { events: [], api: null };
 // audio), and the screen shows them too.
 
 const FONT = '700 30px/1.35 ui-monospace, Consolas, monospace';
+const PHONE_FONT = '700 15px/1.3 ui-monospace, Consolas, monospace'; // phone panels: small, so they never cover the aim or the controls
 const SEND_MS = 200;
 const levels = new Map(); // phone id -> { level, blowing } as the screen last heard it
 
@@ -38,18 +39,18 @@ function makeLensHud(mic) {
   if (!doc?.body || !/^\/lens(\.html)?\/?$/.test(globalThis.location?.pathname ?? '')) return null;
   const box = doc.createElement('div');
   Object.assign(box.style, {
-    position: 'fixed', left: '8px', right: '8px', bottom: '8px', zIndex: '20', padding: '10px 14px', borderRadius: '10px',
-    background: '#000', color: '#fff', font: FONT, boxSizing: 'border-box', pointerEvents: 'none',
+    position: 'fixed', left: '8px', width: '45%', top: 'calc(64px + env(safe-area-inset-top, 0px))', zIndex: '20', padding: '6px 10px', borderRadius: '8px',
+    background: 'rgba(0, 0, 0, 0.75)', color: '#fff', font: PHONE_FONT, boxSizing: 'border-box', pointerEvents: 'none',
   });
   const state = doc.createElement('div');
   const track = doc.createElement('div');
-  Object.assign(track.style, { height: '56px', background: '#333', margin: '8px 0' });
+  Object.assign(track.style, { height: '16px', background: '#333', margin: '6px 0' });
   const fill = doc.createElement('div');
   Object.assign(fill.style, { height: '100%', width: '0%', background: '#7fd' });
   track.appendChild(fill);
   const blow = doc.createElement('div');
   blow.textContent = 'BLOW';
-  Object.assign(blow.style, { font: '900 96px/1.1 ui-monospace, Consolas, monospace', textAlign: 'center', borderRadius: '10px' });
+  Object.assign(blow.style, { font: '900 36px/1.1 ui-monospace, Consolas, monospace', textAlign: 'center', borderRadius: '10px' });
   box.append(state, track, blow);
   doc.body.appendChild(box);
   return () => {
@@ -105,8 +106,11 @@ export default {
       const mic = api.features.mic;
       seen.api = mic;
       seen.events.length = 0;
-      if (mic.state === 'unavailable') return;
-      const refresh = makeLensHud(mic);
+      const refresh = makeLensHud(mic); // also on a phone without a microphone, so it says so
+      if (mic.state === 'unavailable') {
+        refresh?.(); // shows the reason once; there is nothing to measure
+        return;
+      }
       if (refresh) {
         let sent = '';
         let sentAt = 0;

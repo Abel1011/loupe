@@ -13,7 +13,7 @@ import { forAll, appObject, createRng } from './rng.js';
 const A1_NAMES = [
   'layer3d', 'draw', 'wand', 'thumb', 'zoom', 'sharp', 'marker-size',
   'picture-tracking', 'faint-markers', 'mic', 'tilt', 'flashlight', 'clock',
-  'showcase', 'class-mode', 'numbers', 'measure',
+  'showcase', 'class-mode', 'numbers', 'measure', 'language', 'aim',
 ];
 const PAGES = ['screen', 'lens', 'simulator'];
 // The library channel that carries the Phone_Colour (design A2).

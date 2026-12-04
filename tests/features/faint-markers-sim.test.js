@@ -19,7 +19,7 @@ import * as realisticCamera from '../../lib/features/realistic-camera/index.js';
 import { faintMarkersApp } from '../apps/faint-markers-app.js';
 import { startTestServer, host, until } from '../helpers.js';
 import { createFakeWindow, createFakeDocument } from '../fake-dom.js';
-import { windowSetup, FAINT_TEST_SCALE } from './faint-window.js';
+import { windowSetup } from './faint-window.js';
 
 const fm = await loadFeatureLogic('faint-markers');
 
@@ -30,9 +30,9 @@ const FRAMES = 20;
 // The screen canvas of the fake page is 1920 x 1080: the strip and the Markers along its edges, the scene inside.
 const CANVAS_W = 1920;
 const CANVAS_H = 1080;
-// Faint Markers are harder to read than black ones: the screen's Marker_Size Feature would grow them,
-// so the window is set up at FAINT_TEST_SCALE.
-const frame = windowSetup(W, H, CANVAS_W, CANVAS_H, { scale: FAINT_TEST_SCALE });
+// The Realistic_Camera's blur and noise cost faint Markers a few pixels of range, so these views
+// use one Marker_Size step (x1.2), the first growth the marker-size Feature makes for a blind phone.
+const frame = windowSetup(W, H, CANVAS_W, CANVAS_H, { scale: 1.2 });
 const { fit } = frame.geo;
 let server;
 
@@ -53,7 +53,7 @@ function faintScreenFilter(context, scenePixels) {
 
 async function openSimulator(room, options) {
   const app = faintMarkersApp(options);
-  const colors = fm.faintColors(options);
+  const colors = fm.faintColors(options, app.screen.background);
   const screen = await host(server, room);
   const { win, doc } = createFakeWindow();
   const origin = `http://127.0.0.1:${server.port}`;
@@ -103,7 +103,7 @@ async function openSimulator(room, options) {
   return { sim, win, root, frames, close };
 }
 
-for (const [contrast, options] of [[32, { dark: '#a8a8a8', light: '#c8c8c8' }], [36, {}]]) {
+for (const [contrast, options] of [[32, { dark: '#10141c', light: '#30343c' }], [36, {}]]) {
   test(`faint-markers: the realistic Simulator at a Faint_Contrast of ${contrast}: the lens finds the Markers within 1.5 px RMS`, async () => {
     const s = await openSimulator(`faint-sim-${process.pid}-${contrast}`, options);
     try {

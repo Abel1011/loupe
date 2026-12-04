@@ -96,21 +96,27 @@ function page() {
   return { win, doc, root, location, search: new URLSearchParams() };
 }
 
-/** Records what a 2D context draws: filled arcs with their colour, and stroked lines. */
+/**
+ * Records what a 2D context draws: filled arcs with their colour, stroked
+ * lines, filled shapes (paths without arcs) and every stroked path.
+ */
 function spy(g) {
-  const log = { dots: [], lines: [] };
+  const log = { dots: [], lines: [], shapes: [], strokes: [] };
   let path = [];
   g.beginPath = () => {
     path = [];
   };
-  g.moveTo = (x, y) => path.push({ x, y });
+  g.closePath = () => {};
+  g.moveTo = (x, y) => path.push({ x, y, move: true });
   g.lineTo = (x, y) => path.push({ x, y });
   g.arc = (x, y, r) => path.push({ x, y, r, arc: true });
   g.fill = () => {
     for (const p of path) if (p.arc) log.dots.push({ x: p.x, y: p.y, color: g.fillStyle });
+    if (path.length >= 3 && !path.some((p) => p.arc)) log.shapes.push({ color: g.fillStyle, points: path.slice() });
   };
   g.stroke = () => {
     if (path.length >= 2 && !path.some((p) => p.arc)) log.lines.push({ color: g.strokeStyle, points: path.slice() });
+    log.strokes.push({ color: g.strokeStyle, path: path.slice() });
   };
   return log;
 }
@@ -379,7 +385,7 @@ test('wand: without motion readings, Shake is unavailable with a message and Wan
   }
 });
 
-test('wand: the Touchpad turns on after one second of Tracking_Lost and stays on until the pad tool turns it off', async () => {
+test('wand: without the gyroscope, the Touchpad turns on after 1.2 s of Tracking_Lost and stays on until the pad tool turns it off', async () => {
   const s = await startSession();
   try {
     const phone = await s.addPhone();
@@ -387,10 +393,12 @@ test('wand: the Touchpad turns on after one second of Tracking_Lost and stays on
     phone.run(2);
     phone.camera.show(BLANK);
     phone.runUntil(() => phone.lens.status === 'tracking-lost', 40, 'Tracking_Lost');
-    phone.run(28); // 0.9 s of Tracking_Lost
+    phone.run(34); // 1.15 s since the camera last gave the pointer
+    assert.equal(phone.api.pointerMode(), 'none', 'no rotation readings, so no pointer');
     assert.equal(phone.api.padOn(), false, 'not yet');
-    phone.run(4); // past 1 s
+    phone.run(4); // past 1.2 s
     assert.equal(phone.api.padOn(), true, 'the Touchpad is on');
+    assert.equal(phone.api.pointerMode(), 'pad');
     assert.equal(phone.tool('Pad').getAttribute('aria-pressed'), 'true');
     assert.equal(phone.find('div.loupe-wand-pad').hidden, false, 'the Touchpad is shown');
 
@@ -407,6 +415,128 @@ test('wand: the Touchpad turns on after one second of Tracking_Lost and stays on
     assert.equal(phone.find('div.loupe-wand-pad').hidden, true);
     phone.tool('Pad').click();
     assert.equal(phone.api.padOn(), true, 'and on again by hand');
+  } finally {
+    s.close();
+  }
+});
+
+const UPRIGHT = { alpha: 0, beta: 90, gamma: 0 }; // a phone held upright, its camera toward the screen
+
+/** Runs `n` frames, each after an orientation reading (`reading` or reading(i)), as a real phone sends them. */
+function turn(phone, reading, n = 1) {
+  for (let i = 0; i < n; i++) {
+    phone.sensors.emitOrientation(typeof reading === 'function' ? reading(i) : reading);
+    phone.run();
+  }
+}
+
+/** Loses the screen with the phone held still: returns the clock of the frame that lost it. */
+function loseScreen(phone) {
+  phone.camera.show(BLANK);
+  for (let i = 0; i < 40; i++) {
+    if (phone.lens.status === 'tracking-lost') return phone.clock;
+    turn(phone, UPRIGHT);
+  }
+  assert.fail('Tracking_Lost within 40 frames');
+}
+
+test('wand: when the camera loses the screen, the gyroscope carries the Wand_Pointer on with the phone\'s turn, and the Touchpad turns on after 3 s on it', async () => {
+  const s = await startSession();
+  try {
+    const phone = await s.addPhone();
+    await phone.wandOn();
+    turn(phone, UPRIGHT, 4);
+    assert.equal(phone.api.pointerMode(), 'camera');
+    const start = phone.api.pointer();
+    near(start, phone.aim(), 1e-9, 'the camera\'s Aim_Point');
+
+    const lostAt = loseScreen(phone);
+    turn(phone, UPRIGHT);
+    assert.equal(phone.api.pointerMode(), 'gyro');
+    near(phone.api.pointer(), start, 1, 'the gyroscope goes on from where the camera left the pointer');
+
+    // The phone turns 12 degrees to the right over half a second: the pointer follows to the right.
+    turn(phone, (i) => ({ ...UPRIGHT, gamma: -Math.min(12, (i + 1) * 0.8) }), 15);
+    const turned = phone.api.pointer();
+    assert.equal(phone.api.pointerMode(), 'gyro');
+    assert.ok(turned.x > start.x + 150, `the pointer moved right, from ${start.x.toFixed(1)} to ${turned.x.toFixed(1)}`);
+    assert.ok(Math.abs(turned.y - start.y) < 30, 'and kept its height');
+    // The frames above ran faster than real time and met the 30 per second cap: wait that out, then send.
+    await new Promise((r) => setTimeout(r, 1000));
+    turn(phone, { ...UPRIGHT, gamma: -12 });
+    near(phone.api.pointer(), turned, 1e-6, 'held still, the pointer stays');
+    await until(() => s.api.pointers()[0]?.mode === 'gyro' && Math.abs(s.api.pointers()[0].x - turned.x) < 1, 3000, 'the gyroscope\'s pointer on the screen');
+
+    // Past 1.2 s the gyroscope still carries it; the Touchpad waits for 3 s.
+    while (!phone.api.padOn()) {
+      assert.ok(phone.clock - lostAt < 3100, 'the Touchpad turns on by 3 s');
+      assert.equal(phone.api.pointerMode(), 'gyro', `on the gyroscope ${phone.clock - lostAt} ms after the loss`);
+      turn(phone, { ...UPRIGHT, gamma: -12 });
+    }
+    assert.ok(phone.clock - lostAt >= 2950, `the Touchpad turned on ${phone.clock - lostAt} ms after the loss`);
+    assert.equal(phone.api.pointerMode(), 'pad');
+    near(phone.api.pointer(), turned, 1, 'the Touchpad starts where the gyroscope left the pointer');
+  } finally {
+    s.close();
+  }
+});
+
+test('wand: a pointer outside the scene shows on the screen as an arrow at the scene\'s edge, pointing to where the phone aims', async () => {
+  const s = await startSession();
+  try {
+    const phone = await s.addPhone();
+    await phone.wandOn();
+    turn(phone, UPRIGHT, 4);
+    loseScreen(phone);
+    // 50 degrees to the right: past the scene's right edge.
+    turn(phone, (i) => ({ ...UPRIGHT, gamma: -Math.min(50, (i + 1) * 5) }), 20);
+    const aim = phone.api.pointer();
+    assert.ok(aim.x > W, `the phone aims right of the scene, at x ${aim.x.toFixed(1)}`);
+    await until(() => s.api.pointers()[0]?.outside === true, 3000, 'the pointer outside the scene on the screen');
+    const pointer = s.api.pointers()[0];
+    assert.ok(Math.abs(pointer.x - aim.x) < 1, 'where the phone aims');
+
+    s.log.dots.length = 0;
+    s.log.shapes.length = 0;
+    s.runScreen(5000);
+    const color = phone.api.myColor();
+    const arrows = s.log.shapes.filter((a) => a.color === color);
+    assert.equal(arrows.length, 1, 'one arrow in the phone\'s colour');
+    const [tip, ...corners] = arrows[0].points;
+    for (const p of arrows[0].points) assert.ok(p.x >= W - 120 && p.x <= W && p.y >= 0 && p.y <= H, 'at the right edge, inside the scene');
+    assert.ok(corners.every((c) => tip.x > c.x), 'pointing right');
+    assert.ok(!s.log.dots.some((d) => d.color === color), 'and no dot for a pointer the scene cannot show');
+
+    // The phone turns back: the dot is back inside the scene.
+    turn(phone, { ...UPRIGHT, gamma: -5 }, 15);
+    await until(() => s.api.pointers()[0]?.outside === false, 3000, 'the pointer back inside');
+  } finally {
+    s.close();
+  }
+});
+
+test('wand: the screen draws the Wand_Pointer with a short line that turns with the wrist', async () => {
+  const s = await startSession();
+  try {
+    const phone = await s.addPhone();
+    await phone.wandOn();
+    phone.run(3);
+    // The screen turns 30 degrees clockwise in the view: the wrist turned 30 degrees counter-clockwise.
+    phone.show(view({ degrees: 30 }));
+    phone.run(5);
+    await until(() => s.api.pointers()[0] && s.api.pointers()[0].roll < -25, 3000, 'the wrist roll on the screen');
+    const pointer = s.api.pointers()[0];
+    assert.ok(Math.abs(pointer.roll + 30) <= 3, `a roll of ${pointer.roll} degrees`);
+    assert.equal(pointer.mode, 'camera');
+
+    s.log.strokes.length = 0;
+    s.runScreen(6000);
+    const outline = s.log.strokes.find((st) => st.path.some((p) => p.arc && Math.hypot(p.x - pointer.x, p.y - pointer.y) < 1e-6) && st.path.some((p) => !p.arc));
+    assert.ok(outline, 'the outline with the wrist line');
+    const [from, to] = outline.path.filter((p) => !p.arc);
+    const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+    assert.ok(Math.abs(angle - (pointer.roll - 90)) < 1e-6, `the line points at ${angle.toFixed(1)} degrees, upright turned by the roll`);
+    assert.ok(Math.hypot(from.x - pointer.x, from.y - pointer.y) < Math.hypot(to.x - pointer.x, to.y - pointer.y), 'outward from the pointer');
   } finally {
     s.close();
   }

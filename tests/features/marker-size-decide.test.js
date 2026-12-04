@@ -23,7 +23,7 @@ function referenceModel() {
   return (e) => {
     if (e.type === 'report') {
       const old = phones.get(e.phoneId);
-      const big = e.tracking && e.medianPx > 90;
+      const big = e.tracking && e.medianPx > 30;
       phones.set(e.phoneId, { at: e.now, tracking: e.tracking, px: e.medianPx, since: e.sinceMarkersMs, bigFrom: big ? (old?.bigFrom ?? e.now) : null });
     } else if (e.type === 'leave') {
       phones.delete(e.phoneId);
@@ -32,11 +32,12 @@ function referenceModel() {
       if (shown) shownAt = e.now;
       for (const p of phones.values()) p.bigFrom = null;
     }
-    if (!shown || e.now - lastChange < 2500) return scale;
+    if (!shown || e.now - lastChange < 1500) return scale;
     const live = [...phones.values()].filter((p) => e.now - p.at <= 5000);
     const from = Math.max(shownAt, lastChange);
     const wantsGrow = live.some((p) => (p.since >= 2500 && p.at - from >= 2500) || (p.tracking && p.px > 0 && p.px < 18 && p.at > lastChange));
-    const wantsShrink = live.length > 0 && live.every((p) => p.tracking && p.bigFrom !== null && e.now - p.bigFrom >= 3000);
+    // Every connected phone tracks, on its latest report since the last change.
+    const wantsShrink = live.length > 0 && live.every((p) => p.tracking && p.bigFrom !== null && p.at > lastChange);
     let next = scale;
     if (wantsGrow) next = Math.min(2.6, scale * 1.2);
     else if (wantsShrink) next = Math.max(1, scale / 1.12);
@@ -69,7 +70,7 @@ function eventStream(rng) {
   });
 }
 
-test('property: the scale follows the reference rules and stays within 1 to 2.6, with at most one change every 2.5 s', async () => {
+test('property: the scale follows the reference rules and stays within 1 to 2.6, with at most one change every 1.5 s', async () => {
   await forAll(18, eventStream, 300, (events) => {
     let state = createMarkerScaleState();
     assert.equal(state.scale, 1, 'the scale starts at 1');
@@ -89,7 +90,7 @@ test('property: the scale follows the reference rules and stays within 1 to 2.6,
         const grew = Math.abs(ratio - 1.2) < 1e-9 || result.scale === 2.6;
         const shrank = Math.abs(ratio - 1 / 1.12) < 1e-9 || result.scale === 1;
         assert.ok(grew || shrank, `a change is x1.2 (capped) or /1.12 (floored): ${last.scale} -> ${result.scale}`);
-        assert.ok(e.now - last.now >= 2500, 'never two changes within 2.5 s');
+        assert.ok(e.now - last.now >= 1500, 'never two changes within 1.5 s');
         assert.ok(shown, 'the scale is held while the Marker_Frame is hidden');
         last = { scale: result.scale, now: e.now };
       }
@@ -134,28 +135,29 @@ test('a median Marker side under 18 px grows; the scale stops at 2.6', () => {
   assert.deepEqual(seen, [1.2, 1.44, 1.728, 2.074, 2.488, 2.6]);
 });
 
-test('Markers shrink by 1.12 once every phone has seen them above 90 px for 3 s, never below 1', () => {
+test('Markers shrink by 1.12 when every phone tracks and reports them above 30 px, one step every 1.5 s, never below 1', () => {
   let r = { state: { ...createMarkerScaleState(), scale: 1.44 } };
   const feed = (now, over) => {
     r = decideMarkerScale(r.state, report(now, over));
     return r;
   };
-  assert.equal(feed(0, { medianPx: 95 }).changed, false);
-  assert.equal(feed(2000, { medianPx: 95 }).changed, false, 'not yet 3 s');
-  assert.equal(feed(2900, { medianPx: 95 }).changed, false);
-  assert.equal(feed(3000, { medianPx: 95 }).changed, true);
+  assert.equal(feed(0, { medianPx: 35 }).changed, true, 'a report above 30 px shrinks');
   assert.ok(Math.abs(r.scale - 1.44 / 1.12) < 1e-12);
+  assert.equal(feed(1000, { medianPx: 35 }).changed, false, 'too soon after a change');
+  assert.equal(feed(1500, { medianPx: 29 }).changed, false, 'measured on the new size: 29 px is not above 30');
+  assert.equal(feed(2500, { medianPx: 32 }).changed, true, 'the next step');
+  assert.ok(Math.abs(r.scale - 1.44 / 1.12 ** 2) < 1e-12);
   // A second phone that sees them small, or has lost tracking, stops the shrink.
   r = { state: { ...createMarkerScaleState(), scale: 2 } };
   for (let t = 0; t <= 6000; t += 1000) {
+    r = decideMarkerScale(r.state, report(t, { phoneId: 'q', medianPx: 25 }));
     r = decideMarkerScale(r.state, report(t, { medianPx: 120 }));
-    r = decideMarkerScale(r.state, report(t, { phoneId: 'q', medianPx: 60 }));
   }
-  assert.equal(r.scale, 2, 'one phone below 90 px keeps the size');
+  assert.equal(r.scale, 2, 'one phone at 25 px keeps the size');
   r = { state: { ...createMarkerScaleState(), scale: 2 } };
   for (let t = 0; t <= 6000; t += 1000) {
-    r = decideMarkerScale(r.state, report(t, { medianPx: 120 }));
     r = decideMarkerScale(r.state, report(t, { phoneId: 'q', tracking: false, medianPx: 0, sinceMarkersMs: 1000 }));
+    r = decideMarkerScale(r.state, report(t, { medianPx: 120 }));
   }
   assert.equal(r.scale, 2, 'a phone that lost tracking keeps the size');
   // Floor at 1.
@@ -165,14 +167,13 @@ test('Markers shrink by 1.12 once every phone has seen them above 90 px for 3 s,
 });
 
 test('grow wins when both rules hold, and a phone that leaves stops counting', () => {
-  let r = { state: { ...createMarkerScaleState(), scale: 1.44 } };
-  for (let t = 0; t <= 3000; t += 1000) {
-    r = decideMarkerScale(r.state, report(t, { medianPx: 120 }));
-    if (t < 3000) r = decideMarkerScale(r.state, report(t, { phoneId: 'q', tracking: false, medianPx: 0, sinceMarkersMs: 1000 }));
-  }
-  r = decideMarkerScale(r.state, report(3000, { phoneId: 'q', tracking: false, medianPx: 0, sinceMarkersMs: 3000 }));
+  // The last change was at 0: the large report at 1000 waits, and the blind one at 2500 meets it.
+  let r = { state: { ...createMarkerScaleState(), scale: 1.44, lastChange: 0 } };
+  r = decideMarkerScale(r.state, report(1000, { medianPx: 120 }));
+  assert.equal(r.changed, false, 'too soon after the last change');
+  r = decideMarkerScale(r.state, report(2500, { phoneId: 'q', tracking: false, medianPx: 0, sinceMarkersMs: 2500 }));
   assert.ok(Math.abs(r.scale - 1.728) < 1e-12, 'the blind phone wins over the large one');
-  r = decideMarkerScale(r.state, { type: 'leave', phoneId: 'q', now: 3100 });
+  r = decideMarkerScale(r.state, { type: 'leave', phoneId: 'q', now: 2600 });
   assert.equal(r.changed, false);
 });
 

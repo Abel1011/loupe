@@ -73,8 +73,9 @@ function paintRects(rects, width, height) {
 }
 
 // ---- what a person checks by hand ------------------------------------------
-// The text is on the page (not drawn in the scene), so it does not change the
-// picture that the phones track by.
+// The text is on the page, not drawn in the scene, so the scene fingerprint
+// never changes with it. The phones still film the panel, so the screen panel
+// stays small and in a corner, like the join panel.
 
 const FONT = '700 30px/1.35 ui-monospace, Consolas, monospace';
 const isPage = (page) => new RegExp(`^/${page}(\\.html)?/?$`).test(globalThis.location?.pathname ?? '');
@@ -128,7 +129,7 @@ export function createPictureTrackingApp({ texture = 'rich', options = null } = 
     screen: {
       background: `rgb(${BACKGROUND},${BACKGROUND},${BACKGROUND})`, // the letterbox matches the scene
       setup(api) {
-        showOnScreen = makeHud('screen', { left: '9%', top: '19%', maxWidth: '60%' });
+        showOnScreen = makeHud('screen', { left: '9%', bottom: '12%', maxWidth: '38%', font: '700 18px/1.3 ui-monospace, Consolas, monospace', padding: '6px 10px' });
         if (showOnScreen) {
           // The panel's text changes about once a second; it is not part of the scene.
           setInterval(() => {
@@ -148,7 +149,10 @@ export function createPictureTrackingApp({ texture = 'rich', options = null } = 
     },
     lens: {
       setup(api) {
-        const show = makeHud('lens', { left: '8px', right: '8px', top: '8px' });
+        const show = makeHud('lens', {
+          left: '8px', maxWidth: '55%', top: 'calc(64px + env(safe-area-inset-top, 0px))',
+          font: '700 15px/1.3 ui-monospace, Consolas, monospace', padding: '6px 10px', background: 'rgba(0, 0, 0, 0.75)',
+        });
         if (show) {
           setInterval(() => {
             const f = api.features['picture-tracking'];

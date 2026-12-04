@@ -6,21 +6,21 @@
 // The frames are rendered the way the Simulated_Camera renders them
 // (lib/sim/simulated-camera.js): 2 x 2 samples per pixel, and gray 70 where
 // the camera sees past the screen. The scene comes from the Feature's own
-// logic (renderFaintScene), with the rest of the scene in the light colour.
+// logic (renderFaintScene), with the rest of the scene in the dark colour.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   loadFeatureLogic, renderFrame, detectMarkers, blockIds, markerCornerPairs, solveHomography, BLOCK_COUNT,
 } from '../../lib/index.js';
 import { createRng, int, bool, homography } from '../rng.js';
-import { windowSetup, FAINT_TEST_SCALE } from './faint-window.js';
+import { windowSetup } from './faint-window.js';
 
 const fm = await loadFeatureLogic('faint-markers');
 
 // The window is the screen canvas: the strip and the Markers along its edges, the 1920 x 1080 scene inside.
 const W = 1920;
 const H = 1080;
-const win = windowSetup(W, H, 1920, 1080, { scale: FAINT_TEST_SCALE });
+const win = windowSetup(W, H, 1920, 1080);
 const VIEWS = 12;
 const SIM_OUTSIDE = 70; // what the Simulated_Camera sees past the screen
 /** Views like a phone held at the screen: landscape or portrait, perspective and roll. */
@@ -40,7 +40,7 @@ function views(seed) {
 }
 
 test('faint-markers: plain Simulated_Camera frames at a Faint_Contrast of 32 are read within 1.0 px RMS', () => {
-  const colors = { dark: '#a8a8a8', light: '#c8c8c8' };
+  const colors = { dark: '#10141c', light: '#30343c' };
   assert.equal(fm.checkFaintColors(colors.dark, colors.light).contrast, 32);
   const options = fm.faintDetectorOptions();
   const scenes = new Map();

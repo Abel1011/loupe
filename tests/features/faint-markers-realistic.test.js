@@ -13,7 +13,7 @@ import {
   loadFeatureLogic, renderFrame, detectMarkers, blockIds, markerCornerPairs, solveHomography, BLOCK_COUNT,
 } from '../../lib/index.js';
 import { createRng, int, bool, homography } from '../rng.js';
-import { windowSetup, FAINT_TEST_SCALE } from './faint-window.js';
+import { windowSetup } from './faint-window.js';
 
 const fm = await loadFeatureLogic('faint-markers');
 const camera = await loadFeatureLogic('realistic-camera');
@@ -21,7 +21,9 @@ const camera = await loadFeatureLogic('realistic-camera');
 // The window is the screen canvas: the strip and the Markers along its edges, the 1920 x 1080 scene inside.
 const W = 1920;
 const H = 1080;
-const win = windowSetup(W, H, 1920, 1080, { scale: FAINT_TEST_SCALE });
+// The Realistic_Camera's blur and noise cost faint Markers a few pixels of range, so these views
+// use one Marker_Size step (x1.2), the first growth the marker-size Feature makes for a blind phone.
+const win = windowSetup(W, H, 1920, 1080, { scale: 1.2 });
 const VIEWS = 12;
 const SIM_OUTSIDE = 70; // what the Simulated_Camera sees past the screen
 const EFFECTS = { blur: 1.0, noise: 6, vignette: 0.3 };
@@ -40,7 +42,7 @@ function views(seed) {
   });
 }
 
-for (const [contrast, colors] of [[32, { dark: '#a8a8a8', light: '#c8c8c8' }], [36, fm.FAINT_DEFAULT_COLORS]]) {
+for (const [contrast, colors] of [[32, { dark: '#10141c', light: '#30343c' }], [36, fm.FAINT_DEFAULT_COLORS]]) {
   test(`faint-markers: Realistic_Camera frames at a Faint_Contrast of ${contrast} are read within 1.5 px RMS`, () => {
     assert.equal(fm.checkFaintColors(colors.dark, colors.light).contrast, contrast);
     const options = fm.faintDetectorOptions();

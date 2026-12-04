@@ -160,3 +160,17 @@ test('showcase hold: dragging moves the object with the finger and keeps its dis
   assert.equal(showcase.dragHold(pose, hold, { x: NaN, y: 0 }, projectorOf(pose)), hold, 'a bad delta changes nothing');
   assert.equal(showcase.dragHold(pose, hold, { x: 10, y: 0 }, () => null), hold, 'no projection changes nothing');
 });
+
+test('blendTransform: the way back starts where the object was shown and ends at rest', async () => {
+  const logic = await loadFeatureLogic('showcase');
+  const from = { position: { x: 900, y: 500, z: 450 }, quaternion: [0, 0, 0.3826834, 0.9238795], scale: 2 };
+  const rest = { position: { x: 700, y: 540, z: -200 }, quaternion: [0, 0, 0, 1], scale: 1 };
+  assert.deepEqual(logic.blendTransform(from, rest, 0).position, from.position);
+  assert.deepEqual(logic.blendTransform(from, rest, 1), logic.checkTransform(rest));
+  const half = logic.blendTransform(from, rest, 0.5);
+  assert.deepEqual(half.position, { x: 800, y: 520, z: 125 });
+  assert.equal(half.scale, 1.5);
+  assert.ok(Math.abs(logic.qAngle(half.quaternion, rest.quaternion) - logic.qAngle(from.quaternion, rest.quaternion) / 2) < 1e-6, 'half the turn');
+  assert.deepEqual(logic.blendTransform(null, rest, 0.3), logic.checkTransform(rest), 'a bad start goes straight to the end');
+  assert.ok(logic.RETURN_MS > logic.FLIGHT_MS, 'the way back is slow enough to see');
+});

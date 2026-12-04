@@ -79,14 +79,28 @@ test('Feature: loupe-features, Property 21: Faint-markers luminance check reject
   assert.ok(accepted > 50 && rejected > 50, `both sides are exercised: ${accepted} accepted, ${rejected} rejected`);
 });
 
-test('the boundary: 32 gray levels pass, 31 do not; the defaults are #a4a4a4 and #c8c8c8 at 36 levels', () => {
+test('the boundary: 32 gray levels pass, 31 do not; the defaults are #10141c and #343840 at 36 levels', () => {
   assert.equal(fm.FAINT_MIN_CONTRAST, 32);
   assert.deepEqual(fm.checkFaintColors('#a8a8a8', '#c8c8c8').contrast, 32);
   assert.throws(() => fm.checkFaintColors('#a9a9a9', '#c8c8c8'), /"#a9a9a9".*"#c8c8c8".*31 gray levels/);
-  assert.deepEqual(fm.faintColors(), { dark: '#a4a4a4', light: '#c8c8c8', contrast: 36 });
+  assert.deepEqual(fm.faintColors(), { dark: '#10141c', light: '#343840', contrast: 36 });
   assert.deepEqual(fm.faintColors({}), fm.faintColors());
+  assert.deepEqual(fm.faintColors({}, '#10141c'), fm.faintColors(), 'the default background gives the default colours');
   assert.equal(fm.luma('#a4a4a4'), 164);
   assert.equal(fm.luma('#c8c8c8'), 200);
+});
+
+test('without colours, the faint colours come from the App background, 36 levels apart', () => {
+  // A dark background is the dark colour, lifted 36 levels on every channel for the light one.
+  assert.deepEqual(fm.colorsFromBackground('#1d2b3a'), { dark: '#1d2b3a', light: '#414f5e' });
+  assert.deepEqual(fm.colorsFromBackground('rgb(0, 0, 0)'), { dark: '#000000', light: '#242424' });
+  // A light background is the light colour, lowered 36 levels for the dark one.
+  assert.deepEqual(fm.colorsFromBackground('#f4f1ea'), { dark: '#d0cdc6', light: '#f4f1ea' });
+  assert.equal(fm.faintColors({}, '#1d2b3a').contrast, 36);
+  assert.equal(fm.faintColors({}, '#f4f1ea').contrast, 36);
+  // Colours the App gives win over the background, and a background the check cannot read falls back to the defaults.
+  assert.deepEqual(fm.faintColors({ dark: '#a8a8a8', light: '#c8c8c8' }, '#1d2b3a'), { dark: '#a8a8a8', light: '#c8c8c8', contrast: 32 });
+  assert.deepEqual(fm.faintColors({}, 'navy'), fm.faintColors());
 });
 
 test('the options: both colours or neither, readable colours, no unknown keys', () => {

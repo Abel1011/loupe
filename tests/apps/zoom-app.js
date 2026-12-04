@@ -57,6 +57,19 @@ export default {
         g.arc(c.x + c.w / 2, c.y + c.h / 2, Math.min(c.w, c.h) / 3, 0, Math.PI * 2);
         g.stroke();
       }
+      // The last tap, so a person sees where a tap on the frozen or zoomed view landed.
+      const last = taps.at(-1);
+      if (last) {
+        const cell = cells(api.scene).find((c) => last.x >= c.x && last.x < c.x + c.w && last.y >= c.y && last.y < c.y + c.h);
+        g.fillStyle = '#ff4d6d';
+        g.beginPath();
+        g.arc(last.x, last.y, 18, 0, Math.PI * 2);
+        g.fill();
+        g.font = '700 64px system-ui, sans-serif';
+        g.textAlign = 'center';
+        g.fillStyle = '#ffd23f';
+        g.fillText(`tap ${taps.length}: cell ${cell ? cell.n : '-'}`, api.scene.width / 2, 70);
+      }
     },
     onTap(event) {
       taps.push({ x: event.x, y: event.y });

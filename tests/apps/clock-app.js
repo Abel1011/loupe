@@ -90,6 +90,7 @@ function status(page) {
 }
 
 const FONT = '700 30px/1.35 ui-monospace, Consolas, monospace';
+const PHONE_FONT = '700 15px/1.3 ui-monospace, Consolas, monospace'; // phone panels: small, so they never cover the aim or the controls
 
 /** The phone's text panel and buttons, only on the real /lens page (null elsewhere, for example in tests). */
 function makeLensHud(buttons) {
@@ -97,8 +98,8 @@ function makeLensHud(buttons) {
   if (!doc?.body || !/^\/lens(\.html)?\/?$/.test(globalThis.location?.pathname ?? '')) return null;
   const box = doc.createElement('div');
   Object.assign(box.style, {
-    position: 'fixed', left: '8px', right: '8px', top: '8px', zIndex: '20', padding: '10px 14px', borderRadius: '10px',
-    background: '#000', color: '#fff', font: FONT, whiteSpace: 'pre-wrap', boxSizing: 'border-box',
+    position: 'fixed', left: '8px', maxWidth: '55%', top: 'calc(64px + env(safe-area-inset-top, 0px))', zIndex: '20', padding: '6px 10px', borderRadius: '8px',
+    background: 'rgba(0, 0, 0, 0.75)', color: '#fff', font: PHONE_FONT, whiteSpace: 'pre-wrap', boxSizing: 'border-box',
   });
   const text = doc.createElement('div');
   box.appendChild(text);
@@ -106,7 +107,7 @@ function makeLensHud(buttons) {
     const b = doc.createElement('button');
     b.setAttribute('type', 'button');
     b.textContent = label;
-    Object.assign(b.style, { display: 'block', width: '100%', minHeight: '64px', marginTop: '10px', font: FONT, background: '#0af', color: '#000', border: '0', borderRadius: '10px' });
+    Object.assign(b.style, { display: 'block', width: '100%', minHeight: '44px', marginTop: '6px', font: PHONE_FONT, background: '#0af', color: '#000', border: '0', borderRadius: '10px' });
     b.addEventListener('click', press);
     box.appendChild(b);
   }

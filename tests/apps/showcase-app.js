@@ -3,7 +3,8 @@
 // screen (z <= 0): a cube and a ball, built with the module the Feature
 // offers (api.features.layer3d.THREE). The screen draws a dark background
 // and, for each object the Feature says is held or dropped, a coloured
-// marker, so a person sees which objects left the screen. Like every app, it
+// marker, so a person sees which objects left the screen. The lens shows a
+// one-line hint on how to touch the objects under them. Like every app, it
 // imports only from lib/index.js and does nothing on import.
 
 import { DEFAULT_SCENE } from '../../lib/index.js';
@@ -13,6 +14,9 @@ export const OBJECTS = Object.freeze([
   Object.freeze({ id: 'cube', rest: Object.freeze({ x: 700, y: 540, z: -200 }), size: 200 }),
   Object.freeze({ id: 'ball', rest: Object.freeze({ x: 1300, y: 540, z: -300 }), size: 150 }),
 ]);
+
+/** The hint the lens draws under the objects, glued to the screen. */
+export const LENS_HINT = 'tap or drag an object to take it out · drag to move · pinch to resize';
 
 /**
  * What the pages saw: the three.js objects of each lens (keyed by that lens's
@@ -62,6 +66,11 @@ export default {
       showcase.add('ball', ball, OBJECTS[1].rest);
       seen.lenses.set(layer, { cube, ball });
     },
-    draw() {},
+    draw(g, api) {
+      g.fillStyle = '#ffffff';
+      g.font = '600 52px system-ui, sans-serif'; // as large as one line across the scene allows
+      g.textAlign = 'center';
+      g.fillText(LENS_HINT, api.scene.width / 2, api.scene.height - 120);
+    },
   },
 };

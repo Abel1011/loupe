@@ -56,6 +56,7 @@ export function describePhone({ question, answer, last }) {
 }
 
 const FONT = '700 30px/1.35 ui-monospace, Consolas, monospace';
+const PHONE_FONT = '700 15px/1.3 ui-monospace, Consolas, monospace'; // phone panels: small, so they never cover the aim or the controls
 const isPage = (page) => new RegExp(`^/${page}(\\.html)?/?$`).test(globalThis.location?.pathname ?? '');
 
 /** The phone's large text panel. Only on the real /lens page (null elsewhere, for example in tests). */
@@ -64,8 +65,8 @@ function makeLensHud() {
   if (!doc?.body || !isPage('lens')) return null;
   const box = doc.createElement('div');
   Object.assign(box.style, {
-    position: 'fixed', left: '8px', right: '8px', top: '8px', zIndex: '20', padding: '10px 14px', borderRadius: '10px',
-    background: '#000', color: '#fff', font: FONT, whiteSpace: 'pre-wrap', boxSizing: 'border-box', pointerEvents: 'none',
+    position: 'fixed', left: '8px', maxWidth: '45%', top: 'calc(64px + env(safe-area-inset-top, 0px))', zIndex: '20', padding: '6px 10px', borderRadius: '8px', // below the Feature's own question banner
+    background: 'rgba(0, 0, 0, 0.75)', color: '#fff', font: PHONE_FONT, whiteSpace: 'pre-wrap', boxSizing: 'border-box', pointerEvents: 'none',
   });
   doc.body.appendChild(box);
   return (lines) => {
@@ -82,7 +83,7 @@ function makeScreenButton(label, press, fx, fy) {
   b.setAttribute('type', 'button');
   b.textContent = label;
   Object.assign(b.style, {
-    position: 'fixed', zIndex: '20', width: '300px', minHeight: '64px', font: FONT, background: '#0af', color: '#000', border: '0', borderRadius: '10px',
+    position: 'fixed', zIndex: '20', width: '220px', minHeight: '48px', font: FONT, background: '#0af', color: '#000', border: '0', borderRadius: '10px',
   });
   b.addEventListener('click', press);
   doc.body.appendChild(b);
@@ -109,8 +110,9 @@ export default {
     setup(api) {
       screenApi = api;
       placeButtons = [
-        makeScreenButton('Open question', () => openNextQuestion(), 0.1, 0.205),
-        makeScreenButton('Close question', () => closeOpenQuestion(), 0.55, 0.205),
+        // In the top corners of the scene, clear of the question text and of every answer box.
+        makeScreenButton('Open question', () => openNextQuestion(), 0.01, 0.01),
+        makeScreenButton('Close question', () => closeOpenQuestion(), 0.79, 0.01),
       ];
     },
     draw(g, api) {

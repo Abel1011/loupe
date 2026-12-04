@@ -11,6 +11,7 @@ import { DEFAULT_SCENE } from '../../lib/index.js';
 // the screen and the scale grows; come close and it shrinks.
 
 const FONT = '700 30px/1.35 ui-monospace, Consolas, monospace';
+const PHONE_FONT = '700 15px/1.3 ui-monospace, Consolas, monospace'; // phone panels: small, so they never cover the aim or the controls
 
 /** The lines the screen shows from the Feature_Api: the scale, the size and each phone's report. */
 export function describeScreen({ scale, size, reports }) {
@@ -37,8 +38,8 @@ function makeLensHud() {
   if (!doc?.body || !/^\/lens(\.html)?\/?$/.test(globalThis.location?.pathname ?? '')) return null;
   const box = doc.createElement('div');
   Object.assign(box.style, {
-    position: 'fixed', left: '8px', right: '8px', top: '8px', zIndex: '20', padding: '10px 14px', borderRadius: '10px',
-    background: '#000', color: '#fff', font: FONT, whiteSpace: 'pre-wrap', boxSizing: 'border-box', pointerEvents: 'none',
+    position: 'fixed', left: '8px', maxWidth: '55%', top: 'calc(64px + env(safe-area-inset-top, 0px))', zIndex: '20', padding: '6px 10px', borderRadius: '8px',
+    background: 'rgba(0, 0, 0, 0.75)', color: '#fff', font: PHONE_FONT, whiteSpace: 'pre-wrap', boxSizing: 'border-box', pointerEvents: 'none',
   });
   doc.body.appendChild(box);
   return (lines) => {
