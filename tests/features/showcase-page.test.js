@@ -767,6 +767,33 @@ test('showcase: with drag, turn and pinch off, a tap still pulls an object out b
   }
 });
 
+test('showcase: dropButton and returnButton leave their buttons out, and giveBack still puts the object back', async () => {
+  const cases = [
+    { options: { dropButton: false }, drop: false, ret: true },
+    { options: { returnButton: false }, drop: true, ret: false },
+    { options: { dropButton: false, returnButton: false }, drop: false, ret: false },
+  ];
+  for (const { options, drop, ret } of cases) {
+    const app = { ...showcaseApp, features: [{ name: 'showcase', options }] };
+    const s = await startSession(app);
+    try {
+      const a = await s.addPhone();
+      a.tap('cube');
+      await until(() => a.api.holding() === 'cube', WAIT, 'cube held');
+      a.run(FLIGHT_FRAMES);
+      assert.equal(a.button('Drop') !== null, drop, `Drop button with ${JSON.stringify(options)}`);
+      assert.equal(a.button('Return') !== null, ret, `Return button with ${JSON.stringify(options)}`);
+      assert.equal(a.api.giveBack(), true, 'giveBack puts the object back without a button');
+      a.run(RETURN_FRAMES);
+      assert.equal(a.state('cube'), 'rest');
+      assert.equal(a.button('Drop'), null);
+      assert.equal(a.button('Return'), null);
+    } finally {
+      s.close();
+    }
+  }
+});
+
 test('showcase: a Held_Object turns with the phone, and with tilt off it keeps its orientation in the room as it follows the phone', async () => {
   const qOf = (pose) => layer3dLogic.quaternionFromMatrix(pose.matrix);
   for (const tilt of [true, false]) {

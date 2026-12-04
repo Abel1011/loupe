@@ -28,13 +28,21 @@ function randomPose(rng) {
 }
 
 test('showcase options: every touch control is on by default, and each one can be turned off', () => {
-  assert.deepEqual(showcase.checkOptions(), { drag: true, turn: true, pinch: true, tilt: true });
+  const all = { drag: true, turn: true, pinch: true, tilt: true, dropButton: true, returnButton: true };
+  assert.deepEqual(showcase.checkOptions(), all);
   assert.deepEqual(showcase.checkOptions({}), showcase.DEFAULT_OPTIONS);
-  assert.deepEqual(showcase.checkOptions({ tilt: false, pinch: false }), { drag: true, turn: true, pinch: false, tilt: false });
+  assert.deepEqual(showcase.checkOptions({ tilt: false, pinch: false }), { ...all, pinch: false, tilt: false });
+});
+
+test('showcase options: the Drop and Return buttons can each be left out', () => {
+  assert.deepEqual(showcase.checkOptions({ dropButton: false }), { drag: true, turn: true, pinch: true, tilt: true, dropButton: false, returnButton: true });
+  assert.deepEqual(showcase.checkOptions({ returnButton: false }), { drag: true, turn: true, pinch: true, tilt: true, dropButton: true, returnButton: false });
+  assert.throws(() => showcase.checkOptions({ dropButton: 'no' }), /showcase: the option "dropButton" must be true or false/);
+  assert.throws(() => showcase.checkOptions({ returnButton: 'no' }), /showcase: the option "returnButton" must be true or false/);
 });
 
 test('showcase options: an unknown name or a value that is not true or false is refused by name', () => {
-  assert.throws(() => showcase.checkOptions({ speed: 2 }), /showcase: unknown option "speed" \(known: drag, turn, pinch, tilt\)/);
+  assert.throws(() => showcase.checkOptions({ speed: 2 }), /showcase: unknown option "speed" \(known: drag, turn, pinch, tilt, dropButton, returnButton\)/);
   assert.throws(() => showcase.checkOptions({ drag: 'yes' }), /showcase: the option "drag" must be true or false/);
   assert.throws(() => showcase.checkOptions({ tilt: 0 }), /"tilt" must be true or false/);
   assert.throws(() => showcase.checkOptions(null), /options must be an object/);

@@ -39,7 +39,7 @@ const API = [
   'startLens', 'openCamera', 'createCameraSource', 'toGray', 'DETECTION_LONG_SIDE', 'attachGestures', 'drawLayer',
   'drawMarker', 'renderMarkerScene', 'renderFrame', 'viewHomography', 'createSimulatedCamera', 'DEFAULT_VIEW', 'startSimulator',
   'createAudio', 'loadApp', 'showError', 'createStatus', 'createMount',
-  'FEATURE_REGISTRY', 'featureChannel', 'loadFeatureLogic',
+  'FEATURE_REGISTRY', 'featureChannel', 'loadFeatureLogic', 'loadThree',
 ];
 
 const FEATURES_DIR = path.join(ROOT, 'lib', 'features');
@@ -142,8 +142,14 @@ test('Features load only on demand: no static edge from lib/index.js or the page
   }
 });
 
+test('loadThree() resolves to the vendored three.js module, on demand', async () => {
+  const THREE = await loupe.loadThree();
+  assert.equal(typeof THREE.Scene, 'function');
+});
+
 test('only the 3D Features import lib/vendor/three', () => {
-  const allowed = ['layer3d', 'showcase'].map((name) => path.join(FEATURES_DIR, name));
+  // lib/index.js is allowed as one file: loadThree() names three.js in a dynamic import().
+  const allowed = [...['layer3d', 'showcase'].map((name) => path.join(FEATURES_DIR, name)), path.join(ROOT, 'lib', 'index.js')];
   const sources = [...filesUnder(path.join(ROOT, 'lib')), ...filesUnder(path.join(ROOT, 'tests', 'apps'))]
     .filter((f) => /\.m?js$/.test(f) && !inside(f, path.join(ROOT, 'lib', 'vendor')));
   for (const file of sources) {
@@ -152,7 +158,7 @@ test('only the 3D Features import lib/vendor/three', () => {
     for (const [, spec] of code.matchAll(/(?:from\s*|import\s*\(?\s*)['"`]([^'"`]+)['"`]/g)) {
       if (!spec.startsWith('.')) continue;
       if (!inside(path.resolve(path.dirname(file), spec), THREE_DIR)) continue;
-      assert.ok(allowed.some((dir) => inside(file, dir)), `${path.relative(ROOT, file)} imports ${spec}`);
+      assert.ok(allowed.some((p) => inside(file, p)), `${path.relative(ROOT, file)} imports ${spec}`);
     }
   }
 });
