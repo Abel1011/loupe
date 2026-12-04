@@ -311,3 +311,19 @@ test('the big button reads "In use" on the empty place of an object in another h
   buttons[0].onPress();
   assert.deepEqual(asked, ['rosetta']);
 });
+
+test('importing the app starts no work', async () => {
+  let frames = 0;
+  const saved = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = () => {
+    frames++;
+    return 0;
+  };
+  try {
+    const fresh = await import(`./app.js?fresh=${Date.now()}`);
+    assert.equal(typeof fresh.default.lens.setup, 'function');
+    assert.equal(frames, 0, 'no frame was asked for on import');
+  } finally {
+    globalThis.requestAnimationFrame = saved;
+  }
+});

@@ -125,7 +125,7 @@ export function cardWidth(viewWidth) { ... }
 // - else aimed is an Object_Id and not aimedTaken: 'Pull out' (enabled).
 // - else aimed is an Object_Id and aimedTaken: 'In use' (disabled).
 // - else (aimed is null): 'Aim at an object' (disabled).
-export function actionLabel({ aimed, aimedTaken, heldId }) { ... }
+export function actionLabel({ tracking, aimed, aimedTaken, heldId }) { ... }
 
 // HINTS, PUT_BACK_MESSAGES, LANGUAGE_NAMES: plain objects keyed by Language_Code
 // (fallback 'en' applied by the caller the same way as cardFor), Requirement 12.1, 12.3, 12.4, 12.6.
@@ -148,7 +148,7 @@ export function actionLabel({ aimed, aimedTaken, heldId }) { ... }
 #### 3D on the Screen_Page
 
 ```js
-let three = null;       // { renderer, scene, camera, picture, objects: Map<id, { group, angle }> }
+let three = null;       // { renderer, scene, camera, objects } (each render is drawn right after it is made)
 let loadFailed = false;
 
 function ensureThree(g) {
@@ -173,20 +173,18 @@ function ensureThree(g) {
       scene.add(group);
       objects.set(id, { group, angle: Math.random() * 6 });
     }
-    const picture = doc.createElement('canvas');
-    picture.width = picture.height = 360;
-    three = { renderer, scene, camera, picture, objects };
+    three = { renderer, scene, camera, objects };
   }).catch(() => { loadFailed = true; });   // Requirement 5.3 fallback
 }
 ```
 
 `loadThree()` is async and `draw` cannot await inside a frame, so `ensureThree` is fire-and-forget: it runs once and later `draw` calls find `three` set or still `null`.
 
-Each `draw`, once `three` exists, for each Object_Id on the Shelf: add `0.35 * dt` to its `angle` (`dt` in seconds from consecutive `time` values), show only that group with `rotation.y = angle`, call `renderer.render(scene, camera)`, clear `picture` and copy the renderer's canvas into it, then `g.drawImage(picture, x - side / 2, y - side / 2, side, side)` with `side = 2 * 900 * tan(15 degrees)` (about 482) at its Object_Place (Requirement 5.1, 5.2, 5.4). A held object is skipped and gets the Taken_Out_Mark instead. Before `three` is ready, or after `loadFailed`, each place shows a silhouette in its Object_Colour so the Shelf, Board, plates and title stay drawn (Requirement 5.3). Three small models rendered at 360 by 360 pixels is a light load for a laptop GPU.
+Each `draw`, once `three` exists, for each Object_Id on the Shelf: add `0.35 * dt` to its `angle` (`dt` in seconds from consecutive `time` values), show only that group with `rotation.y = angle`, call `renderer.render(scene, camera)`, then `g.drawImage(renderer.domElement, x - side / 2, y - side / 2, side, side)` with `side = 2 * 900 * tan(15 degrees)` (about 482) at its Object_Place (Requirement 5.1, 5.2, 5.4). A held object is skipped and gets the Taken_Out_Mark instead. Before `three` is ready, or after `loadFailed`, each place shows a silhouette in its Object_Colour so the Shelf, Board, plates and title stay drawn (Requirement 5.3). Three small models rendered at 360 by 360 pixels is a light load for a laptop GPU.
 
 ### `app.js` — lens
 
-- `setup(api)`: reads `api.features.layer3d` and `api.features.showcase`. If `layer3d.webgl === false` (`'off'`/`'unavailable'` per its own `state`/`webgl` getters), shows a message naming the missing 3D support (Requirement 4.4) and returns early — the Hint_Pill, Reticle and Card_Panel all depend on a 3D object to aim at or hold, so with no 3D there is nothing further the lens can usefully draw; this is the one place the requirements leave the "degraded layout" open (see "Decisions"). Otherwise:
+- `setup(api)`: reads `api.features.layer3d` and `api.features.showcase`. If there is no `THREE` or no `showcase`, it shows the short message "3D is not available on this phone" and adds nothing. If `layer3d.webgl === false` (no WebGL 2), it shows the same message (Requirement 4.4) and still builds the Case and the objects, so the button, the aim test and the cards keep working while the layer draws nothing. Otherwise:
   1. Builds `buildCase(api.features.layer3d.THREE)` and adds it with `layer3d.add(caseGroup)` (Requirement 6.1).
   2. Builds the three objects with `models.js`, using `layer3d.THREE`, and adds each with `showcase.add(id, object3d, restingPosition)` (Requirement 7.1-7.2 go through `showcase`'s own tap/drag handling — the app's `onTap`/`onDrag` are not used, per Requirement 7.12's "no `aim` Feature" and the existing `showcase` design already turning a tap or a drag-that-starts-on-an-object into a take-out).
   3. Keeps a `Map` from `id` to `{ object3d, restingPosition }` for the Part B reset and for the Reticle/Action_Button hit test below.
@@ -206,7 +204,7 @@ Each `draw`, once `three` exists, for each Object_Id on the Shelf: add `0.35 * d
 
 **Glow.** The app owns the three.js group it gives to `showcase.add`, so it adds a `THREE.Sprite` child to each: a 128 by 128 radial gradient canvas texture (white at the centre to transparent), tinted with the Object_Colour, additive blending, `depthWrite: false`, opacity 0, scaled to 3.2 times the object's radius divided by the object's current scale. The glow wraps the object and turns and moves with it.
 
-`showcase` keeps its own hit test (`pick`, `hitDistance`) private, so the app repeats an approximate version of it to find the Aimed_Object: for each `id` the app added, project its three.js object's current position with `layer3d.project(point)` to CSS px, and compare the distance to the Reticle's own CSS point against a fixed threshold (36 px, the same `MIN_HIT_PX` `showcase` itself uses, re-declared locally since `lib/index.js` does not export it (the Feature file does, but an app imports only from `lib/index.js`) — a literal copy of a private constant, acceptable because it is a presentation threshold, not a correctness-critical one: a wrong Aimed_Object only changes which hint or render highlight shows, never which object `showcase.ask` actually grants, since the app always asks for the id `showcase.ask(id)` the button computed as aimed and `showcase` itself re-validates it). The nearest `id` with `showcase.stateOf(id)` in `{'rest', 'dropped'}` within the threshold is `aimed`; the nearest one in state `'taken'` within the threshold, when no `'rest'`/`'dropped'` one qualifies, sets `aimedTaken = true` instead (Requirement 7.6).
+`showcase` keeps its own hit test (`pick`, `hitDistance`) private, so the app repeats an approximate version of it to find the Aimed_Object: for each `id` the app added, project its three.js object's position with `layer3d.project(point)` to CSS px (for an object in another phone's hand, which is hidden on this phone, its empty place on the shelf at z −330), and compare the distance to the view's centre with the larger of 36 px (showcase's own `MIN_HIT_PX`) and the object's projected radius. The nearest object within reach is `aimed`, whatever its state; `aimedTaken` is true when it is in another phone's hand, so the button reads "In use" (Requirement 7.6). While this phone holds an object nothing is aimed (Requirement 8.5). A wrong Aimed_Object only changes the button label and the glow; `showcase.ask` re-validates the id it is given.
 
 ### Keeping `logic.js`'s Holder book in step (screen)
 
@@ -227,7 +225,7 @@ KnotGroups = { hundreds: number, tens: number, units: number }   // each 0..9
 - `cardFor` throws `TypeError` naming the Object_Id when it is not one of `OBJECT_IDS` (Requirement 17.7); falls back to English for an unknown language, never throwing for that (Requirement 9.4, 18.2).
 - `fadeState` never throws: anything other than `null` or an Object_Id is "nothing held" (Requirement 17.8).
 - `knotsFor` throws `TypeError` naming the value when it is not an integer 0..999 (Requirement 17.9); `numberFromKnots` is total over any `KnotGroups`-shaped object (it is only ever called with one `knotsFor` produced).
-- If `layer3d` is `unavailable` or has no WebGL on the lens, the message shows and the app returns early from `setup` with no 3D content added (Requirement 4.4); `showcase` would itself fail to start without `layer3d` (its `startLens` throws when `ctx.features?.layer3d` is missing), degrading to `api.features.showcase = { state: 'unavailable', error }` automatically.
+- If `layer3d` has no WebGL on the lens, the message shows and the app keeps running with the Case and objects built but not drawn (Requirement 4.4); `showcase` would itself fail to start without `layer3d` (its `startLens` throws when `ctx.features?.layer3d` is missing), degrading to `api.features.showcase = { state: 'unavailable', error }` automatically, and then the app adds nothing.
 - If `loadThree()` rejects, or the offscreen `webgl2` context cannot be made, on the screen, `loadFailed` is set once and every later `draw` keeps painting the Shelf, Board, title and Brass_Plates with the Object_Colour silhouette fallback instead of a 3D render (Requirement 5.3).
 - Action_Button handlers never let a `showcase.ask`/`giveBack` exception surface: both already return `false` for a refused request rather than throwing.
 

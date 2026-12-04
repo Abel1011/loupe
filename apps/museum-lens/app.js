@@ -66,12 +66,15 @@ const plateText = (id, language) => {
   return `${card.name} · ${card.date}`;
 };
 
-/** A rounded pill of text, `top` below the top of the view, centred on `cx`. */
+/** A rounded pill of text, `top` below the top of the view, centred on `cx`; a long text shrinks to fit the view. */
 function drawPill(g, text, cx, top, { height = 38, size = 18, weight = 'bold', fill = 'rgba(0,0,0,.6)', color = '#ffe6c2' } = {}) {
   g.font = `${weight} ${size}px ${SANS}`;
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
-  const w = g.measureText(text).width + 32;
+  const room = 2 * cx - 24; // the view's width less a 12 px margin on each side
+  const natural = g.measureText(text).width + 32;
+  if (natural > room && room > 0) g.font = `${weight} ${Math.max(11, Math.floor((size * (room - 32)) / (natural - 32)))}px ${SANS}`;
+  const w = Math.min(natural, Math.max(room, 0)) || natural;
   roundRect(g, cx - w / 2, top, w, height, height / 2);
   g.fillStyle = fill;
   g.fill();
@@ -291,7 +294,7 @@ function screenDraw(g, api, time) {
 // ---- the lens ---------------------------------------------------------------------
 
 const lensStates = new WeakMap();
-const MISSING_3D = '3D is not available on this phone, so the museum cannot be shown. The rest of the app keeps working.';
+const MISSING_3D = '3D is not available on this phone';
 const POINT_AT_SCREEN = 'Point at the screen to see your object again';
 const FADE_EASE = 0.2;
 const GLOW_OPACITY = 0.55;
@@ -356,9 +359,20 @@ function lensSetup(api) {
       }));
       sprite.visible = false;
       sprite.renderOrder = 10;
+      // An empty box: showcase sizes its touch area from the group's box, and the glow must not widen it.
+      sprite.geometry = sprite.geometry.clone();
+      sprite.geometry.boundingBox = new THREE.Box3();
       group.add(sprite);
       st.showcase.add(id, group, { x: place.x, y: place.y, z: REST_Z });
-      st.objects[id] = { id, group, sprite, materials, fade: 1, glow: 0, place };
+      // The soft shadow on the board line under the object while it is out (Requirement 6.7).
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(place.radius * 0.8, 40),
+        new THREE.MeshBasicMaterial({ map: glowTexture, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }),
+      );
+      shadow.rotation.x = Math.PI / 2;
+      shadow.visible = false;
+      st.layer.add(shadow);
+      st.objects[id] = { id, group, sprite, shadow, materials, fade: 1, glow: 0, place };
     }
     st.ready = true;
     const language = api.features?.language;
@@ -432,6 +446,13 @@ function frame(st, time) {
       entry.group.scale.set(1, 1, 1);
       entry.group.visible = true;
     }
+    // The shadow follows the held object on the board line, fainter the higher it rises.
+    const out = showcase.stateOf(id) === 'held';
+    const rise = BOARD_TOP - entry.group.position.y;
+    const shade = out ? 0.55 * Math.max(0, Math.min(1, 1 - (rise - 150) / 600)) : 0;
+    entry.shadow.visible = shade > 0.01;
+    entry.shadow.material.opacity = shade;
+    if (out) entry.shadow.position.set(entry.group.position.x, BOARD_TOP - 1, entry.group.position.z);
     const target = faded[id] ? FADE_OPACITY : 1;
     if (entry.fade !== target) {
       entry.fade += (target - entry.fade) * FADE_EASE;

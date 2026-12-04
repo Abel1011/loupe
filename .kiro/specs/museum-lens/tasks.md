@@ -109,7 +109,7 @@ Rules that apply to every task:
 
 - [x] 4. Screen part of `app.js`
   - [x] 4.1 Create the app module, the Features list and the painted Shelf
-    - Export one default module with `id: 'museum-lens'`, a 1600 by 900 `scene`, `look` with `paper` #ece6d8 and `background` #0c1d22, and `features: ['thumb', 'layer3d', { name: 'showcase', options: { dropButton: false, returnButton: false } }, 'language', 'zoom', 'numbers']`. Import only from `lib/index.js`, `./logic.js` and `./models.js`. Importing starts no work and audio stays off.
+    - Export one default module with `id: 'museum-lens'`, a 1600 by 900 `scene`, `screen.paper` #ece6d8 and `screen.background` #0c1d22, and `features: ['thumb', 'layer3d', { name: 'showcase', options: { dropButton: false, returnButton: false } }, 'language', 'zoom', 'numbers']`. Import only from `lib/index.js`, `./logic.js` and `./models.js`. Importing starts no work and audio stays off.
     - Screen `draw`: the background gradient (#1f4650 to #0b1c21), the faint circles every 48 units in rgba(190,230,235,.06), the warm glow from y 330 to the Board, the Board bands and shadow, the title, the "Being read in: ..." pill from `api.features.language.languages()` and the steps bar, each with the exact values of Requirements 2.2, 2.3, 2.8 and 3.2 to 3.5.
     - Draw each Brass_Plate in English from `cardFor(id, 'en')`: Georgia bold 15, plate #c9a25a, text #2a1a08, width `plateWidth(textWidth)`, shape and placement as Requirement 3.9 says.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.1, 2.2, 2.3, 2.4, 2.5, 2.8, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
@@ -140,7 +140,7 @@ Rules that apply to every task:
 
   - [x] 5.3 Reticle, glow and Action_Button
     - Draw the Reticle on the view overlay at the view centre with the shape of Requirement 8.6, in `OBJECT_COLOURS[aimed]` or rgba(255,255,255,.85). Ease each glow sprite toward 0.55 when its object is aimed or held by this phone, else toward 0. While holding there is no Aimed_Object.
-    - Find the Aimed_Object: project each object with `layer3d.project`, take the nearest to the Reticle point within a local 36 px threshold whose `showcase.stateOf` is `'rest'` or `'dropped'` as `aimed`, and set `aimedTaken` when only a `'taken'` one is in range.
+    - Find the Aimed_Object: project each object with `layer3d.project` (an object in another phone's hand at its empty place on the shelf) and take the nearest to the view's centre within the larger of 36 px and its projected radius, whatever its state; set `aimedTaken` when it is in another phone's hand. Nothing is aimed while holding.
     - Keep one `api.buttonSlot({ label, icon, size: 'big', color, onPress })` showing `actionLabel({ tracking: api.tracking(), aimed, aimedTaken, heldId })`, with the icon ↩ for "Back". The slot has no `update` and no `disabled`, so remove it and create a new one only when the label changes. For "Point at the screen", "In use" and "Aim at an object" use a grey `color` and an `onPress` that does nothing. For "Pull out" the press calls `showcase.ask(aimed)`. For "Back" the press calls `showcase.giveBack()`. While holding, ignore a second take-out. Show no Drop and no Return control, and call `showcase.drop()` nowhere. Keep the labels in English.
     - While not tracking and holding an object, show "Point at the screen to see your object again" on the overlay.
     - _Requirements: 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.13, 7.14, 8.1, 8.2, 8.3, 8.5, 8.6, 9.7, 10.1, 10.3_
