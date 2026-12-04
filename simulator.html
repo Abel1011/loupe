@@ -6,13 +6,19 @@
   <title>Loupe simulator</title>
   <link rel="stylesheet" href="/lib/ui/loupe.css">
   <style>
-    body.loupe-sim { display: flex; gap: 24px; align-items: flex-start; padding: 24px; box-sizing: border-box; height: auto; min-height: 100%; }
-    .loupe-sim-screen { flex: 1 1 auto; min-width: 0; }
+    body.loupe-sim { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding: 24px; box-sizing: border-box; height: auto; min-height: 100%; }
+    .loupe-sim-screen { flex: 1 1 480px; min-width: 0; position: relative; }
     .loupe-sim-screen iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; background: #000; }
-    .loupe-sim-phone-pane { flex: 0 0 270px; }
+    .loupe-sim-outline { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+    .loupe-sim-phone-pane { flex: 0 0 auto; }
+    .loupe-sim-phones { display: flex; gap: 12px; }
+    .loupe-sim-phone-name { font-size: 12px; margin-bottom: 4px; }
     .loupe-sim-phone { position: relative; width: 270px; height: 480px; overflow: hidden; border-radius: 24px; border: 8px solid #333; background: #000; }
-    .loupe-sim-controls { margin-top: 12px; display: grid; gap: 6px; font-size: 14px; }
+    .loupe-sim-selected .loupe-sim-phone { border-color: #7a7a7a; }
+    .loupe-sim-controls { margin-top: 12px; display: grid; gap: 6px; font-size: 14px; max-width: 270px; }
     .loupe-sim-control { display: grid; gap: 2px; }
+    .loupe-sim-presets, .loupe-sim-gestures { display: flex; flex-wrap: wrap; gap: 6px; }
+    .loupe-sim-blow { touch-action: none; user-select: none; }
   </style>
 </head>
 <body class="loupe-sim">
