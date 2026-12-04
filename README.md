@@ -25,7 +25,7 @@ npm start
 The server listens on port 3000 (set `PORT` to change it) and prints two addresses:
 
 - **Screen page:** `http://localhost:3000/screen?app=/tests/apps/counter-app.js`. Open it on the big screen.
-- **Simulator:** `http://localhost:3000/simulator?app=/tests/apps/counter-app.js`. The screen and a simulated phone side by side, to develop without a phone. Drag on the phone to touch, Shift + drag to pinch, Alt + drag to twist, right drag or the wheel to move the camera. Pressing or turning the wheel on a phone selects it, and the panel below the phones drives the selected phone:
+- **Simulator:** `http://localhost:3000/simulator?app=/tests/apps/counter-app.js`. The screen and a simulated phone side by side, to develop without a phone. The phone is laid out at a real phone's size (412 x 732 CSS px) and shown smaller, so an app's controls sit as they will on a phone. Drag on the phone to touch, Shift + drag to pinch, Alt + drag to twist, right drag or the wheel to move the camera. Pressing or turning the wheel on a phone selects it, and the panel below the phones drives the selected phone:
   - **+ Second phone** adds another phone in the same room, up to three, and a selector picks which one the panel drives.
   - **Distance**, **Turn**, **Tilt** and **Rotate** sliders move the camera, and the presets **Front**, **Close to a corner**, **Steep angle** and **Far** jump to a pose.
   - **Landscape** turns the selected phone on its side: a wide view and a wide camera picture, as a real phone held sideways.

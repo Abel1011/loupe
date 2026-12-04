@@ -13,8 +13,9 @@
     .loupe-sim-phone-pane { flex: 0 0 auto; }
     .loupe-sim-phones { display: flex; gap: 12px; }
     .loupe-sim-phone-name { font-size: 12px; margin-bottom: 4px; }
-    .loupe-sim-phone { position: relative; width: 270px; height: 480px; overflow: hidden; border-radius: 24px; border: 8px solid #333; background: #000; }
-    .loupe-sim-phone.landscape { width: 480px; height: 270px; }
+    /* A phone at a real phone's size in CSS px (412 x 732), shown at 62%: its controls are laid out as on a phone. */
+    .loupe-sim-phone { --s: 0.62; position: relative; width: 412px; height: 732px; overflow: hidden; border-radius: 38px; border: 12px solid #333; background: #000; transform: scale(var(--s)); transform-origin: 0 0; margin: 0 calc(436px * (var(--s) - 1)) calc(756px * (var(--s) - 1)) 0; }
+    .loupe-sim-phone.landscape { width: 732px; height: 412px; margin: 0 calc(756px * (var(--s) - 1)) calc(436px * (var(--s) - 1)) 0; }
     .loupe-sim-selected .loupe-sim-phone { border-color: #7a7a7a; }
     .loupe-sim-controls { margin-top: 12px; display: grid; gap: 6px; font-size: 14px; max-width: 270px; }
     .loupe-sim-control { display: grid; gap: 2px; }
