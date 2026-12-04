@@ -2,14 +2,14 @@
 
 ## Overview
 
-This design turns the 22 requirements of `loupe-features` into a concrete architecture that adds the 14 capabilities of the requirements, built as 17 optional App Features plus the Simulator Feature `realistic-camera`, to the Loupe template built in `loupe-core`, without a build step, without npm dependencies, and with one approved vendored dependency (three.js).
+This design turns the 27 requirements of `loupe-features` into a concrete architecture that adds the capabilities of the requirements, built as 19 optional App Features (the last two, `language` and `aim`, were added after the first design) plus the Simulator Feature `realistic-camera`, to the Loupe template built in `loupe-core`, without a build step, without npm dependencies, and with one approved vendored dependency (three.js).
 
 The design is deliberately split in two halves, matching the build order of assumption A4:
 
 1. **Extension points (Requirements 1–7).** A fixed `Feature_Registry`, a `features` field on the App_Contract, a `Feature_Loader` driven by dynamic `import()`, and a set of `Feature_Hooks` on the Screen_Page, the Lens_Page, the Simulator and the Room_Client. These are the only shared files that change. They are specified precisely so that, once built, each Feature touches only its own folders, Test_App and tests (Req 7.10).
 2. **The Features (Requirements 8–21).** Each Feature lives in `lib/features/<name>/` (browser) and `lib/core/features/<name>/` (pure logic), talks on its own `loupe:<name>` channel, and reaches the App through `api.features[<name>]`.
 
-Everything pure runs in Node and is tested directly; everything browser-facing is driven through page handles and the fake DOM the template already uses (`tests/fake-dom.js`). Property-based tests use the seeded generator in `tests/rng.js` (no fast-check). The relay in `server.mjs` gets one app-agnostic change during the extension points: a Host may remove a Retained_Message by channel and key (Req 6.9, §6). After that it needs no change for any Feature (Req 6.7).
+Everything pure runs in Node and is tested directly; everything browser-facing is driven through page handles and the fake DOM the template already uses (`tests/fake-dom.js`). Property-based tests use the seeded generator in `tests/rng.js` (no fast-check). The relay in `server.mjs` gets one app-agnostic change during the extension points: a Host may remove a Retained_Message by channel and key (Req 6.9, §6). After that it needs no change for any Feature (Req 6.7). A later, Feature-agnostic change lets one Room hold up to three screens (Requirement 25, §"Several screens in one Room").
 
 Every timing target is measured on the development laptop in Node (decision D11); the user checks the numbers on real phones with the Measurement_Run.
 
@@ -49,8 +49,9 @@ The requirements left several numbers to the design. Each decision below is stat
 4. **Marker_Scale and the Marker layout (D6, A15–A18, Req 14).**
    - **Scale.** `Marker_Size = markerSize(W, H, { scale, projector })` of the window in device pixels: `round(min(W, H) · base · scale / 6) · 6` with `base` 0.068 (0.10 for a projector), kept between 36 and `floor(min(W, H) · 0.22 / 6) · 6`; `scale` runs from 1 to 2.6, starting at 1. At scale 1 this is `markerSize(W, H)` of `loupe-core`. A grow step multiplies the scale by **1.2** (capped at 2.6), a shrink step divides it by **1.12** (floored at 1). From 1, the grow steps are 1, 1.2, 1.44, 1.728, 2.074, 2.488, 2.6. There are no fixed percentage steps and no special 16-Marker frame.
    - **Grow rule (Req 14.4, A15, A17).** Grow when any connected Phone has gone 2.5 s without finding Markers, or reports a median Marker side below **18** Detection_Picture pixels. "Without finding Markers" is counted only while the Marker_Frame is shown, so hidden markers under Picture_Tracking never make them grow.
-   - **Shrink rule (Req 14.5, A16).** Shrink when every tracking Phone has reported a median Marker side above **90** pixels continuously for **3 s** and no Phone reports Tracking_Lost. Grow wins when both rules hold.
-   - **Rate (Req 14.10, A16).** At most one change every **2.5 s**. After a grow, a Phone that still finds nothing triggers the next grow 2.5 s later.
+   - **Shrink rule (Req 14.5, A16).** Shrink when every connected Phone tracks the screen and reported a median Marker side above 30 Detection_Picture pixels in its latest report since the last change, so the Markers settle just big enough for the farthest Phone (30 / 1.12 stays above 18, so they never bounce). A Phone that does not see the screen holds the size, so a blind Phone and a close one never make the Markers grow and shrink in turn. Grow wins when both rules hold.
+   - **Stale reports and keys (Req 14.12, 14.13).** A report older than `STALE_MS` = 5 s is left out of both rules. The `+`/`=` and `-`/`−` keys on the Screen_Page call `stepMarkerScale(state, up, now)`, which multiplies by 1.2 (cap 2.6) or divides by 1.12 (floor 1), sets `lastChange = now` and clears every Phone's `largeSince`; so a step by hand counts as a change and the automatic rule waits 1.5 s before it follows the Phones again. The key handler ignores keys meant for a text field and keys with Ctrl, Alt or Meta (A24).
+   - **Rate (Req 14.10, A16).** At most one change every **1.5 s**, so shrinking back from 2.6 takes about 13 s. After a grow, a Phone that still finds nothing triggers the next grow 2.5 s later, because its time without Markers counts from the change.
    - **Layout (Req 14.3, 14.8, 14.11, A18).** `markerLayout(w, h, blockIndex, size, { faint })` is pure and lays out a rectangle `w x h`: the screen's window (Adjustment 12), not the scene. With the quiet zone `q = size/6` the strip is `strip = size + 2q` deep (plus `0.75·size` with `faint`), and the marker centres lie on the strip's centre line, `strip/2` in from every edge. Along an edge the centres run from one corner centre to the next, a span `E − strip`; two neighbouring quiet-zone boxes (side `4·size/3`) do not overlap when the centres are at least `4·size/3` apart, so `fit(E) = floor((E − strip) / (4·size/3)) + 1` Markers fit on an edge and are spaced evenly, corners included. The frame has at most 24 Markers, that is 12 gaps (`nx − 1` along the top, `ny − 1` down a side). With `gx = fit(W) − 1` and `gy = fit(H) − 1`:
      - if `gx + gy ≤ 12`, every edge takes its fit (`nx = gx + 1`, `ny = gy + 1`);
      - otherwise the 12 gaps are shared in proportion to the two spans: `gx′ = clamp(round(12·(W − strip) / (W + H − 2·strip)), 1, gx)`, `gy′ = 12 − gx′`, and when `gy′` exceeds `gy` it is limited to `gy` and `gx′` takes the rest;
@@ -84,13 +85,17 @@ The requirements left several numbers to the design. Each decision below is stat
     - Targets on this laptop in Node: median ≤ **17 ms** per 540×960 frame while tracking (target 11–17), First_Search median < **85 ms**, median Reprojection_Error of the inliers ≤ **1.2 px** (target about 1). Markers return when a Phone has not found the screen by picture for **2.5 s** (A17).
     - `picture-tracking` requires no other Feature. It uses the scene render function of Req 3.5 and the scene change check from `lib/core/features/parts.js`, which is shared Core code (A20, Req 15.21). The Feature_Registry lists `requires: []`.
 
-12. **Faint_Markers contrast (D8, A19, Req 15.9, 15.10, 15.12, 15.13).** Faint_Contrast is the difference in Rec. 601 luma (`0.299 R + 0.587 G + 0.114 B`, 0–255) between the two colours. The default pair is `#a4a4a4` (luma 164) and `#c8c8c8` (luma 200), a contrast of **36**. The minimum is **32**: below it the options are rejected with an error naming both colours and the measured contrast, never raised silently. The Detector defaults stay unchanged (`offset 7, minContrast 15, minEdgeContrast 8`); the `faint-markers` lens part sets them explicitly through the Detector options hook and never lowers them. §15 gives the contrast budget under the Realistic_Camera. *Light band (geometry).* The dark surround of the screen pulls the Detector's local mean below the faint dark gray when a Marker's quiet zone reaches the window edge. While faint colours are on, the strip is therefore `0.75 · size` deeper than the regular `size + 2·size/6` (`stripDepth(size, { faint: true })`, `FAINT_EXTRA` = 0.75) and the Markers stay centred in it, so `0.375 · size` of light margin lies outside each quiet zone. The screen turns this on with `ctx.markerFrame.setFaint(true)` (the Feature does it with `setColors`) and tells the phones with `faint: true` in the `marker-frame` message. The strip is the same for every Marker colour; there is no separate band and no `setBand`. With faint colours the strip is the light faint colour (the paper) and the Markers are the dark one (`setColors(dark, light)` sets both; `light` defaults to the App's `screen.paper`). The margin is about 15 picture pixels at the least: a faint Marker of 27 px in the Simulator's picture (Marker_Scale about 2.07 on 1920×1080) is read within 0.3 px RMS, one of 20 px is not; the marker-size Feature grows the Markers when no phone sees them, and the faint tests set the window up at that scale (`FAINT_TEST_SCALE`, tests/features/faint-window.js).
+12. **Faint_Markers contrast (D8, A19, Req 15.9, 15.10, 15.12, 15.13).** Faint_Contrast is the difference in Rec. 601 luma (`0.299 R + 0.587 G + 0.114 B`, 0–255) between the two colours. Without colours the pair comes from the App's `screen.background`, a contrast of **36**: a dark background (luma below 150) is the dark colour and the light one is 36 levels above it on every channel; a light background is the light colour and the dark one is 36 levels below (`colorsFromBackground`). The default background `#10141c` gives `#10141c` and `#343840`. Taking the colours from a dark background keeps the dark surroundings of a real screen (bezel, room) from looking darker than the Markers to the Detector's local threshold: in the Simulator's picture faint Markers on `#10141c` are read from 12 px, like black ones, where a mid-gray pair such as `#a4a4a4`/`#c8c8c8` needed 34 px. The Feature reads the background from `ctx.look.background` (the Feature_Context carries the App's `look`); when that is a CSS colour the check cannot parse (a colour name), `faintColors` falls back to `FAINT_DEFAULT_COLORS`, `#10141c` and `#343840`. The minimum is **32**: below it the options are rejected with an error naming both colours and the measured contrast, never raised silently. The Detector defaults stay unchanged (`offset 7, minContrast 15, minEdgeContrast 8`); the `faint-markers` lens part sets them explicitly through the Detector options hook and never lowers them. §15 gives the contrast budget under the Realistic_Camera. *Light band (geometry).* The dark surround of the screen pulls the Detector's local mean below the faint dark gray when a Marker's quiet zone reaches the window edge. While faint colours are on, the strip is therefore `0.75 · size` deeper than the regular `size + 2·size/6` (`stripDepth(size, { faint: true })`, `FAINT_EXTRA` = 0.75) and the Markers stay centred in it, so `0.375 · size` of light margin lies outside each quiet zone. The screen turns this on with `ctx.markerFrame.setFaint(true)` (the Feature does it with `setColors`) and tells the phones with `faint: true` in the `marker-frame` message. The strip is the same for every Marker colour; there is no separate band and no `setBand`. With faint colours the strip is the light faint colour (the paper) and the Markers are the dark one (`setColors(dark, light)` sets both; `light` defaults to the App's `screen.paper`). The plain faint tests run at Marker_Scale 1. The Realistic_Camera's blur and noise cost faint Markers a few pixels of range, so the realistic faint tests use one Marker_Size step (×1.2), the first growth the marker-size Feature makes for a blind phone.
 
-   *Frame geometry (screen.paper, screen.background).* The frame is drawn around the whole window (the screen canvas, in device pixels), not on the scene. `side = markerSize(W, H, { scale, projector })` = `round(min(W, H) · base · scale / 6) · 6` with `base` = 0.068 (0.10 on a projector, the `projector` start option or URL parameter), kept between 36 and `floor(min(W, H) · 0.22 / 6) · 6`; the quiet zone is `q = side / 6`; `strip = side + 2q`, plus `0.75 · side` while faint colours are on. `inner = { x: strip, y: strip, w: W − 2·strip, h: H − 2·strip }` and the scene keeps its aspect ratio, `s = min(inner.w / sceneW, inner.h / sceneH)`, centred in `inner`. The page paints the whole canvas in the paper colour, `inner` in the App's background colour, the scene (clipped to the scene rectangle), then the Markers in ink on paper. The strip holds the Markers centred on its middle line, evenly spaced (corners included), at most 24 in all (`markerLayout`, Adjustment 4); there is no cap on the scale other than the 22% limit on the side. Examples: 1366×768 gives side 54, strip 72, a 1109×624 scene and 24 Markers (a 711×400 scene and 18 Markers at scale 2.6); 1920×1080 gives side 72, strip 96 and a 1579×888 scene. The App declares the colours as optional `screen.paper` (CSS colour of the strip and of the Markers' light colour, default `#fff`) and `screen.background` (CSS colour of the letterbox, default `#10141c`; the Test_Apps set their own scene colour); `validateApp` checks them (a non-empty string) and returns them as `app.look = { paper, background }`. Marker positions are scene coordinates that lie outside the scene rectangle; the window rectangle in scene units is `win = [x, y, w, h]` (`x` and `y` negative), which the retained `marker-frame` message `{ size, seq, win, faint? }` carries to the phones (Adjustment 13) so the homography solve and every touch and layer mapping stay exact in scene coordinates. The Simulator's `data-scene` attribute is unchanged in form (scene unit to canvas pixel), so the True_Pose still maps the scene exactly.
+   *Frame geometry (screen.paper, screen.background).* The frame is drawn around the whole window (the screen canvas, in device pixels), not on the scene. `side = markerSize(W, H, { scale, projector })` = `round(min(W, H) · base · scale / 6) · 6` with `base` = 0.068 (0.10 on a projector, the `projector` start option or URL parameter), kept between 36 and `floor(min(W, H) · 0.22 / 6) · 6`; the quiet zone is `q = side / 6`; `strip = side + 2q`, plus `0.75 · side` while faint colours are on. `inner = { x: strip, y: strip, w: W − 2·strip, h: H − 2·strip }` and the scene keeps its aspect ratio, `s = min(inner.w / sceneW, inner.h / sceneH)`, centred in `inner`. The page paints the whole canvas in the paper colour, `inner` in the App's background colour, the scene (clipped to the scene rectangle), then the Markers in ink on paper. The strip holds the Markers centred on its middle line, evenly spaced (corners included), at most 24 in all (`markerLayout`, Adjustment 4); there is no cap on the scale other than the 22% limit on the side. Examples: 1366×768 gives side 54, strip 72, a 1109×624 scene and 24 Markers (a 711×400 scene and 18 Markers at scale 2.6); 1920×1080 gives side 72, strip 96 and a 1579×888 scene. The App declares the colours as optional `screen.paper` (CSS colour of the strip and of the Markers' light colour, default `#ece6d8`, a soft cream with less glare than white; the Markers' dark ink is black unless a Feature sets another) and `screen.background` (CSS colour of the letterbox, default `#10141c`; the Test_Apps set their own scene colour); `validateApp` checks them (a non-empty string) and returns them as `app.look = { paper, background }`. Marker positions are scene coordinates that lie outside the scene rectangle; the window rectangle in scene units is `win = [x, y, w, h]` (`x` and `y` negative), which the retained `marker-frame` message `{ size, seq, win, faint? }` carries to the phones (Adjustment 13) so the homography solve and every touch and layer mapping stay exact in scene coordinates. The Simulator's `data-scene` attribute is unchanged in form (scene unit to canvas pixel), so the True_Pose still maps the scene exactly.
 
 13. **Library channel `loupe:phone`.** The reserved library channel `loupe:phone` (A2) carries every library message from the Screen_Page to the Phones: the Phone_Colour (`to`, body `{ color }`) and the Marker_Frame size and window (`all`, retained key `marker-frame`, body `{ size, seq, win }`: the Marker side and the window rectangle `[x, y, w, h]` in scene units; the screen sends it when it starts and whenever size or window change). It is not a Feature_Channel, so neither message counts against a Feature's rate cap or reaches a Feature or the App directly. The lens page gives each message to every Feature_Context through `phoneColor()` and `markerLayout.onFrame(fn)`.
 
 14. **How timing targets are measured (D11).** Each timing test runs in Node on the development laptop: 5 warm-up runs, then the median of at least 30 timed runs with `performance.now()`, on Simulated_Camera frames of a textured Test_App scene. The bounds are checked by the Node_Test_Suite; the user checks real phones with the Measurement_Run.
+
+15. **Keys on the Screen_Page (A24, Req 9.11, 14.12, 20.12, 25.10).** Four Features and the page listen to `keydown` on the page's window and share one rule: ignore the key when `event.target` is editable (`isContentEditable`, `INPUT`, `TEXTAREA`, `SELECT`) or Ctrl, Meta or Alt is held. The page itself takes **Q** (show or hide the Join_Panel; also ignores key repeat). `draw` takes **C** (clear the Board), `numbers` takes **D** (toggle the Numbers_Panel; also ignores key repeat) and `marker-size` takes **+ / =** and **- / −** (Adjustment 4). Each listener is removed on `stop()`.
+
+16. **Timing in tests (Req 22.16).** The page tests that follow time avoid races in three ways: the frame time is driven by hand (a test calls the page's frame function with the time it wants, instead of waiting for the real animation frame), an event is awaited with a generous limit (the test waits until the event happened or a long limit passes, never a fixed short pause), and no test relies on a count of the timers of the whole process, which other tests in the same process can change. The timing targets of Adjustment 14 are unchanged.
 
 ## Architecture
 
@@ -134,6 +139,7 @@ tests/
 1. Extension points: Requirements 1–7 (this design's §"Extension points"), one PR.
 2. First wave (no cross-Feature deps): `zoom`, `thumb`, `draw`, `numbers`, `mic`, `tilt`, `flashlight`, `clock`, `realistic-camera`, `marker-size`.
 3. Second wave: `layer3d`, `wand`, `sharp`, `picture-tracking`+`faint-markers`, `showcase` (after `layer3d`), `class-mode`, `measure` (after `layer3d`). `picture-tracking` does not require `sharp` (A5) and does not wait for it: the scene change check and the part helpers it shares with `sharp` live in `lib/core/features/parts.js`, built with the extension points (A20). The `faint-markers` tests use the `realistic-camera` logic from the first wave.
+4. Third wave (no cross-Feature deps, added after the second wave): `language` and `aim`. `aim` reads the Holding_Side of `thumb` through `ctx.features.thumb` when the App lists `thumb` before it, and needs nothing else. Alongside it, the library gained the changes of Requirements 25 to 27 (several screens in a Room, the App `api` members, the control look) and the Simulator tools of Requirement 21 criteria 11 to 16.
 
 Because the hooks are stable after step 1, every Feature in steps 2–3 is added by creating only its own files (Req 7.10).
 
@@ -167,6 +173,8 @@ export const FEATURE_REGISTRY = Object.freeze({
   'class-mode':      { requires: [],          pages: ['screen', 'lens'] },
   numbers:           { requires: [],          pages: ['screen', 'lens'] },
   measure:           { requires: [],          pages: ['screen', 'lens'] },  // screen shows and stores the summary
+  language:          { requires: [],          pages: ['screen', 'lens'] },  // the screen counts the languages being read
+  aim:               { requires: [],          pages: ['lens'] },
   'realistic-camera':{ requires: [], pages: ['simulator'], simulatorOnly: true },
 });
 
@@ -262,6 +270,7 @@ for each frame (inside the scene clip, scene coordinates):
 {
   page: 'screen',
   scene: { width, height },
+  look: { paper, background },              // the App's colours (Req 3.10); faint-markers derives its colours from `background`
   // draw stages (register a callback; returns an unregister fn)
   onDrawUnderScene(fn), onDrawOverScene(fn), onDrawPage(fn),   // Req 3.1, 3.2
   // marker frame settings (Req 3.3, 3.4)
@@ -275,11 +284,14 @@ for each frame (inside the scene clip, scene coordinates):
   room: { /* see §6 screen */ },
   metrics: metricsStore,                    // §7
   buttonSlot(spec) -> removeFn,             // Req 5.6
-  phoneColor(phoneId),                      // Phone_Colour of a Phone (Req 7.7)
+  phoneColor(phoneId),                      // Phone_Colour of a Phone (Req 7.7); null for a Phone it does not know (Req 26.6)
+  phones(),                                 // ids of the connected Phones
   features,                                 // Feature_Apis of the Features started before this one (A5)
   guard(fn)                                 // returns fn wrapped in the page guard: errors are logged with the Feature's name, calls after stop() do nothing (Req 3.7 / 4.12)
 }
 ```
+
+The frame is painted as Req 3.8 says (the whole window in Paper, the inside of the strip in the App's background, the scene, then the Markers); the page's own keyboard handling is in Adjustment 15.
 
 `setScale` sets a pending Marker_Scale (Req 3.4; it replaces `setSize`: the size now follows the window, see Adjustment 12). The page computes `frameGeometry` for its window, announces `{ size, seq, win, faint? }` as the retained library message `marker-frame` on `loupe:phone` (Adjustment 13, Req 14.6) when size or window changed, then rebuilds `markers = buildWindowFrame(win, block, size)` and draws it from the next animation frame. There is no cap on the scale: the side is limited to 22% of the window's shorter side by the formula. (`markerLayout(w, h, block, size)` lays out a rectangle, so the number of Markers follows the size; see Adjustment 4 and §14.) `renderScene({ withFrame: true })` returns the whole window as shown, `withFrame: false` the scene alone. `setColors`/`setShown` set fields the marker-frame drawing reads. `renderScene` draws the current app scene (optionally with the frame) into an offscreen canvas of the requested size by replaying `app.screen.draw` under a scaled transform; it reuses the same guarded call path. Every Feature draw stage runs inside the existing `call()` guard so a throwing Feature is logged and the page keeps drawing (Req 3.7).
 
@@ -312,6 +324,7 @@ input:
 {
   page: 'lens',
   scene: { width, height },
+  look: { paper, background },  // the App's colours, as on the screen (Req 3.10)
   root, document, window,  // the page's mount element, its document and its window (the same ones the lens page uses; fake ones in tests)
   onFrame(fn), onHomography(fn), onTracking(fn),     // Req 4.1–4.3
   addTrackingSource(fn),   // fn(frame) -> { Hdetection, ref, source } | null  (Req 4.4)
@@ -330,7 +343,9 @@ input:
   markerLayout: { set(layouts), onFrame(fn) },  // layouts to pair detected Markers against; fn({ size, seq, win, layout }) on each
                                            // Marker_Frame message from the screen (Req 4.14, Adjustments 4 and 13)
   detectorOptions: { set(options) },       // Detector options from the next frame (Req 4.15)
-  phoneColor(),                            // this Phone's Phone_Colour (Req 7.7)
+  phoneColor(),                            // this Phone's Phone_Colour from the screen in view (Req 7.7, 26.5)
+  screenNumber(), screens(),               // the screen in view and every screen of the Room (Req 25, 26.5)
+  onScreenChange(fn) -> off,               // fn({ screen, previous }) when the lens turns to another screen, and once on joining (Req 25.8)
   features,                                // Feature_Apis of the Features started before this one (A5)
   truePose(),                              // True_Pose under the Simulator, else null (Req 7.8)
   metrics: metricsStore,                   // §7
@@ -386,6 +401,46 @@ Both pages create one store and pass it in every `Feature_Context` and expose it
 - When `thumb` is enabled, it **takes over** slot placement (Req 11.4, 11.5): the slot manager exposes `setLayout(layoutFn)` and `thumb` installs its thumb-reach geometry; all other Features keep calling `toolSlot`/`buttonSlot` unchanged.
 - Screen: `buttonSlot({ label, onPress }) -> remove` adds a button outside the scene area, ≥ 32×32 CSS px (Req 5.6), rendered in the page overlay stage.
 
+#### Control look (Req 27)
+
+`lib/ui/loupe.css` holds the whole look of the controls; `slots.js` sets only placement and touch handling inline. Every colour, font, radius and shadow is a custom property with a default, so the look is one set of names (`CONTROL_LOOK` in `lib/ui/slots.js` maps the key to the property):
+
+| key | property | default use |
+|---|---|---|
+| `accent` | `--loupe-accent` | on tools, pressed buttons, Big_Button ring, focus ring (`#7cffb2`) |
+| `accentText` | `--loupe-accent-fg` | text on an accent fill (`#000`) |
+| `background` | `--loupe-button-bg` | control fill (`rgba(0,0,0,.55)`) |
+| `text` | `--loupe-button-fg` | control text (`#fff`) |
+| `border` | `--loupe-button-border` | control border (`rgba(255,255,255,.5)`) |
+| `font`, `labelFont` | `--loupe-font`, `--loupe-label-font` | text, and the Short_Label font |
+| `radius`, `shadow` | `--loupe-radius`, `--loupe-shadow` | corner radius (`50%`) and shadow |
+
+`applyControlLook(el, look)` checks every key against `CONTROL_LOOK` and every value for a non-empty string (a `TypeError` names the key), sets the properties on `el.style`, and returns a function that puts the previous values back. `createLensSlots(mount, { look })` applies `app.lens.look` to its container (Req 27.5); `thumb` applies its `look` option to the page root, so that the Permission_Buttons and the Language_Picker follow too, and undoes it on stop. A tool spec takes `short` (the Short_Label drawn by `.loupe-tool[data-short]::after`, the first word of the label up to 7 characters when not given, and none for a tool without an icon), `color` (the tool's own `--loupe-accent`) and `swatch` (sets `--loupe-swatch`; `.loupe-tool.swatch::before` draws the white-ringed dot in place of the icon); a button spec takes `icon` (`data-icon`, drawn above the label) and `color`. The on state is the class `on`, a pressed button the class `pressed`. A Button_Slot press calls `navigator.vibrate(12)` inside a try, so a phone that cannot vibrate presses as before. The lens page sizes its body to `visualViewport` (or the window), uses `100dvh` in CSS, reads the safe-area insets through a hidden probe (`env(safe-area-inset-*)`), and lays the controls out again when the visible area changes (`mount.fitVisible()`, `mount.insets()`, `mount.watchView(fn)`, Req 27.7).
+
+#### App `api` members (Req 26)
+
+The lens page builds the mapping once per frame (`Hcss`, the scene-to-CSS Homography of what is shown, view included) and keeps `shownH` (scene to Detection_Picture), its picture size and the sign of the homogeneous `w` for points in front of the camera. From these, one set of functions serves the App `api` and every Feature_Context alike:
+
+- `tracking()` is `Hcss !== null`.
+- `toScene(p)` is `unmapPoint(Hcss, p)` and `toCss(p)` is `mapPoint(Hcss, p)`, both `null` without `Hcss`.
+- `viewCenter()` is `toScene` of the middle of the lens view, or `null` when the result is not finite or lies behind the camera (`sign(w(Hcss, p)) ≠ shownFront`). Features that aim (`aim`, `wand`) call `toScene` of the view centre themselves.
+- `pose()` is the Phone_Pose of `shownH` from `poseFromHomography` (the pure code of `layer3d`) with the Focal_Length of `resolveFocalLength` (the Simulated_Camera's `f`, scaled to the shown picture, else the 68° default), cached for one `shownH`. It returns `{ distance, position, angle, R, f }`: `distance = |position.z|`, `angle = acos(|matrix[8]|)` in degrees (the cosine between the optical axis and the screen's normal), `R` the quaternion, `f` the Focal_Length. `null` without a Homography.
+- `myColor()` is the Phone_Colour of the screen in view (`current.color`, else the last colour received); `screenNumber()` and `screens()` follow §"Several screens".
+
+The screen page gives its App `api` `phoneColor(phoneId)` (the colour this screen sent, `null` for an unknown or departed Phone) and `screenNumber()` (`client.screenNumber`).
+
+#### Several screens in one Room (Req 25)
+
+**Wire (`lib/core/protocol.js`).** `MAX_SCREENS = 3`. `host` takes `add: true` (join an existing Room as another screen, or create it) and `number` (the Screen_Number a returning screen held). `screen` takes `screens` (a non-empty list of at most 3 distinct Screen_Numbers, the Room's first first). `to`, `all` and `up` take `screen` (a Screen_Number). A Room with one screen sends none of the new fields, so a one-screen Room behaves as before.
+
+**Relay (`server.mjs`).** A Room holds `screens: [{ conn, number, graceTimer, retained, pending, pendingUps }]` in joining order. A plain `host` stands for the first screen (the old behaviour: `host-conflict` while it is connected; a return within the grace period). `host` with `add` or with a `number` the Room no longer holds adds a screen, answering `room-full` when the Room already has 3. The new screen hears `joined` for every Phone in the Room, and the Phones hear the new `screen` message with `screens`. Retained messages are per screen: a Phone gets each screen's retained messages, tagged with that screen while there are several; a returning screen gets only its own. A screen's `to` and `all` messages are tagged `screen: number` while there are several screens. A Phone's `up` goes to the screen it names (else the first); for a screen that is gone, other screens keep the Room alive and the message waits in `pending` (at most 200 `up` messages, the oldest dropped), while in a one-screen Room the Phones keep their own queue until `host-back`. When a screen's grace period ends, `removeScreen` frees its number and tells the Phones the screens left, and the Room closes with its last screen. `dropConnections` filters get `number`.
+
+**Room_Client.** `addScreen` (host) sends `add: true`, and a host that knows its Screen_Number sends it as `number` when it hosts again. `screens` is emitted after each `screen` message; `setTargetScreen(number)` makes a Phone's `up` messages carry `screen` while the Room has several screens and the number is one of them; inbound `message` and `library` events carry `screen` when the message had it. The `room-full` error stops a host client and shows the status `room-full`.
+
+**Screen_Page.** A `room` start option or URL parameter is the Room to join; without it the page makes a random one. The page's join QR code is built for that Room. `Q` toggles the Join_Panel (Adjustment 15), and the handle reports `joinShown`. Each screen uses `blockIndexForScreen(Screen_Number)` for its Marker_Block.
+
+**Lens_Page.** `screens` is a `Map` of Screen_Number to `{ number, block, frameMarkers, frameWin, frameFaint, frameSize, frameSeq, color }`; `ids` is the union of every block's ids, so the Detector looks for every screen. `primary` is the Room's first Screen_Number: library messages without a `screen` tag belong to it. After each detection, with several screens, `screenInView(markers)` picks the screen with most Markers in its block (the current one on a tie) and `turnTo` switches: it resets the smoothing filter and the tracking hold, clears `layoutOverride`, tells the Features the new Marker_Frame (`markerLayout.onFrame`), runs the `onScreenChange` hooks and `app.lens.onScreenChange`, and sets the Room_Client's target screen. Only that screen's Markers count for the Marker statistics, and `isTrackingLost` is asked for its block.
+
 ## The Features
 
 Each Feature is one browser module `lib/features/<name>/index.js` exporting `start(ctx, options)` (and, for Simulator Features, a simulator entry), plus pure logic in `lib/core/features/<name>/index.js` reached by `loadFeatureLogic(name)`. `start` returns `{ api, stop }`; `api` is what the App sees at `api.features[<name>]`.
@@ -419,13 +474,15 @@ Without a given `f`, the default comes from a 68° field of view across the long
 
 **Screen side.** On stroke messages, draw each Stroke on the board over the app scene in the sending Phone's colour and the given scene-unit width (Req 9.6). Colours come from a palette of ≥ 8, assigned per Phone id deterministically (Req 9.7, shared palette helper). App functions: `listStrokes()`, `clear()`, `onStroke(cb)` with the Phone id (Req 9.8).
 
-**API (screen).** `{ listStrokes, clear, onStroke }`. **API (lens).** `{ isDrawing(), setDrawing(bool), myColor() }`.
+**Tools, erase, expiry and keys (Req 9.10–9.15).** The lens makes four tools in a row: Draw (✎), Erase (⌫), Size (●, only when `sizes` is not empty) and Color (◐, only when `colors` is not empty). Erase ends the open line, drops the lingering copies and sends `{ erase: true }`; the screen calls `board.erase(phoneId)` and sends `{ erased: phoneId }` to all Phones (the lens clears its lingering lines only on `{ cleared: true }` and on its own erase). **C** on the Screen_Page calls `board.clear()` and sends `{ cleared: true }` (Adjustment 15). Size steps `sizes` (multiples of `width`; `[0.5, 1, 2]` by default, shown as THIN, MID, THICK) and starts on the step equal to 1 when there is one; Color steps through `0` (the Phone_Colour, `null` in the buffer) and then `colors`, shown by the Tool_Swatch (Req 27.3). A Stroke message is `{ id, width, color?, points: [[x, y], …], end }`; the screen draws in `message.color ?? phoneColor(from) ?? fallback`. The Board keeps each Stroke's age from the first `expire(now, maxAge)` after its latest message, with `now` taken from the frame time of the over-scene stage, so a hidden page ages nothing; `expireMs` defaults to 180000 (0 keeps Strokes). The Board keeps at most 2000 Strokes and 20000 points per Stroke, and a message at most 200 points.
+
+**API (screen).** `{ listStrokes, clear, erase(phoneId), onStroke }`. **API (lens).** `{ isDrawing(), setDrawing(bool), myColor(), erase(), width(), setWidth(w), color(), setColor(c) }`; `setWidth` takes scene units within 0.5 to 500 and `setColor` takes `'#rrggbb'` or `null` (the Phone_Colour).
 
 ### 10. `wand` — pointer, gestures, Touchpad (Req 10)
 
 **Layout.** `lib/core/features/wand/index.js` (pure: Flick, Wand_Twist, Shake classifiers over timed samples; Touchpad movement), `lib/features/wand/index.js` (browser).
 
-**Pointer (Req 10.1–10.3).** While on and a Homography is in use, send the Aim_Point (view-centre mapped back to scene) to the host at ≤ 30 msg/s (Req 10.1). The screen draws each Phone's Wand_Pointer in its colour with a 500 ms Trail (Req 10.2). Distinct colour per Phone from a ≥ 8 palette; the lens shows its own colour (Req 10.3).
+**Pointer (Req 10.1–10.3).** While on and the Phone has a pointer (the view centre mapped back to the scene by the camera's Homography, by the Pointer_Bridge, or by the Touchpad), send it to the host at ≤ 30 msg/s (Req 10.1), and one message with `p: null` when the pointer goes. The screen draws each Phone's Wand_Pointer in its colour with a 500 ms Trail (Req 10.2). Distinct colour per Phone from a ≥ 8 palette; the lens shows its own colour (Req 10.3).
 
 **Gesture classifiers (pure, Req 10.14).**
 - **Flick (Req 10.4):** Aim_Point speed > 1.5 scene-widths/s sustained < 250 ms then slowing → Flick with direction.
@@ -433,9 +490,11 @@ Without a given `f`, the default comes from a 68° field of view across the long
 - **Shake (Req 10.6):** acceleration reverses ≥ 3 times within 1 s with magnitude > 12 m/s² → Shake. Needs motion; otherwise reported `unavailable` (Req 10.13).
 Events are delivered to the App on both pages with Phone id and pointer position (Req 10.7).
 
-**Touchpad (Req 10.8–10.12).** After Tracking_Lost holds 1 s while the wand is on, turn the Touchpad on (Req 10.8); it stays on when tracking returns until the player turns it off with the pad tool (Req 10.9, latch). Wand and pad tools via `ctx.toolSlot` (Req 10.10). While on, hold an input claim and move the Wand_Pointer by relative finger movement with the A11 gain, clamped to the scene (Req 10.11). A pad tap delivers a tap at the pointer in Scene_Coordinates to the App's lens tap handler, source `wand` (Req 10.12, via `ctx.deliverGesture`).
+**Pointer_Bridge, Edge_Arrow and Wrist_Line (Req 10.15–10.19).** `lib/core/features/wand/bridge.js` (pure) keeps the pointer while the camera does not see the screen. Each Homography the camera really saw (`source !== 'held'`) calibrates it with `bridge.calibrate({ H: Hcss, camera: cssCamera(...) }, time)`, where `cssCamera` finds the focal length and principal point in CSS px from the Homography pair of `onHomography`. After that `bridge.update(aim, centre, time)` returns `{ mode, pointer, H, gyroMs }`: `camera` while the camera gives an Aim_Point; else `gyro`, where the phone is taken to turn about its camera and the view moves by the rotation-only Homography `K Mᵀ K⁻¹` (`M` the rotation from now to the calibration, from the latest orientation reading when one came after the calibration, else from the integrated rotation rates, with the helpers of `layer3d/gyro.js`), and the pointer is where the view centre's ray meets the screen's plane; else `none`. Constants: `GYRO_MAX_MS` 60000, `SLIDE_MS` 300 (a switch between camera and gyroscope slides the pointer), `READING_FRESH_MS` 500, `FAR_SCENES` 20 (a bridged pointer further than 20 scene widths from the scene centre is pulled back along its direction). A phone that points away from the plane, or more than 60 s without the camera, has no pointer. The wrist roll `r` is `−rollFromHomography(H)` in whole degrees. `edgeArrow(point, scene, size)` returns `{ x, y, angle, points }` for a point outside the scene: the arrow's centre is the point clamped to 2.5 `size` inside the edge, `angle` points at the aim, `points` is the triangle; `null` inside. The screen draws the arrow in the Phone_Colour, the Wrist_Line (length 1.9 `size`, upright at roll 0, turned by `(roll − 90)°`) and a dashed ring for `m = 'gyro'`; the lens draws a crosshair at the view centre, dashed for `gyro`. The message is `{ p: [x, y] | null, g: [gesture], m, r }` (`m` and `r` only with a pointer; `parseWandMessage` refuses an unknown `m` and an `r` beyond ±360).
 
-**API.** screen: `{ onFlick, onTwist, onShake, pointers() }`; lens: `{ onFlick, onTwist, onShake, myColor(), padOn(), setPad(bool), shakeState }`.
+**Touchpad (Req 10.8–10.12).** The Touchpad turns on when the camera last gave the pointer `PAD_AFTER_LOST_MS` = 1200 ms ago and the Phone has no pointer since (`mode === 'none'`), or `PAD_AFTER_GYRO_MS` = 3000 ms ago while only the Pointer_Bridge carries it (Req 10.8); it stays on when tracking returns until the player turns it off with the pad tool (Req 10.9, latch). Wand and pad tools via `ctx.toolSlot` (Req 10.10). While on, hold an input claim and move the Wand_Pointer by relative finger movement with the A11 gain, clamped to the scene (Req 10.11). A pad tap delivers a tap at the pointer in Scene_Coordinates to the App's lens tap handler, source `wand` (Req 10.12, via `ctx.deliverGesture`).
+
+**API.** screen: `{ onFlick, onTwist, onShake, pointers() }` with `pointers()` giving `[{ phoneId, color, x, y, mode, roll, outside, trail }]`; lens: `{ onFlick, onTwist, onShake, myColor(), wandOn(), setWand(on), padOn(), setPad(on), pointer(), pointerMode(), shakeState }` with `pointerMode()` one of `camera`, `gyro`, `pad` and `none`.
 
 ### 11. `thumb` — thumb-reach controls (Req 11)
 
@@ -443,7 +502,7 @@ Events are delivered to the App on both pages with Phone id and pointer position
 
 **Geometry (pure, Req 11.9).** `thumbLayout({ viewW, viewH, holdingSide, buttonCount })` returns positions: the Big_Button centre in the lowest 25% of height and within 30% of width from the Holding_Side edge (Req 11.1), ≥ 72×72 px (Req 11.2); Arc_Buttons on an arc around it, each ≥ 48×48 px, none overlapping each other or the Big_Button (Req 11.3); the Tool_Column along the Holding_Side edge above the arc (Req 11.4). Only enabled Features' tools appear (Req 11.5) because the column renders whatever `toolSlot` registered.
 
-**Browser.** Installs itself as the slot layout (`slots.setLayout`). Holding_Side defaults to right, stored in `localStorage` (A10); a switch control mirrors everything to the other side and re-stores (Req 11.6). The App gets the Big_Button and Arc_Buttons via `ctx.buttonSlot` with press/release (Req 11.7). On view-size or button-count change, re-layout within one animation frame (Req 11.8).
+**Browser.** Installs itself as the slot layout (`slots.setLayout`). Holding_Side defaults to right, stored in `localStorage` (A10); a switch control mirrors everything to the other side and re-stores (Req 11.6). The App gets the Big_Button and Arc_Buttons via `ctx.buttonSlot` with press/release (Req 11.7). On view-size or button-count change, re-layout within one animation frame (Req 11.8). The side switch is a tool with the ✋ icon and the Short_Label `Right` or `Left`. Options: `holdingSide` and `look` (applied to the page root with `applyControlLook`, Req 27.5). Feature_Api: `{ state, holdingSide(), setHoldingSide(side), buttonSlot(spec) }`; `aim` reads `ctx.features.thumb.holdingSide()` (Req 11.11).
 
 ### 12. `zoom` — freeze and zoom (Req 12)
 
@@ -469,14 +528,14 @@ Freeze and zoom tools via `ctx.toolSlot` (Req 12.1). Freeze-on while a Homograph
 
 **Lens → host (Req 14.1).** Once per second the lens part sends `{ tracking, medianPx, sinceMarkersMs }` on `loupe:marker-size`. `medianPx` is the median detected Marker side in Detection_Picture pixels (the mean of each Marker's four edge lengths), or `null` when no Marker is found. `sinceMarkersMs` is the time since this Phone last had a Homography from Markers (A17).
 
-**Controller (pure, Req 14.2, 14.4, 14.5, 14.9, 14.10).** `decideMarkerScale(state, event) -> { state, scale, changed }` takes events `{ t: 'report', phoneId, report, now }`, `{ t: 'leave', phoneId, now }`, `{ t: 'frameShown', shown, now }` and `{ t: 'tick', now }`. The state holds the scale (starting at 1, Req 14.2), the time of the last change, and per Phone its last report and the time its median first went above 90 px. On each event:
-1. If `now − lastChange < 2500`, nothing changes (Req 14.10).
+**Controller (pure, Req 14.2, 14.4, 14.5, 14.9, 14.10).** `decideMarkerScale(state, event) -> { state, scale, changed }` takes events `{ t: 'report', phoneId, report, now }`, `{ t: 'leave', phoneId, now }`, `{ t: 'frameShown', shown, now }` and `{ t: 'tick', now }`. The state holds the scale (starting at 1, Req 14.2), the time of the last change, and per Phone its last report and whether that report showed a median above 30 px. On each event:
+1. If `now − lastChange < 1500`, nothing changes (Req 14.10).
 2. **Grow** (Req 14.4): if any connected Phone has `sinceMarkersMs ≥ 2500` while the Marker_Frame is shown, or a `medianPx < 18`, then `scale = min(2.6, scale × 1.2)`.
-3. Otherwise **shrink** (Req 14.5): if at least one Phone is tracking, no Phone reports Tracking_Lost, and every tracking Phone's median has stayed above 90 px since at least `now − 3000`, then `scale = max(1, scale / 1.12)`.
-4. On a change, `lastChange = now`. The size is `round(scale × min(W, H) / 10)`.
-The screen part feeds it each report and a `tick` once per second.
+3. Otherwise **shrink** (Req 14.5): if every connected Phone is tracking and its latest report, received after `lastChange`, has a median above 30 px (the Phone's `largeSince` is set, and `at > lastChange`), then `scale = max(1, scale / 1.12)`. There is no waiting time on the large reading: the 1.5 s between changes and the once-a-second reports set the pace.
+4. On a change, `lastChange = now` and every Phone's large-reading mark is cleared. The size in device pixels is `markerSize(W, H, { scale })` of the window (Adjustment 4); the page turns it into scene units.
+The screen part feeds it each report and a `tick` once per second, and takes the `+`/`-` keys through `stepMarkerScale` (Adjustment 4, Req 14.12). A report older than 5 s is ignored (Req 14.13).
 
-**Apply (Req 14.3, 14.6–14.8, 14.11).** On a change, the screen part calls `ctx.markerFrame.setScale(scale)`. The page sends the retained library message `marker-frame` `{ size, seq, win }` on `loupe:phone` and then draws the new frame (Req 14.6, Adjustment 13). The frame is `buildWindowFrame(win, block, size)` (Req 14.3, 14.8, 14.11); a larger scale also makes the strip deeper and the scene smaller, so the scene's place in the picture moves when the frame changes, and the lens restarts its homography filter when the layout that matches switches. On the lens, the library applies the first `marker-frame` message it receives (including the replayed one after a join) as the single layout, so that tracking is right from the first frame. Later messages go to `ctx.markerLayout.onFrame`, and the `marker-size` lens part runs the two-layout solve of Adjustment 4 (`set([old, new])` until the new layout wins on 3 frames in a row or 2 s pass, then `set([new])`), which keeps the Tracking_Error within 1.0 px RMS on every frame of the change (Req 14.7). The Screen_Page keeps its join panel inside the scene, so it never covers a Marker.
+**Apply (Req 14.3, 14.6–14.8, 14.11).** On a change, the screen part calls `ctx.markerFrame.setScale(scale)`. The page sends the retained library message `marker-frame` `{ size, seq, win }` on `loupe:phone` and then draws the new frame (Req 14.6, Adjustment 13). The frame is `buildWindowFrame(win, block, size)` (Req 14.3, 14.8, 14.11); a larger scale also makes the strip deeper and the scene smaller, so the scene's place in the picture moves when the frame changes, and the lens restarts its homography filter when the layout that matches switches. On the lens, the library applies the first `marker-frame` message it receives (including the replayed one after a join) as the single layout, so that tracking is right from the first frame. Later messages go to `ctx.markerLayout.onFrame`, and the `marker-size` lens part runs the two-layout solve of Adjustment 4 (`set([old, new])` until the new layout wins on 3 frames in a row or 2 s pass, then `set([new])`), which keeps the Tracking_Error within 1.0 px RMS on every frame of the change (Req 14.7). The Screen_Page keeps its join panel inside the scene, so it never covers a Marker. The Feature_Api on the screen is `{ scale, size, reports }`, where `reports` lists the latest report of each Phone.
 
 ### 15. `picture-tracking` + `faint-markers` (Req 15)
 
@@ -524,7 +583,7 @@ The estimate is 50–60 ms in total, under the 85 ms bound.
 - a Phone that leaves is dropped from the decision, and with no Phone connected the Markers are shown.
 While the frame is hidden, `marker-size` ignores "no Markers found" (Adjustment 4).
 
-**Faint markers (Req 15.8–15.10, 15.12, 15.13).** When enabled, the screen draws Markers in the App's two given colours instead of black and white via `ctx.markerFrame.setColors` (Req 15.8). Without colours it uses the default pair `#a4a4a4`/`#c8c8c8` with a Faint_Contrast of 36 (Req 15.13, Adjustment 12). `checkFaintColors(dark, light)` computes the Rec. 601 luma difference and throws, naming both colours and the measured Faint_Contrast, when it is below 32 (Req 15.9, A19). The lens part sets, through the Detector options hook, the Detector defaults `{ offset: 7, minContrast: 15, minEdgeContrast: 8 }` explicitly and never lowers them (Req 15.10).
+**Faint markers (Req 15.8–15.10, 15.12, 15.13).** When enabled, the screen draws Markers in the App's two given colours instead of black and white via `ctx.markerFrame.setColors` (Req 15.8). Without colours it takes the pair from the App's background with a Faint_Contrast of 36 (`#10141c`/`#343840` for the default background; Req 15.13, Adjustment 12). `checkFaintColors(dark, light)` computes the Rec. 601 luma difference and throws, naming both colours and the measured Faint_Contrast, when it is below 32 (Req 15.9, A19). The lens part sets, through the Detector options hook, the Detector defaults `{ offset: 7, minContrast: 15, minEdgeContrast: 8 }` explicitly and never lowers them (Req 15.10).
 
 *Contrast budget.* The Detector reads a Marker when the median quiet-zone gray minus the median border gray is at least 15, refines an edge when its step is at least 8, and marks a pixel dark when it is 7 below its local mean.
 - At 32 levels on plain frames, the border sits about 16 levels below its local mean, and the quiet zone minus the border is 32, so all three tests pass with margin (Req 15.10).
@@ -551,7 +610,7 @@ Permission button requests the mic inside the press (Req 16.1). A Level_Meter up
 
 **Layout.** `lib/core/features/showcase/index.js` (pure: hold arbitration, Held/Dropped transforms), `lib/features/showcase/index.js` (browser; requires `layer3d`, A5).
 
-App adds a Showcase_Object with id, a three.js object and a resting position at z≤0 (Req 18.1). Tapping an unheld object asks the host to hold it; the host grants to the first Phone to ask (Req 18.2, arbitration pure). A Held_Object stays in front of the holding Phone's camera at pick-up distance, moving out of the screen with the Phone (Req 18.3). While held: input claim scales with two-finger pinch 0.25..4× (Req 18.4); two-finger twist turns about the view axis and one-finger drag turns about the vertical axis (Req 18.5). Drop leaves it as a Dropped_Object at current pose (Req 18.6); the new state is sent to all Phones retained so every Phone shows the drop at the same Scene_Space place (Req 18.7). Return puts it back at its resting position (Req 18.8). If the holder leaves, its Held_Object becomes Dropped at the last reported position (Req 18.9). The screen App is told which objects are held/dropped (Req 18.10). Transforms + arbitration pure (Req 18.11).
+App adds a Showcase_Object with id, a three.js object and a resting position at z≤0 (Req 18.1). Tapping an unheld object, or starting a drag on it, asks the host to hold it; the host grants to the first Phone to ask (Req 18.2, arbitration pure). **Pull-out and finger control (Req 18.3–18.5).** A hold is `{ offset, quaternion, scale }` in the camera frame. `pickOut(pose, transform, pixel, project)` makes the hold at `HOLD_DISTANCE` = 600 scene units along the ray through the touched pixel (`offsetAtPixel` solves for the ray with Newton's method on the projection), and `flightTransform` blends from the resting transform to the hold's transform over `FLIGHT_MS` = 333 ms with the ease-out `1 − (1 − p)³`, so the object flies out toward the player and then stays fixed in the phone's camera frame (`heldTransform`). The flight starts on the first frame after the grant. While held, one finger that starts on the object moves it (`dragHold` moves the hold's `offset` sideways at constant distance) and the object glides to the place the finger asks for: each frame `followOffset(from, to, dt)` closes the share `1 − e^(−14·dt)` (`FOLLOW_RATE` = 14) of the gap, so it never jumps with one touch event; a finger that starts elsewhere turns the object about the view's vertical axis by `TURN_RAD_PER_PX` = 0.01 rad per CSS px (`turnHold`); two fingers pinch it (`pinchScale`, 0.25..4) and twist it about the view axis (`twistHold`). With the option `tilt` false, `orientHold` replaces the hold's rotation so the object keeps its room orientation while it follows the phone. The holder reports its transform at most every 100 ms. Options `drag`, `turn`, `pinch`, `tilt` (all true by default, `checkOptions` refuses anything else, Req 18.12). Drop leaves it as a Dropped_Object at current pose (Req 18.6); the new state is sent to all Phones retained so every Phone shows the drop at the same Scene_Space place (Req 18.7). **Return (Req 18.8).** Return sends `{ t: 'return', id }`, and the lens flies the object back from where it showed it to its resting transform over `RETURN_MS` = 500 ms (`blendTransform`, with the pick-up easing stretched to 500 ms), then places it at rest; a tap during the flight picks it up from where it is, and a retained `rest` state that arrives meanwhile waits for the flight to end. If the holder leaves, its Held_Object becomes Dropped at the last reported position (Req 18.9). The screen App is told which objects are held/dropped (Req 18.10). Transforms + arbitration pure (Req 18.11).
 
 ### 19. `class-mode` (Req 19)
 
@@ -561,7 +620,7 @@ Screen App: `openQuestion(id, prompt, { live })`, `closeQuestion(id)`, `readAnsw
 
 ### 20. `numbers` + `measure` (Req 20)
 
-**`numbers`.** `lib/features/numbers/index.js` (browser). A `#` tool on the lens (`ctx.toolSlot`) and a `#` button on the screen (`ctx.buttonSlot`) each open/close that page's Numbers_Panel (Req 20.1). While open, show every Metrics_Store number with its unit, updated ≥ 2×/s (Req 20.2). The library seeds the lens metrics (fps, detection ms, markers found, reprojection error, median marker px, tracking source, link state — Req 20.3) and the screen metrics (fps, phone count, Marker_Size, room msgs/s — Req 20.4). Starts closed (Req 20.5).
+**`numbers`.** `lib/features/numbers/index.js` (browser). A `#` tool on the lens (`ctx.toolSlot`) and a `#` button on the screen (`ctx.buttonSlot`) each open/close that page's Numbers_Panel (Req 20.1). While open, show every Metrics_Store number with its unit, updated ≥ 2×/s (Req 20.2). The library seeds the lens metrics (fps, detection ms, markers found, reprojection error, median marker px, tracking source, link state — Req 20.3) and the screen metrics (fps, phone count, Marker_Size, room msgs/s — Req 20.4). Starts closed (Req 20.5). On the screen the **D** key toggles the panel too (Req 20.12, Adjustment 15).
 
 **`measure`.** `lib/core/features/measure/summary.js` (pure summary computation), `lib/features/measure/index.js` (browser; lens-led, D3). The Measurement_Run guides five steps, each with an instruction, progress bar and skip: hold still 5 s, move sideways 5 s, come closer until lost, step back until lost, turn to the steepest tracking angle (Req 20.6). On finish, compute the Measurement_Summary: median & 95th-percentile detection time, fps, still-phone jitter (px RMS), tracked-frame share while moving, largest/smallest tracked median marker side, steepest tracked angle, camera resolution, view size (Req 20.7, pure, Req 20.11). Send it to the host as one message ≤ 4 KB, numbers and short labels only (Req 20.8). The screen shows it with the Phone id, stores it in `localStorage`, and offers a JSON download of all stored summaries (Req 20.9, A14; server stores nothing). Only the summary leaves the phone (Req 20.10).
 
@@ -573,11 +632,48 @@ The Simulator gains a Realistic_Camera control and a `realistic` URL parameter (
 
 The Simulator passes the lens a Sensor_Source through the lens start option `sensors` (Req 4.13), whose readings follow its view controls. No globals are set, and sensor-reading Features read only `ctx.sensors`, so no Feature imports simulator code.
 
+**Simulator tools (Req 21.11–21.16).** `lib/sim/simulator-page.js` runs the real screen page in an iframe and up to `MAX_PHONES` = 3 phones, each `{ camera (createSimulatedCamera), sensors (createSimulatedSensors), lens (startLens), held view, shake, hand, gesture }`, all in the same Room. The button `+ Second phone` (then `+ Third phone`) calls `addPhone()`; the `Phone` selector and a press or the wheel on a phone choose the selected phone, which the panel and the mouse drive. A canvas over the screen view (`.loupe-sim-outline`) draws each phone's camera outline (`viewOutline`, null when the phone looks away) in `#7cffb2`, `#ffb347` and `#c79bff`. Mouse: drag is one finger, Shift+drag two fingers mirrored around a centre (pinch), Alt+drag two fingers turning around a centre (twist), right drag moves the camera, the wheel changes its distance (0.2 to 3). Presets `front`, `corner` (close to a corner), `steep` and `far` are `VIEW_PRESETS` of `simulated-camera.js`. Gestures `SIM_GESTURES` (`flick-up`, `flick-right`, `twist`, `shake`) move the held view for about 1.1 to 1.2 s with `turnInPlace` (a hand turning the phone about its own camera) and a sine for the shake (5.5 Hz, 3 cm, about 36 m/s²), so the simulated sensors and the lens see the gesture. **Hand shake** adds `handTremor` to the view and turning it off puts the held view back; **Hand in front of the screen** sets an occlusion rectangle in the camera picture, moved by a slider. **Blow (hold)** calls `sensors.setBlow(0.8)`: while it is above 0 the simulated microphone reads `createBreathNoise(seed)`, noise low-passed at 800 Hz whose RMS is `strength × BLOW_FULL_LEVEL`, the same samples for the same seed; otherwise it passes on the browser's microphone from the base Sensor_Source, and reads silence when the browser refuses it. The `realistic-camera` frame filter runs on every phone, also on one added later. The handle's own camera, lens, sensors and view calls are the first phone's; `phones` lists every phone with the same calls plus `gesture(name)`, `setHandShake(on)`, `setBlow(strength)` and `preset(name)`. `stop()` removes the phones, controls and listeners and closes every microphone the sensors opened.
+
+### 23. `language` — language picker (Req 23)
+
+**Layout.** `lib/core/features/language/index.js` (pure), `lib/features/language/index.js` (browser), Test_App `tests/apps/language-app.js`, tests `tests/features/language-logic.test.js` and `language-page.test.js`. Registry: `requires: []`, pages `screen` and `lens`.
+
+**Options (Req 23.8, 23.9).** `{ languages: [[code, label], …], picker: boolean }`. `parseLanguageOptions` throws a `TypeError` that names the option for an unknown name, a `picker` that is not a boolean, a `languages` value that is not a list of 1 to `MAX_LANGUAGES` = 24 distinct `[code, label]` pairs, a code that does not match `^[a-z]{2,3}(-[a-z0-9]{2,8})*$` (at most 35 characters, so `en` and `pt-BR` pass) and a label that is not 1 to `MAX_LABEL_LENGTH` = 12 non-blank characters. The default list is `DEFAULT_LANGUAGES` = EN, ES, PT, FR.
+
+**Choice and storage (Req 23.2, 23.3, 23.10, A22).** `startLanguage({ stored, browser, codes })` returns the stored code when it is in `codes`; else the first entry of `navigator.languages` (or `navigator.language`) that equals a code or whose part before `-` equals one (case-insensitive); else `codes[0]`. The lens reads and writes `localStorage['loupe:language']` from the page's window (`STORAGE_KEY`), each call in a try, so blocked storage keeps the choice in memory until the page closes.
+
+**Messages on `loupe:language` (Req 23.4, 23.5).** Phone to screen `{ lang: code }` (`languageMessage`), sent when the Feature starts, after each change, when the lens turns to another screen (`ctx.onScreenChange`, only when `previous` is not null, so the screen now in view hears the Phone) and on `{ ask: true }`. Screen to one Phone `{ ask: true }` (`ASK_MESSAGE`), sent from `onPhoneJoin` and, at start, to every Phone in `ctx.phones()`. `parseLanguageMessage(body, codes)` returns the code only when it is one of `codes`; `isAskMessage` recognises the ask.
+
+**Picker (Req 23.1, 27.8).** One `div.loupe-language` (`role="radiogroup"`, label "Language") holds one `button.loupe-language-option` per language (`role="radio"`, `data-lang`, `lang`, `aria-checked`, class `on` for the Phone_Language). The buttons stop `pointerdown/move/up` and `touchstart/move/end` so no touch reaches the App's handlers, and sit at least 48×48 CSS px. `loupe.css` places the row at the top, below the status pill and clear of the Tool_Column (`padding: 0 68px`), moves it up and to the right on a landscape phone under 560 px high, and reads the Control_Look properties. `picker: false` creates no element.
+
+**Reader_Book (Req 23.6).** `createReaderBook()` maps a phone id to its code: `set(phoneId, code)` returns whether it changed, `remove(phoneId)` whether the phone was counted, `phoneLanguage(phoneId)`, and `count(languages)` returns `[{ code, label, phones }]` for the languages read now, most phones first and ties in list order. The screen emits `onChange` with `languages()` when a count changes.
+
+**Feature_Api.** Lens: `{ language(), languages(), setLanguage(code), onChange(fn) → off }`; `setLanguage` throws a `TypeError` for a code outside the list and does nothing for the current one. Screen: `{ languages(), phoneLanguage(phoneId), onChange(fn) → off }`. The App keeps its texts; the Test_App maps each code to a greeting and the screen lists `English ×2 · Español` style counts. Listeners run inside `ctx.guard`.
+
+**Cost.** The Feature uses no sensor and no permission, so it has no `state`.
+
+### 24. `aim` — crosshair and arrow buttons (Req 24)
+
+**Layout.** `lib/core/features/aim/index.js` (pure), `lib/features/aim/index.js` (browser, lens only; the screen part returns an empty Feature_Api), Test_App `tests/apps/aim-app.js`, tests `tests/features/aim-logic.test.js` and `aim-page.test.js`. Registry: `requires: []`, pages `lens`. There is no Feature_Channel traffic.
+
+**Options (Req 24.11).** `{ mode, modes, speed, crosshair }` checked by `parseAimOptions(options, scene)`: `modes` is a non-empty list of `phone` and `arrows` without repeats (both by default), `mode` is one of `modes` (default the first), `speed` is a positive number of scene units per second (default `DEFAULT_SPEED_SHARE` = 0.22 of the scene width) and `crosshair` a boolean (default true). A wrong value throws a `TypeError` that names the option.
+
+**Modes (Req 24.2–24.4).** In `phone` mode the Aim_Point is `ctx.toScene(view centre)` and the Crosshair is drawn at the view centre. In `arrows` mode the Feature keeps `point` in Scene_Coordinates (starting at the scene centre, or at the last phone aim when the player switches from `phone`, clamped to the scene), draws the Crosshair at `ctx.toCss(point)` and gives `point` as the Aim_Point; both need a scene point under the view centre, so without a Homography both are `null` and nothing is drawn (Req 24.8). `nextMode(modes, mode)` cycles the tool, a Tool_Slot with the icon 🎯 (`Aim`) or ✛ (`Arrows`) and the label `Aim mode (now <mode>)`; it is not added when `modes` has one entry.
+
+**Arrow_Pad (Req 24.5–24.7).** One `div.loupe-aim-pad` of four `button.loupe-aim-arrow` (`up`, `down`, `left`, `right`, icons ▲ ▼ ◀ ▶) added with `ctx.addElement`, 144 px wide (120 px under 340 px wide or 420 px high) with 48 px buttons (40 px), hidden in `phone` mode. The class `left` or `right` (`padSide(holdingSide)`) puts it in the corner opposite the shooting hand: `holdingSide()` reads `ctx.features.thumb.holdingSide()` (so `thumb` must be listed before `aim`), else `right`, so the pad sits at the bottom left (A23). Each button tracks its pointers in a set: `pointerdown` takes pointer capture, the first finger holds the arrow (and calls `navigator.vibrate(8)` in a try), the last one up, cancelled or lost releases it; `contextmenu` is blocked and every event stops propagation. A held arrow is filled with `--loupe-aim-color`, set to `ctx.phoneColor()`. `arrowStep({ point, held, dt, heldMs, speed, scene })` sums the held directions, normalises the vector (so two arrows move along the diagonal at the same speed), counts at most `MAX_STEP_S` = 0.1 s, multiplies the speed by `1 + min(1, heldMs / 600) × (2.6 − 1)` (`ARROW_RAMP_MS`, `ARROW_BOOST`) and clamps to the scene. Switching to `phone` mode releases every arrow.
+
+**Crosshair (Req 24.1, 24.10).** `drawCrosshair(g, x, y, color)` draws a ring of radius 16, four ticks from 22 to 34 px and a 2.5 px dot, first with a dark outline (`rgba(0,0,0,.55)`, 4 px) and then in the colour. The colour is `--loupe-accent` read from `.loupe-slots` (or the root) once a second, `#7cffb2` when unset. `crosshair: false` draws nothing.
+
+**Every frame.** The over-layer stage reads the frame time, moves the arrows crosshair, computes the Aim_Point and, when it differs from the last one (`samePoint`), calls the `onAim` listeners once with a copy and `{ mode }`.
+
+**Feature_Api (lens).** `{ aimPoint(), mode(), setMode(mode), onAim(fn) → off, shown() }`. `setMode` accepts any Aim_Mode, also one that `modes` does not offer, and throws a `TypeError` for another value. `stop()` removes the draw hook, the pad, the tool and the listeners.
+
 ## Data Models
 
 ```js
-// Normalized App (contract output), new field:
-{ id, scene: { width, height }, screen, lens, meta, features: [{ name, options }] }
+// Normalized App (contract output), new fields:
+{ id, scene: { width, height }, look: { paper, background }, screen, lens, meta, features: [{ name, options }] }
+// lens may carry onScreenChange(fn) and look { accent, accentText, background, text, border, font, labelFont, radius, shadow }
 
 // Feature message envelopes reuse the core protocol (to/all/up) with channel "loupe:<name>".
 
@@ -599,12 +695,21 @@ The Simulator passes the lens a Sensor_Source through the lens start option `sen
 
 // Library messages on "loupe:phone" (screen -> phones, Adjustment 13):
 //   Phone_Colour: `to` one phone, body { color }
-//   Marker_Frame: `all`, retained key "marker-frame", body { size /* scene units */, seq }
+//   Marker_Frame: `all`, retained key "marker-frame", body { size /* scene units */, seq, win /* [x, y, w, h] */, faint? }
+// With several screens (Req 25) each screen's `to`/`all` carries `screen: number`, a Phone's `up` may carry `screen`,
+// and the `screen` message may carry `screens: [number, …]`.
 
 // Marker_Report (lens -> host, loupe:marker-size, once per second):
 { tracking: bool, medianPx: number | null, sinceMarkersMs: number }
-// Marker controller state (pure): { scale /* 1..2.6 */, lastChange, phones: Map<phoneId, { report, above90Since }> }
+// Marker controller state (pure): { scale /* 1..2.6 */, lastChange, shown, shownAt, phones: Map<phoneId, { at, tracking, medianPx, sinceMarkersMs, largeSince }> }
+//   largeSince is set while the Phone tracks with a median above 30 px, and cleared on every change
 // Marker layout (pure): [{ id, x, y, size, corners: [TL, TR, BR, BL] }], 4 to 24 entries, ids in the Marker_Block
+
+// Draw (loupe:draw): phone -> screen { id, width, color?, points: [[x, y], …], end } or { erase: true };
+//   screen -> all { erased: phoneId } | { cleared: true }
+// Wand (loupe:wand): phone -> screen { p: [x, y] | null, g?: [gesture], m?: 'camera' | 'gyro' | 'pad', r?: degrees }
+// Language (loupe:language): phone -> screen { lang: code }; screen -> one phone { ask: true }
+// Aim: no messages.
 
 // Clock pair (pure): { t0, t1, t2, t3 }  // send, host-recv, host-send, recv
 
@@ -641,6 +746,16 @@ The Simulator passes the lens a Sensor_Source through the lens start option `sen
 | Torch unsupported / no camera track | flashlight | not-available message | 17.7 |
 | Answer to closed/unknown Question | class-mode | discard | 19.6 |
 | Answer pressed while Tracking_Lost | class-mode | send nothing, show hint | 19.10 |
+| `screen.paper` or `screen.background` not a non-empty string | contract | error naming it | 1.9 |
+| `lens.look` not an object, or a look key or value wrong | contract, `applyControlLook` | error naming the key | 1.10, 27.6 |
+| Room already has 3 screens | relay, screen page | `room-full` error, the page stops and shows a message | 25.3 |
+| Another screen holds the Room's first place | relay | `host-conflict` as before | 25.3 |
+| `language` or `aim` option wrong | the Feature | `TypeError` naming the option; the Feature does not start | 23.9, 24.11 |
+| `setLanguage` with a code outside the list | `language` | `TypeError` | 23.3 |
+| `setMode` with a value that is no Aim_Mode | `aim` | `TypeError` | 24.9 |
+| Local storage blocked | `language` | keep the choice until the page closes | 23.10 |
+| `draw` / `showcase` option wrong | the Feature | `RangeError` / `TypeError` naming the option | 9.15, 18.12 |
+| The browser cannot vibrate | slots, `aim` | the press works without it | 24.6, 27.4 |
 
 ## Files that change for the extension points
 
@@ -665,11 +780,23 @@ Only these shared files change; after this, Features are self-contained (Req 7.1
 - `tests/fake-dom.js`, `tests/browser-tests.js`, `tests/browser/kit.js`, the probe Feature and `tests/apps/features-app.js` — shared test doubles and the per-Feature browser check loader (Req 7.11).
 - A server test for `unretain` through the real Server (Req 22.4), next to the existing relay tests.
 
+### Later changes to shared files
+
+Five groups of library changes came after the Features were built. They are not Feature-specific and are covered by the tests named here:
+
+- **Several screens in one Room (Req 25):** `lib/core/protocol.js` (`MAX_SCREENS`, `host.add`, `host.number`, `screen.screens`, `screen` on `to`/`all`/`up`), `server.mjs` (screens per Room, per-screen retained messages, grace periods and pending messages), `lib/network/room-client.js` (`addScreen`, `screens`, `setTargetScreen`, `room-full`), `lib/screen/screen-page.js` (`room` option, `Q` key, `screenNumber`, `joinShown`), `lib/lens/lens-page.js` (per-screen Marker_Frame and colour, `screenInView`, `turnTo`, `onScreenChange`). Tests: `tests/several-screens.test.js` (Relay and Room_Client) and `tests/several-screens-pages.test.js` (pages).
+- **App `api` members and Feature_Context additions (Req 26):** `lib/lens/lens-page.js` and `lib/screen/screen-page.js`. Tests: `tests/app-api-lens.test.js`, `tests/app-api-screen.test.js`.
+- **Control look and visible area (Req 27):** `lib/ui/loupe.css`, `lib/ui/slots.js` (`CONTROL_LOOK`, `applyControlLook`, `short`, `color`, `swatch`, `icon`), `lib/ui/mount.js` (`visibleSize`, `fitVisible`, `insets`, `watchView`), `lib/core/contract.js` (`lens.look`, `lens.onScreenChange`, `look`). Tests: `tests/slots-look.test.js`, `tests/lens-viewport.test.js`, `tests/contract.test.js`.
+- **Simulator tools (Req 21.11–21.16):** `lib/sim/simulator-page.js`, `lib/sim/simulated-camera.js`, `lib/sim/simulated-sensors.js`, `simulator.html`. Tests: `tests/simulator-tools.test.js`, `tests/simulator-frame.test.js`.
+- **Marker frame colours and strip (Req 3.8–3.10, 14, 15):** `lib/core/markers/frame.js` (`markerSize`, `stripDepth`, `markerLayout`, `frameGeometry`), `lib/screen/screen-page.js`, `lib/core/contract.js` (`screen.paper`, `screen.background`). Tests: `tests/marker-layout.test.js`, `tests/markers.test.js`, `tests/screen-hooks.test.js`, `tests/contract.test.js`.
+
 ## Testing Strategy
 
 Two layers, both silent (Req 22.8), through public interfaces only (Req 22.12).
 
 - **Node (`node:test` + `tests/rng.js`).** Contract `features` checks, registry, reserved prefix via `lib/index.js` (Req 22.1). Loading: exactly the right Feature_Modules load, and importing `lib/index.js`/a Test_App loads none and no three.js file (Req 22.2) — verified with an `importFeature` spy. Every hook of Req 3–6 with a Test_App and a test Feature under `tests/`, including the throwing-Feature guard and cleanup on `stop()` (Req 22.3). Feature channels through the **real server** (`tests/helpers.js`): messages travel on their channel, reach only their Feature, and queue while Reconnecting, and a Retained_Message removed by the Host is replayed to no Phone that joins afterwards (Req 22.4). Pure logic of every Feature via `loadFeatureLogic(name)` against the measurable bounds of Req 8–21 (Req 22.5). Page behaviour of every Feature with its own Test_App under `tests/apps/`, driven by touches, tool presses and room messages through the fake DOM (Req 22.6). SHA-256 of the three.js files and licence match, and `package.json` lists no dependencies (Req 22.7). Mic/motion/torch/camera-track replaced by test doubles; no sound; no output beyond the report (Req 22.8). No server/socket/timer/sensor left running after the suite (Req 22.9).
+- **Hand-driven Test_Apps and `tests/manual.html` (Req 22.13–22.15).** Each Test_App shows large status text and the buttons a check needs, built by exported pure functions of the Feature's state (for example `describeMic`, the `marker-size` screen and phone texts, `describeReaders`, `describePhone`, `describeScreen`), which `tests/app-texts.test.js` and the Feature tests check without a page. `tests/manual.html` is a static page with one link per Test_App to `/screen?app=…`; a small script adds the `public` URL parameter to every link; `tests/manual.test.js` checks the links, the App contract of each linked file, that every Feature with a Test_App is named, the `public` pass-through and that the Server serves the page.
+- **Timing (Req 22.16, Adjustment 16).** Page tests that follow time drive the frame time by hand, wait for events with generous limits and rely on no process-wide timer count.
 - **Browser (`tests/browser.html`, extends `tests/browser-tests.js`).** With the Simulated_Camera: a drawn Stroke lands under the finger; the layer stays glued at Zoom_Factor 6; the Sharp_Copy is drawn over the screen area; a 3D point at z=0 lands on the 2D layer; the Touchpad turns on after the camera loses the screen and stays on until turned off (Req 22.10). An App without a `features` list runs as before and loads no Feature_Module (Req 22.11).
 
 Property tests use the seeded RNG for ≥ 100 iterations and are tagged **`Feature: loupe-features, Property N: <text>`**. Example/integration tests cover specific wire rules, the three.js SHA-256 check, and structure checks.
@@ -784,7 +911,7 @@ Each property below is written for property-based tests driven by the seeded RNG
 
 ### Property 18: Marker_Scale controller grows, shrinks and waits correctly
 
-*For any* stream of Marker_Reports, joins, leaves, Marker_Frame visibility changes and times from one or more Phones, `decideMarkerScale` starts at a Marker_Scale of 1 and keeps it within 1 to 2.6; it multiplies the scale by 1.2 (capped at 2.6) exactly when any connected Phone has gone 2.5 seconds without Markers while the Marker_Frame is shown, or reports a median below 18 px; otherwise it divides the scale by 1.12 (floored at 1) exactly when every tracking Phone has reported a median above 90 px for 3 seconds and no Phone reports Tracking_Lost; and it never changes the scale twice within 2.5 seconds. A reference model written directly from these rules gives the same scale after every event.
+*For any* stream of Marker_Reports, joins, leaves, Marker_Frame visibility changes and times from one or more Phones, `decideMarkerScale` starts at a Marker_Scale of 1 and keeps it within 1 to 2.6; it multiplies the scale by 1.2 (capped at 2.6) exactly when any connected Phone has gone 2.5 seconds without Markers while the Marker_Frame is shown, or reports a median below 18 px; otherwise it divides the scale by 1.12 (floored at 1) exactly when every connected Phone tracks and its latest report since the last change has a median above 30 px; and it never changes the scale twice within 1.5 seconds. A reference model written directly from these rules gives the same scale after every event.
 
 **Validates: Requirements 14.2, 14.4, 14.5, 14.9, 14.10**
 
@@ -866,6 +993,24 @@ Each property below is written for property-based tests driven by the seeded RNG
 
 **Validates: Requirements 21.3, 21.4, 21.9, 21.10**
 
+### Property 32: The Pointer_Bridge follows the phone's rotation while the camera is lost
+
+*For any* orientation reading of the phone after a calibration with a Homography the camera saw, a Pointer_Bridge with no slide (`slideMs` 0) updated without a camera Aim_Point gives mode `gyro` and the Wand_Pointer at the scene point where the rotated camera's view-centre ray meets the screen's plane, equal to a reference computed directly from the same rotation, with the time on the gyroscope equal to the time since the calibration.
+
+**Validates: Requirements 10.15, 10.16**
+
+### Property 33: The Edge_Arrow lies inside the scene and points at the aim
+
+*For any* point outside the scene (any direction, from 1.05 to 20 times the scene's half diagonal away), `edgeArrow` returns an arrow whose centre and three triangle points lie inside the scene, whose centre is within 2.5 arrow sizes of the scene edge, and whose tip lies on the line from the centre to the point, on the point's side; for a point inside the scene or on its edge it returns null.
+
+**Validates: Requirements 10.14, 10.18**
+
+### Property 34: A glided Held_Object only gets closer to the finger, and `tilt` false shows the room orientation
+
+*For any* camera-frame position of a Held_Object, any place the finger asks for and any frame time from 0 to 200 ms, `followOffset` never moves the object farther from that place, and its distance from the camera stays between the two distances; and *for any* two phone poses, a Hold passed through `orientHold` with a room orientation shows that orientation at the same place and size for either pose.
+
+**Validates: Requirements 18.3, 18.5, 18.12**
+
 ### Example and integration tests (not property-based)
 
 These acceptance criteria are verified by example or integration tests, noted here for completeness:
@@ -883,6 +1028,12 @@ These acceptance criteria are verified by example or integration tests, noted he
 - Faint_Markers are found on plain Simulated_Camera frames at 32 levels within 1.0 px RMS (Req 15.10), and on Realistic_Camera frames (blur σ 1.0 px, noise σ 6 levels, 30% vignette) at 32 and 36 levels within 1.5 px RMS over several views (Req 15.12); the default pair has a Faint_Contrast of 36 (Req 15.13).
 - "Show a message/hint" behaviours and panel open/close (Req 8.10, 8.12, 10.13, 12.5, 17.7, 19.10, 20.1, 20.5) — Test_App-driven examples.
 - The three.js SHA-256 match and the no-dependencies check (Req 22.7) — exact example tests.
+- `language`: the options check, the start language (stored, browser, first), the message checks and the Reader_Book counts (Req 23.2, 23.6, 23.9, 23.11), and a page test through the real Server with two Phones and a screen: picker buttons, storage, `ask`, counts, a Phone that leaves, `picker: false` (Req 23.1–23.10).
+- `aim`: the options check, the arrow step (speed, speed-up, diagonal, stalled frame, clamp) and `samePoint` (Req 24.7, 24.11, 24.13), and a page test: modes, tool, Arrow_Pad side, held arrows with several fingers, `onAim`, null without a Homography, cleanup (Req 24.1–24.12).
+- Several screens: the Relay and Room_Client with two and three screens, `room-full`, return within the grace period, per-screen retained messages, tags and pending messages (Req 25.2–25.6, 25.11), and the pages: a second and a third screen with their own blocks, the `Q` key, a lens that follows the screen in view, and a one-screen Room that sees no change (Req 25.1, 25.7–25.10).
+- The App `api` members before tracking (all null), while tracking (round trips, view centre, pose) and with two screens (Req 26), and the `slots-look`, viewport and contract tests (Req 27, 1.9, 1.10).
+- The keys `+`, `-`, `Q`, `C` and `D`, and the `draw` Erase, Size, Color and expiry behaviour, the wand bridge on a page, and the showcase pull-out, glide, options and return flight (Req 9.10–9.14, 10.15–10.19, 14.12, 18.3–18.12, 20.12, 25.10).
+- The Simulator tools: a second phone, per-phone filters, presets, gestures, hand shake, Blow (hold) with and without the browser's microphone, the camera outline and `stop()` (Req 21.11–21.16).
 
 ### Browser-check additions (`tests/browser.html`)
 

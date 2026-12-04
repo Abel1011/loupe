@@ -2,7 +2,9 @@
 
 ## Introduction
 
-This spec covers every Loupe capability that the implemented spec `loupe-core` left out: the 3D layer with the gyroscope bridge, the drawing board, the wand with its gestures and touchpad, thumb-reach controls, freeze and zoom, the sharp copy of the screen, adaptive marker size, tracking by picture with faint markers, the microphone (blow), tilt, flashlight and shared clock, the 3D showcase, class mode, the numbers panel with a guided measurement run, and a realistic simulator.
+This spec covers every Loupe capability that the implemented spec `loupe-core` left out: the 3D layer with the gyroscope bridge, the drawing board, the wand with its gestures and touchpad, thumb-reach controls, freeze and zoom, the sharp copy of the screen, adaptive marker size, tracking by picture with faint markers, the microphone (blow), tilt, flashlight and shared clock, the 3D showcase, class mode, the numbers panel with a guided measurement run, a realistic simulator, a language picker and a crosshair with arrow buttons for aiming.
+
+The same spec also records the library changes made while the Features were built (Requirements 25 to 27): several screens in one room, the extra members of the App's lens and screen `api`, and the shared look of the phone's controls. The marker frame colours that follow the App's `screen.paper` and `screen.background` are in Requirements 1, 3, 14 and 15.
 
 Each capability is a Feature: optional per App, enabled by name in the App's `features` list, and built in its own folders (`lib/features/<name>/` for browser code, `lib/core/features/<name>/` for pure logic that runs in Node). Before any Feature is built, the Screen_Page, the Lens_Page, the Simulator and the Room client get a Feature_Registry and Feature_Hooks (the extension points), so that the Features can then be built in parallel without editing shared files.
 
@@ -19,9 +21,9 @@ The following points were decided by the user and are binding:
 - D3. The guided Measurement_Run is led by the Lens_Page on a real phone. A small numeric Measurement_Summary travels over the Room so that the Screen_Page shows and saves the summary. Camera frames are never sent.
 - D4. The extension points (Feature_Registry and Feature_Hooks in the pages, the Room client and the protocol) are built before any Feature, so that Features share no files afterwards. The hooks cover screen drawing, lens drawing and input, pose and Homography updates, tracking state, lens tool and button slots, and room send and receive.
 - D5. App ids that start with `loupe` in any letter case are reserved for the library (approved).
-- D6. Marker size: the number of Markers follows their size. The Marker_Frame places as many Markers as fit along each edge, with quiet zones that never overlap, up to 24 in total and fewer as the Markers grow. The Marker_Size is the Marker_Scale times the Base_Marker_Side (10% of the shorter scene side, the size of `loupe-core`). The Marker_Scale grows by a factor of 1.2 per step up to 2.6 when no Phone has found the Markers for 2.5 seconds or Phones report the Markers small, and shrinks by a factor of 1.12 per step down to 1 when every Phone sees the Markers larger than 90 pixels on its Detection_Picture. There are no fixed percentage steps and no special 16-Marker frame. Marker ids stay within the Screen_Page's Marker_Block of 24 ids.
+- D6. Marker size: the number of Markers follows their size. The Marker_Frame is a strip along the four edges of the whole Screen_Page window, not on the scene, and places as many Markers as fit along each edge, with quiet zones that never overlap, up to 24 in total and fewer as the Markers grow. The Marker_Size is the Marker_Scale times the Base_Marker_Side (6.8% of the window's shorter side, 10% with the projector option), at most 22% of the window's shorter side. The Marker_Scale grows by a factor of 1.2 per step up to 2.6 when no Phone has found the Markers for 2.5 seconds or Phones report the Markers small, and shrinks by a factor of 1.12 per step down to 1 when every Phone sees the Markers larger than 30 pixels on its Detection_Picture. There are no fixed percentage steps and no special 16-Marker frame. Marker ids stay within the Screen_Page's Marker_Block of 24 ids.
 - D7. Sharp copy: 1600 pixels on the longer side, JPEG quality 0.82, so that text is readable. Every part stays under the 64 KB Message_Limit, with as many parts as that needs (no cap on the part count and no lower-quality fallback). Parts of an older Sharp_Copy are never mixed with a newer one, and the Relay keeps no parts of earlier Sharp_Copies.
-- D8. Faint markers: the default Faint_Contrast is 36 gray levels between the two App colours and the minimum is 32. Faint_Markers are tested through the Realistic_Camera (blur, noise, vignette), not only on plain frames.
+- D8. Faint markers: the default Faint_Contrast is 36 gray levels between the two colours and the minimum is 32. When the App gives no colours, they come from the App's `screen.background`: a dark background is the dark colour and the light one is 36 levels above it, so the default background `#10141c` gives `#10141c` and `#343840`. Faint_Markers are tested through the Realistic_Camera (blur, noise, vignette), not only on plain frames.
 - D9. Picture tracking uses FAST corners with BRIEF descriptors and RANSAC. The Screen_Page sends a Scene_Fingerprint of about 1100 Keypoints of its own scene (positions and descriptors), split into parts within the Message_Limit when needed. Targets on 540x960 Detection_Pictures: 11 to 17 ms per frame while tracking, under 85 ms for the First_Search, and a median reprojection error of about 1 pixel. If a Phone does not find the screen by picture for 2.5 seconds, the Markers come back. The Scene_Fingerprint replaces the Sharp_Copy for Picture_Tracking, so `picture-tracking` no longer requires `sharp`.
 - D10. The default camera field of view for the 3D pose is 68 degrees across the camera picture's longer side.
 - D11. Every timing target in this document is measured on the development laptop in Node. The user checks the numbers on real phones.
@@ -30,10 +32,10 @@ The following points were decided by the user and are binding:
 
 The following points were not fixed by the user and are recorded as assumptions:
 
-- A1. Feature_Names are: `layer3d`, `draw`, `wand`, `thumb`, `zoom` (freeze and zoom), `sharp`, `marker-size`, `picture-tracking`, `faint-markers`, `mic`, `tilt`, `flashlight`, `clock`, `showcase`, `class-mode`, `numbers` and `measure`. The realistic simulator is the Feature `realistic-camera`, turned on in the Simulator and not listed by Apps.
+- A1. Feature_Names are: `layer3d`, `draw`, `wand`, `thumb`, `zoom` (freeze and zoom), `sharp`, `marker-size`, `picture-tracking`, `faint-markers`, `mic`, `tilt`, `flashlight`, `clock`, `showcase`, `class-mode`, `numbers`, `measure`, `language` and `aim`. The realistic simulator is the Feature `realistic-camera`, turned on in the Simulator and not listed by Apps.
 - A2. Each Feature talks on its own Feature_Channel `loupe:<Feature_Name>`, distinct from the library channels `loupe` and `loupe:phone` (which carries each Phone's Phone_Colour from the Screen_Page) and from every App channel. The Contract_Validator rejects App ids that start with `loupe` in any letter case.
 - A3. Every Feature message fits the 64 KB Message_Limit. The Sharp_Copy is a JPEG of the Screen_Page's own scene only, at the fixed resolution and quality of decision D7, split into as many parts as the Message_Limit needs. The Scene_Fingerprint is split into parts in the same way. Because the Relay of `loupe-core` keeps every retained key of a room until the room ends, the extension points add a Feature-agnostic way for the Host to remove a Retained_Message by key (Requirement 6 criterion 9).
-- A4. Build order: first the extension points (Requirements 1 to 7). First parallel wave: `zoom`, `thumb`, `draw`, `numbers`, `mic`, `tilt`, `flashlight`, `clock`, `realistic-camera` and `marker-size`. Second wave: `layer3d` with the Gyro_Bridge, `wand` with the Touchpad, `sharp`, `picture-tracking` with `faint-markers`, `showcase`, `class-mode` and `measure`. Within the second wave, `showcase` follows `layer3d`, and `measure` follows `layer3d`. The `faint-markers` tests use the Realistic_Camera, which is built in the first wave.
+- A4. Build order: first the extension points (Requirements 1 to 7). First parallel wave: `zoom`, `thumb`, `draw`, `numbers`, `mic`, `tilt`, `flashlight`, `clock`, `realistic-camera` and `marker-size`. Second wave: `layer3d` with the Gyro_Bridge, `wand` with the Touchpad, `sharp`, `picture-tracking` with `faint-markers`, `showcase`, `class-mode` and `measure`. Within the second wave, `showcase` follows `layer3d`, and `measure` follows `layer3d`. Third wave, added after the second: `language` and `aim`, which need no other Feature (`aim` reads the Holding_Side of `thumb` when the App lists `thumb` before it). The `faint-markers` tests use the Realistic_Camera, which is built in the first wave.
 - A5. A Feature may require other Features: `showcase` requires `layer3d`. `picture-tracking` requires no other Feature. The Contract_Validator adds required Features to the normalized list.
 - A6. An entry of the `features` list is either a Feature_Name string or an object `{ name, options }` with a plain-object `options`. Each Feature checks its own options when it loads.
 - A7. The library exposes each Feature's pure logic through one public function of `lib/index.js`, `loadFeatureLogic(name)`, which imports `lib/core/features/<name>/index.js` on demand, so that `lib/index.js` loads no Feature code by itself and needs no edit per Feature.
@@ -45,11 +47,15 @@ The following points were not fixed by the user and are recorded as assumptions:
 - A13. If the pinned three.js release splits its ES module build into `three.module.js` and files that it imports (for example `three.core.js`), those imported files are vendored unmodified next to `three.module.js` and recorded with their own SHA-256 values.
 - A14. The Measurement_Run saves the Measurement_Summary on the Screen_Page through a JSON file download and the Screen_Page's local storage; the Server stores nothing.
 - A15. "Phones report the Markers small" means that at least one Phone reports a median Marker side below 18 Detection_Picture pixels, the threshold used before.
-- A16. The `marker-size` Feature changes the Marker_Scale at most once every 2.5 seconds, so that the 2.5-second grow rule can fire on every step. Before a shrink, every tracking Phone must report Markers larger than 90 pixels for 3 seconds, as before.
+- A16. The `marker-size` Feature changes the Marker_Scale at most once every 1.5 seconds; the 2.5-second grow rule counts its time from the last change. A shrink needs every connected Phone to track and its latest report since the last change to show Markers larger than 30 pixels, so the Markers settle just big enough for the farthest Phone (30 / 1.12 stays above the 18-pixel grow threshold, so they never bounce).
 - A17. "No Phone has found the Markers for 2.5 seconds" and "a Phone does not find the screen by picture for 2.5 seconds" are read per Phone: the rule fires when any connected Phone has gone 2.5 seconds without a Homography from that source, so that one Phone that cannot track still gets help.
-- A18. The Marker_Frame keeps a Marker at each of the four scene corners at every Marker_Scale, so that every layout has at least 4 Markers for the Homography.
+- A18. The Marker_Frame keeps a Marker at each of the four corners of the Screen_Page window at every Marker_Scale, so that every layout has at least 4 Markers for the Homography.
 - A19. Faint_Markers colours with a Faint_Contrast below 32 gray levels are rejected with an error rather than raised silently, so that the App author sees the problem.
 - A20. The Scene_Fingerprint is computed from the Screen_Page's own scene picture through the scene render function of Requirement 3 criterion 5, and depends on that function and on a scene change check, because a Phone can only match the scene that the screen currently shows. The scene change check of the `sharp` Feature_Logic_Module may be reused through `loadFeatureLogic('sharp')` without enabling `sharp`.
+- A21. A Room holds at most 3 screens (`MAX_SCREENS`). The first screen of a Room is its primary screen: a message that carries no `screen` tag comes from it, and a Phone's message without a target goes to it. Each screen has its own Screen_Number and its own Marker_Block, taken from the Screen_Number.
+- A22. The Phone_Language is kept in the phone's local storage under the key `loupe:language`, so it carries across Apps and reloads. The `language` Feature only chooses and announces the Phone_Language; the App keeps its own texts.
+- A23. The Arrow_Pad of `aim` sits in the bottom corner opposite the Holding_Side that `thumb` reports when the App lists `thumb` before `aim`; without `thumb` the shooting hand is the right one, so the Arrow_Pad sits at the bottom left.
+- A24. The keyboard keys of the Screen_Page (Q for the join QR code, C for `draw`, D for `numbers`, plus and minus for `marker-size`) are ignored while a text field has the key, while Ctrl, Alt or Meta is held, and, for Q and D, on key repeat.
 
 ## Glossary
 
@@ -97,9 +103,12 @@ One term is widened for this spec: **Tracking_Lost** holds when no tracking sour
 - **Zoom_Factor**: The digital magnification of the Lens_Page view, from 1 to 6.
 - **Frozen_View**: The Lens_Page state of the `zoom` Feature in which the shown camera frame and its Homography stay fixed.
 - **Sharp_Copy**: A JPEG picture of the Screen_Page's own scene, sent over the Room, that the Lens_Page draws in perspective over the camera picture.
-- **Base_Marker_Side**: The Marker side of `loupe-core`: 10% of the shorter scene side.
+- **Base_Marker_Side**: The Marker side at a Marker_Scale of 1: 6.8% of the shorter side of the Screen_Page window (10% with the projector option), rounded to a multiple of 6 device pixels.
 - **Marker_Scale**: The factor, from 1 to 2.6, by which the `marker-size` Feature multiplies the Base_Marker_Side.
-- **Marker_Size**: The side of one Marker in scene units: the Marker_Scale times the Base_Marker_Side.
+- **Marker_Size**: The side of one Marker: the Marker_Scale times the Base_Marker_Side, at most 22% of the window's shorter side. It is sent to the Phones in scene units.
+- **Marker_Strip**: The strip along the four edges of the Screen_Page window that holds the Marker_Frame. It is as deep as one Marker and its two quiet zones (and 0.75 Marker sides more with Faint_Markers). The scene is fitted inside it.
+- **Paper**: The colour of the Marker_Strip and of the Markers' light colour: the App's `screen.paper` (default `#ece6d8`).
+- **App_Background**: The colour of the room between the Marker_Strip and the scene: the App's `screen.background` (default `#10141c`).
 - **Marker_Report**: A small numeric message from a Phone about the Markers it sees.
 - **Keypoint**: A FAST corner of a gray picture, with its position and its 256-bit BRIEF descriptor.
 - **Scene_Fingerprint**: The list of about 1100 Keypoints of the Screen_Page's own scene picture, with positions in Scene_Coordinates, that `picture-tracking` matches camera pictures against.
@@ -124,6 +133,21 @@ One term is widened for this spec: **Tracking_Lost** holds when no tracking sour
 - **Realistic_Camera**: The Simulator mode that adds blur, noise and vignette to Simulated_Camera frames.
 - **True_Pose**: The Simulator's known view of the screen, from which the true Homography follows.
 - **Tracking_Error**: The RMS distance, in Detection_Picture pixels, between the four scene corners mapped by the Lens_Page's Homography and by the true Homography.
+- **Screen_Number**: The number the Relay gives a screen of a Room. Each screen has its own Marker_Block, taken from its Screen_Number.
+- **Screen_In_View**: The screen of a Room whose Markers the Lens_Page sees most of, or the one it saw last.
+- **Join_Panel**: The panel of the Screen_Page with the join QR code.
+- **Control_Look**: The colours, fonts, corner radius and shadow of the Tool_Column, the Button_Slot buttons and the Permission_Buttons, set by CSS custom properties (`--loupe-accent`, `--loupe-accent-fg`, `--loupe-button-bg`, `--loupe-button-fg`, `--loupe-button-border`, `--loupe-font`, `--loupe-label-font`, `--loupe-radius`, `--loupe-shadow`).
+- **Short_Label**: The word under a tool's icon (the tool's `short`, else the first word of its label, at most 7 characters).
+- **Tool_Swatch**: A colour a tool shows as a round dot in place of its icon.
+- **Edge_Arrow**: The arrow the `wand` Feature draws at the scene's edge for a Wand_Pointer that lies outside the scene.
+- **Wrist_Line**: The short line on a Wand_Pointer that turns with the roll of the player's wrist.
+- **Pointer_Bridge**: The `wand` code that keeps the Wand_Pointer moving with the phone's rotation readings while the camera does not see the screen (`lib/core/features/wand/bridge.js`).
+- **Phone_Language**: The language a Phone reads in, chosen on the Lens_Page by the `language` Feature.
+- **Language_Picker**: The row of language buttons at the top of the Lens_Page.
+- **Reader_Book**: The Screen_Page's record of the Phone_Language of every Phone in the Room.
+- **Aim_Mode**: How the `aim` Feature's crosshair moves: `phone` (it stays at the view centre) or `arrows` (the player steers it with the Arrow_Pad).
+- **Arrow_Pad**: The cross of four arrow buttons of the `aim` Feature.
+- **Crosshair**: The ring, ticks and dot the `aim` Feature draws at the Aim_Point.
 
 ## Requirements
 
@@ -141,6 +165,8 @@ One term is widened for this spec: **Tracking_Lost** holds when no tracking sour
 6. IF an App id starts with `loupe` in any letter case, THEN THE Contract_Validator SHALL throw an error that says that names starting with `loupe` are reserved for the library.
 7. THE Feature_Registry SHALL list every Feature_Name of assumption A1 with its required Features and with the pages (screen, lens, Simulator) the Feature runs on.
 8. THE Contract_Validator and the Feature_Registry SHALL run in Node with no browser globals.
+9. WHERE an App gives `screen.paper` or `screen.background`, THE Contract_Validator SHALL check that each is a non-empty string and SHALL return the pair as the normalized App's `look`, using `#ece6d8` for a missing `paper` and `#10141c` for a missing `background`; IF either is not a non-empty string, THEN THE Contract_Validator SHALL throw an error that names it.
+10. WHERE an App gives `lens.onScreenChange`, THE Contract_Validator SHALL check that it is a function, and WHERE an App gives `lens.look`, THE Contract_Validator SHALL check that it is a plain object; the keys and values of `lens.look` are checked when the Lens_Page applies them (Requirement 27 criterion 4).
 
 ### Requirement 2: Loading Features
 
@@ -170,6 +196,9 @@ One term is widened for this spec: **Tracking_Lost** holds when no tracking sour
 5. THE Screen_Page SHALL give each Feature_Context a function that renders the App's scene, with or without the Marker_Frame, into a picture of a requested size.
 6. THE Screen_Page SHALL tell each Feature_Context when a Phone joins and when a Phone leaves the Room.
 7. THE Screen_Page SHALL call every Feature draw stage inside the same guard as App code, so that an error thrown by a Feature is logged and the page keeps drawing.
+8. WHILE the Marker_Frame is shown, THE Screen_Page SHALL paint the whole window in Paper, paint the area inside the Marker_Strip in the App_Background, draw the App's scene fitted inside that area with its aspect ratio kept, and draw the Markers in their dark colour (black unless a Feature sets another) on the Marker_Strip, which lies outside the scene; WHILE the Marker_Frame is hidden, THE Screen_Page SHALL paint the whole window in the App_Background.
+9. THE Screen_Page SHALL take the Marker_Size from its window: `round(shorter side × 0.068 × Marker_Scale / 6) × 6` device pixels (0.10 in place of 0.068 with the `projector` start option or URL parameter), kept between 36 pixels and the largest multiple of 6 that is at most 22% of the shorter side, and SHALL make the Marker_Strip as deep as one Marker plus its two quiet zones, plus 0.75 Marker sides while Faint_Markers are on.
+10. THE Screen_Page SHALL give each Feature_Context the App's `look` (`{ paper, background }`), so that a Feature can derive colours from the App_Background.
 
 ### Requirement 4: Feature hooks on the Lens_Page
 
@@ -275,8 +304,14 @@ One term is widened for this spec: **Tracking_Lost** holds when no tracking sour
 5. WHILE the player draws, THE `draw` Feature SHALL send the new Stroke points to the Host at least every 50 ms, rounded to 0.1 scene units.
 6. WHEN the Screen_Page receives Stroke points, THE `draw` Feature SHALL draw the Stroke on the Board over the App's scene in the Phone's Phone_Colour and the Stroke width given in scene units.
 7. THE `draw` Feature SHALL draw each Phone's Strokes in that Phone's Phone_Colour.
-8. THE `draw` Feature SHALL offer the App on the Screen_Page functions to list the Strokes, to clear the Board, and to be told of each finished Stroke with the Phone id.
+8. THE `draw` Feature SHALL offer the App on the Screen_Page functions to list the Strokes, to clear the Board, to erase the Strokes of one Phone, and to be told of each finished Stroke with the Phone id, and SHALL offer the App on the Lens_Page functions to read and set the Stroke width and colour and to erase the Phone's own Strokes.
 9. WHILE Tracking_Lost holds and the Frozen_View is off, THE `draw` Feature SHALL add no Stroke points.
+10. WHEN the player presses the erase tool next to the draw tool, THE `draw` Feature SHALL end the open Stroke, ask the Host to erase every Stroke of that Phone, and THE Screen_Page SHALL remove those Strokes from the Board and tell every Phone which Phone's Strokes went.
+11. WHEN the player presses the `C` key on the Screen_Page, THE `draw` Feature SHALL remove every Stroke from the Board and tell every Phone that the Board is cleared.
+12. WHEN a Stroke has had no new point for 3 minutes (the `expireMs` option, in milliseconds; 0 keeps Strokes until erased), THE `draw` Feature SHALL remove the Stroke from the Board, counting the time on the Screen_Page's drawn frames so that a hidden page ages no Stroke.
+13. WHEN the player presses the size tool, THE `draw` Feature SHALL step the Phone's Stroke width through thin, medium and thick (0.5, 1 and 2 times the medium width, the `sizes` option; an empty list hides the tool), show the step as the tool's Short_Label, and use the new width from the next Stroke on; the medium width is one 240th of the scene width, at least 2 scene units, unless the `width` option gives another.
+14. WHEN the player presses the colour tool, THE `draw` Feature SHALL step the Phone's Stroke colour through the Phone_Colour and the `colors` palette (black, red, blue, green, yellow and white by default; an empty list hides the tool), send the chosen colour with each Stroke message, and show the colour as the tool's Tool_Swatch; THE Screen_Page SHALL draw a Stroke in the colour the Phone chose, and in the Phone_Colour when the Phone chose none.
+15. THE `draw` Feature SHALL reject an option that is not a Stroke width within 0.5 to 500 scene units, a list of positive size steps, a list of `#rrggbb` colours, or an expiry of 0 or more, with an error that names the option.
 
 ### Requirement 10: Wand, wand gestures and Touchpad (`wand`)
 
@@ -284,20 +319,25 @@ One term is widened for this spec: **Tracking_Lost** holds when no tracking sour
 
 #### Acceptance Criteria
 
-1. WHILE the wand is on and a Homography is in use, THE `wand` Feature SHALL send the Phone's Aim_Point to the Host at up to 30 messages per second.
+1. WHILE the wand is on and the Phone has a Wand_Pointer (from the camera's Homography, from the Pointer_Bridge or from the Touchpad), THE `wand` Feature SHALL send the Wand_Pointer to the Host at up to 30 messages per second, with where it comes from (`camera`, `gyro` or `pad`) and the roll of the wrist in whole degrees, and SHALL send a message without a pointer when the Phone has none.
 2. WHEN the Screen_Page receives a Wand_Pointer position, THE `wand` Feature SHALL draw the Wand_Pointer of that Phone over the App's scene in the Phone's Phone_Colour, with a Trail of the positions of the last 500 ms.
 3. THE `wand` Feature SHALL draw each Phone's Wand_Pointer in that Phone's Phone_Colour, and SHALL show the Phone its own Phone_Colour on the Lens_Page.
 4. WHEN the Aim_Point moves faster than 1.5 scene widths per second for less than 250 ms and then slows, THE `wand` Feature SHALL report a Flick with its direction.
 5. WHEN the phone turns more than 45 degrees about the camera's view axis within 400 ms, THE `wand` Feature SHALL report a Wand_Twist with its direction.
 6. WHEN the phone's acceleration reverses direction at least 3 times within 1 second with a strength above 12 m/s², THE `wand` Feature SHALL report a Shake.
 7. THE `wand` Feature SHALL deliver every Flick, Wand_Twist and Shake to the App on the Screen_Page with the Phone id and the Wand_Pointer position, and to the App on the Lens_Page.
-8. WHEN Tracking_Lost has held for 1 second while the wand is on, THE `wand` Feature SHALL turn the Touchpad on.
+8. WHILE the wand is on, WHEN the camera last gave the Wand_Pointer 1.2 seconds ago and the Phone has no Wand_Pointer since, or 3 seconds ago and only the Pointer_Bridge has carried the Wand_Pointer since, THE `wand` Feature SHALL turn the Touchpad on.
 9. WHILE the Touchpad is on, THE `wand` Feature SHALL keep the Touchpad on when tracking returns, until the player turns the Touchpad off with the pad tool.
 10. THE `wand` Feature SHALL add a wand tool and a pad tool through Tool_Slots, and the pad tool SHALL turn the Touchpad on and off by hand.
 11. WHILE the Touchpad is on, THE `wand` Feature SHALL hold an input claim and move the Wand_Pointer by the relative finger movement with the gain of assumption A11, keeping the Wand_Pointer inside the scene.
 12. WHEN the player taps the Touchpad, THE `wand` Feature SHALL deliver a tap at the Wand_Pointer position in Scene_Coordinates to the App's lens tap handler, marked with source `wand`.
 13. IF motion readings are unavailable, THEN THE `wand` Feature SHALL detect Wand_Twist from the Homography, report Shake as unavailable in its Feature_Api, and show a message that shaking needs the motion sensor.
-14. THE Core SHALL provide Flick, Wand_Twist and Shake detection and the Touchpad movement as pure functions of timed samples, runnable in Node.
+14. THE Core SHALL provide Flick, Wand_Twist and Shake detection, the Touchpad movement, the Edge_Arrow geometry and the Pointer_Bridge as pure functions of timed samples, runnable in Node.
+15. WHILE the camera sees the screen, THE `wand` Feature SHALL calibrate the Pointer_Bridge with each Homography, the camera's focal length and principal point in CSS pixels, and the phone's orientation at that moment.
+16. WHEN the camera does not see the screen and fresh rotation readings (not older than 500 ms) are available, THE Pointer_Bridge SHALL keep the Wand_Pointer at the scene point where the view centre's ray meets the screen's plane, taking the phone to turn about its camera (the last calibrated Homography turned by the rotation since the calibration), for up to 60 seconds after the camera last saw the screen; the Pointer_Bridge SHALL give no Wand_Pointer without a calibration, without fresh readings, after those 60 seconds, or when the phone points away from the screen's plane.
+17. WHEN the Wand_Pointer's source switches between the camera and the Pointer_Bridge, THE `wand` Feature SHALL slide the Wand_Pointer to the new position over 0.3 seconds instead of jumping.
+18. WHEN a Wand_Pointer lies outside the scene, THE Screen_Page SHALL draw an Edge_Arrow in that Phone's Phone_Colour at the scene's edge pointing to where the phone aims, and the Feature_Api's pointer list on the Screen_Page SHALL mark that pointer as outside.
+19. THE `wand` Feature SHALL draw on the Screen_Page a Wrist_Line on each Wand_Pointer that is upright at a roll of 0 and turns with the roll the Phone reports, and a dashed ring while the Pointer_Bridge carries the Wand_Pointer, and SHALL draw on the Lens_Page a crosshair at the view centre, dashed while the Pointer_Bridge carries the Wand_Pointer.
 
 ### Requirement 11: Thumb-reach controls (`thumb`)
 
@@ -314,6 +354,8 @@ One term is widened for this spec: **Tracking_Lost** holds when no tracking sour
 7. THE `thumb` Feature SHALL offer the App on the Lens_Page the Big_Button and Arc_Buttons through the Button_Slot, with a press and a release handler.
 8. WHEN the view size or the number of buttons changes, THE `thumb` Feature SHALL lay out the buttons again within one animation frame.
 9. THE Core SHALL provide the button layout as a pure function of view size, Holding_Side and button count, runnable in Node.
+10. THE `thumb` Feature SHALL take the options `holdingSide` (`left` or `right`, used when the phone has none stored) and `look` (Requirement 27 criterion 5), and SHALL show its side switch as a tool with an icon and the Holding_Side as its Short_Label.
+11. THE `thumb` Feature SHALL report the Holding_Side to the Features started after it (`holdingSide()` in its Feature_Api), so that the `aim` Feature can place the Arrow_Pad opposite the shooting hand.
 
 ### Requirement 12: Freeze and zoom (`zoom`)
 
@@ -360,15 +402,17 @@ One term is widened for this spec: **Tracking_Lost** holds when no tracking sour
 
 1. WHILE `marker-size` is enabled and the Lens_Page is connected, THE `marker-size` Feature SHALL send a Marker_Report to the Host once per second with the tracking state and the median Marker side in Detection_Picture pixels.
 2. THE `marker-size` Feature SHALL set the Marker_Size as the Marker_Scale times the Base_Marker_Side, with the Marker_Scale from 1 to 2.6, and SHALL start at a Marker_Scale of 1.
-3. THE Screen_Page SHALL draw, for the current Marker_Size, a Marker at each of the four scene corners and as many further Markers along each scene edge as fit under the quiet-zone rule of criterion 8, up to 24 Markers in total, with every Marker id taken from the Screen_Page's Marker_Block of 24 ids.
+3. THE Screen_Page SHALL draw, for the current Marker_Size, a Marker at each of the four corners of its window and as many further Markers along each window edge, centred in the Marker_Strip and evenly spaced, as fit under the quiet-zone rule of criterion 8, up to 24 Markers in total, with every Marker id taken from the Screen_Page's Marker_Block of 24 ids and numbered clockwise from the top-left Marker.
 4. WHILE at least one Phone is connected, WHEN a connected Phone has found no Markers for 2.5 seconds or reports a median Marker side below 18 Detection_Picture pixels, THE `marker-size` Feature SHALL multiply the Marker_Scale by 1.2, up to a Marker_Scale of 2.6.
-5. WHEN every tracking Phone has reported a median Marker side above 90 Detection_Picture pixels for 3 seconds and no Phone reports Tracking_Lost, THE `marker-size` Feature SHALL divide the Marker_Scale by 1.12, down to a Marker_Scale of 1.
+5. WHEN every connected Phone tracks the screen and its latest report since the last change has a median Marker side above 30 Detection_Picture pixels, THE `marker-size` Feature SHALL divide the Marker_Scale by 1.12, down to a Marker_Scale of 1.
 6. WHEN the `marker-size` Feature changes the Marker_Size, THE Screen_Page SHALL send the new Marker_Size to all Phones as a Retained_Message before drawing the new Marker_Size.
 7. WHILE a Marker_Size change is in progress, THE `marker-size` Feature SHALL set, through the Marker layout hook, the Marker layout that fits the detected Markers, so that the Tracking_Error on Simulated_Camera frames stays within 1.0 pixel RMS on every frame of the change.
-8. THE `marker-size` Feature SHALL keep, at every Marker_Scale from 1 to 2.6 and for every scene size, every Marker with its quiet zone (one Marker cell, a sixth of the Marker side, around the Marker) inside the scene, with no two quiet zones overlapping, which is the rule `loupe-core` already tests for its frame.
-9. THE Core SHALL provide the Marker_Size decision as a pure function of the Marker_Reports and time, and the Marker layout as a pure function of the scene size and the Marker_Size, both runnable in Node.
-10. THE `marker-size` Feature SHALL change the Marker_Scale at most once every 2.5 seconds.
+8. THE `marker-size` Feature SHALL keep, at every Marker_Scale from 1 to 2.6 and for every window size, every Marker with its quiet zone (one Marker cell, a sixth of the Marker side, around the Marker) inside the Marker_Strip, so that the quiet zones touch neither the scene nor lie outside the window, with no two quiet zones overlapping.
+9. THE Core SHALL provide the Marker_Size decision as a pure function of the Marker_Reports and time, and the Marker layout as a pure function of the window size and the Marker_Size, both runnable in Node.
+10. THE `marker-size` Feature SHALL change the Marker_Scale at most once every 1.5 seconds.
 11. WHEN the Marker_Scale grows, THE Screen_Page SHALL draw a number of Markers smaller than or equal to the number drawn before the change.
+12. WHEN the player presses the `+` or `=` key on the Screen_Page, THE `marker-size` Feature SHALL multiply the Marker_Scale by 1.2 up to 2.6, and WHEN the player presses the `-` or `−` key, THE `marker-size` Feature SHALL divide it by 1.12 down to 1; a step by hand SHALL count as a change, so that the automatic rule waits 1.5 seconds before it follows the Phones again and forgets the large Marker sides the Phones reported for the old size.
+13. THE `marker-size` Feature SHALL ignore a Phone's report that is older than 5 seconds when it decides to grow or to shrink the Marker_Scale.
 
 ### Requirement 15: Tracking by picture and faint markers (`picture-tracking`, `faint-markers`)
 
@@ -385,12 +429,12 @@ The timing bounds of this requirement are measured on the development laptop in 
 5. IF the Scene_Fingerprint holds fewer Keypoints than Picture_Tracking needs to fit a Homography, THEN THE `picture-tracking` Feature SHALL report Picture_Tracking as unavailable and leave the Markers shown.
 6. WHILE every connected Phone reports successful Picture_Tracking for 3 seconds, THE Screen_Page SHALL hide the Marker_Frame.
 7. WHEN any connected Phone has reported no successful Picture_Tracking for 2.5 seconds, THE Screen_Page SHALL show the Marker_Frame again within one animation frame of receiving the report.
-8. WHERE `faint-markers` is enabled, THE Screen_Page SHALL draw the Markers in the App's two given colours instead of black and white.
+8. WHERE `faint-markers` is enabled, THE Screen_Page SHALL draw the Markers in the Feature's two colours (the App's given colours, or those of criterion 13) instead of black and white, with the dark colour as the Markers' ink and the light colour as the colour of the Marker_Strip, and SHALL make the Marker_Strip 0.75 Marker sides deeper than usual.
 9. IF the two Faint_Markers colours have a Faint_Contrast below 32 gray levels, THEN THE `faint-markers` Feature SHALL reject the options with an error that names both colours and the measured Faint_Contrast.
 10. WHEN the Detector, with the options the `faint-markers` Feature sets through the Detector options hook (which never lower `minContrast` below the Detector default of 15 gray levels or `minEdgeContrast` below its default of 8), processes plain Simulated_Camera frames of Faint_Markers with a Faint_Contrast of 32 gray levels, THE Detector SHALL find the Markers and keep the Tracking_Error within 1.0 pixel RMS.
 11. THE Core SHALL provide Picture_Tracking (FAST Keypoints, BRIEF descriptors, matching and RANSAC), the Scene_Fingerprint computation, the splitting and joining of the Scene_Fingerprint into messages, and the luminance check as pure functions runnable in Node.
 12. WHEN the Detector and the Homography_Solver, with the `faint-markers` Detector options, process Realistic_Camera frames (blur sigma 1.0 pixel, noise sigma 6 gray levels, vignette darkening the corners by 30%) of Faint_Markers with a Faint_Contrast of 32 gray levels and of 36 gray levels, THE Lens_Page SHALL find the Markers and keep the Tracking_Error within 1.5 pixels RMS.
-13. WHERE `faint-markers` is enabled and the App gives no colours, THE `faint-markers` Feature SHALL use two default colours with a Faint_Contrast of 36 gray levels.
+13. WHERE `faint-markers` is enabled and the App gives no colours, THE `faint-markers` Feature SHALL take two colours with a Faint_Contrast of 36 gray levels from the App_Background: a background with a luma below 150 is the dark colour and the light colour is 36 levels above it on every channel, and a lighter background is the light colour and the dark colour is 36 levels below it; the default App_Background `#10141c` gives `#10141c` and `#343840`, which are also the colours used when the App_Background is a CSS colour that the Feature cannot read, such as a colour name.
 14. WHEN the `picture-tracking` Feature computes the Scene_Fingerprint of a textured Test_App scene, THE `picture-tracking` Feature SHALL return at least 1000 Keypoints.
 15. WHEN Picture_Tracking runs a First_Search on a 540x960 Detection_Picture, THE `picture-tracking` Feature SHALL finish within 85 ms median.
 16. WHEN Picture_Tracking processes Simulated_Camera frames of a textured Test_App scene without Markers, THE `picture-tracking` Feature SHALL keep the median Reprojection_Error of the RANSAC inliers within 1.2 Detection_Picture pixels, with a target of about 1 pixel.
@@ -443,16 +487,17 @@ The timing bounds of this requirement are measured on the development laptop in 
 #### Acceptance Criteria
 
 1. THE `showcase` Feature SHALL offer the App functions to add a Showcase_Object with an id, a three.js object and a resting position in Scene_Space at z less than or equal to 0.
-2. WHEN the player taps a Showcase_Object that no Phone holds, THE `showcase` Feature SHALL ask the Host to hold the Showcase_Object, and the Host SHALL grant the request to the first Phone that asks.
-3. WHILE a Showcase_Object is a Held_Object, THE `showcase` Feature SHALL keep the Held_Object in front of the holding Phone's camera at the distance where the player picked the Showcase_Object up, moving the Held_Object out of the screen and with the Phone.
+2. WHEN the player taps a Showcase_Object that no Phone holds, or starts a one-finger drag on it, THE `showcase` Feature SHALL ask the Host to hold the Showcase_Object, and the Host SHALL grant the request to the first Phone that asks; a Phone SHALL hold at most one Showcase_Object.
+3. WHEN the Host grants a hold, THE `showcase` Feature SHALL fly the Held_Object out of the screen in about 333 milliseconds to a point 600 scene units in front of the holding Phone's camera along the ray the player touched, and WHILE the Showcase_Object is a Held_Object, THE `showcase` Feature SHALL keep the Held_Object fixed in the holding Phone's camera frame, so that it moves and, unless the `tilt` option is false, turns with the Phone.
 4. WHILE a Showcase_Object is a Held_Object, THE `showcase` Feature SHALL hold an input claim and scale the Held_Object with a two-finger pinch between 0.25 and 4 times its original size.
-5. WHILE a Showcase_Object is a Held_Object, THE `showcase` Feature SHALL turn the Held_Object about the view axis with a two-finger twist and about its vertical axis with a one-finger drag.
+5. WHILE a Showcase_Object is a Held_Object, THE `showcase` Feature SHALL turn the Held_Object about the view axis with a two-finger twist, turn it about the view's vertical axis with a one-finger drag that starts away from the Held_Object (0.01 radians per CSS pixel), and move it with a one-finger drag that starts on the Held_Object, easing it after the finger (the distance left to cover shrinks by the factor e^(−14·t) after t seconds) so that it never jumps with a single touch event.
 6. WHEN the player presses the drop button, THE `showcase` Feature SHALL leave the Held_Object as a Dropped_Object at its current Scene_Space position, rotation and scale.
 7. WHEN a Showcase_Object becomes a Held_Object or a Dropped_Object, THE `showcase` Feature SHALL send the new state to all Phones as a Retained_Message, so that every Phone shows the Dropped_Object at the same Scene_Space place.
-8. WHEN the player presses the return button for a Held_Object, THE `showcase` Feature SHALL put the Showcase_Object back at its resting position inside the screen.
+8. WHEN the player presses the return button for a Held_Object, THE `showcase` Feature SHALL fly the Showcase_Object back, in 500 milliseconds from where the Phone showed it, and put it at its resting position inside the screen; WHEN the player taps the Showcase_Object during that flight, THE `showcase` Feature SHALL pick it up from where it is.
 9. WHEN the holding Phone leaves the Room, THE `showcase` Feature SHALL turn the Phone's Held_Object into a Dropped_Object at its last reported position.
 10. THE `showcase` Feature SHALL tell the App on the Screen_Page which Showcase_Objects are held or dropped, so that the App can mark them in its scene.
-11. THE Core SHALL provide the Held_Object and Dropped_Object transforms and the hold arbitration as pure functions runnable in Node.
+11. THE Core SHALL provide the Held_Object and Dropped_Object transforms, the pick-out and flight transforms, the drag, pinch, twist and turn of a hold, the easing after the finger and the hold arbitration as pure functions runnable in Node.
+12. THE `showcase` Feature SHALL take the options `drag`, `turn`, `pinch` and `tilt`, each true by default: with `drag` false a drag no longer pulls an object out or moves it (a tap still pulls it out), with `turn` false a one-finger drag away from the Held_Object no longer turns it, with `pinch` false two fingers no longer scale or twist it, and with `tilt` false the Held_Object keeps its orientation in the room while it follows the Phone; THE `showcase` Feature SHALL reject any other option or a value that is not a boolean with an error that names it.
 
 ### Requirement 19: Class mode (`class-mode`)
 
@@ -488,6 +533,7 @@ The timing bounds of this requirement are measured on the development laptop in 
 9. WHEN the Screen_Page receives a Measurement_Summary, THE `measure` Feature SHALL show the Measurement_Summary with the Phone id, store the Measurement_Summary in the Screen_Page's local storage, and offer a JSON file download of every stored Measurement_Summary.
 10. THE `measure` Feature SHALL keep camera frames on the phone and send only the Measurement_Summary.
 11. THE Core SHALL provide the Measurement_Summary computation from timed samples as a pure function runnable in Node.
+12. WHEN the player presses the `D` key on the Screen_Page, THE `numbers` Feature SHALL open the Numbers_Panel if it is closed and close it if it is open, as the `#` button does.
 
 ### Requirement 21: Realistic simulator (`realistic-camera`)
 
@@ -505,6 +551,12 @@ The timing bounds of this requirement are measured on the development laptop in 
 8. THE Simulator handle SHALL expose the True_Pose and the Tracking_Error for tests.
 9. WHEN the Detector and the Homography_Solver process Realistic_Camera frames with blur sigma 1.0 pixel, noise sigma 6 gray levels and vignette darkening the corners by 30%, THE Lens_Page SHALL keep the Tracking_Error within 1.5 pixels RMS.
 10. THE Core SHALL provide blur, noise and vignette as pure functions on gray frames, runnable in Node.
+11. THE Simulator SHALL offer a control that adds another simulated phone running the real Lens_Page in the same Room, up to three phones, each with its own Simulated_Camera and Sensor_Source, a selector that picks the phone the controls and the mouse drive, and a camera outline on the screen view in a colour per phone; the Simulator handle SHALL list the phones with the same calls as the first phone, and the frame filters (the Realistic_Camera) SHALL run on the frames of every phone, also of a phone added later.
+12. THE Simulator SHALL offer pose presets for the selected phone: in front of the screen, close to a corner, at a steep angle and far away, and SHALL map the mouse on a phone to a touch (one finger), a pinch (Shift and drag), a twist (Alt and drag), a camera move (right drag) and a camera distance change (wheel).
+13. THE Simulator SHALL offer gesture buttons (flick up, flick right, twist and shake) that move the selected phone fast for a moment so that its simulated motion sensors and its Lens_Page see the gesture as on a real phone.
+14. THE Simulator SHALL offer a button that, while held, makes the selected phone's microphone hear breath noise of a fixed strength so that the `mic` Feature detects a Blow, with the same breath noise for the same seed, and SHALL pass on the browser's own microphone when the button is not held and the browser allows it, and silence when it does not.
+15. THE Simulator SHALL offer a hand-shake control that makes the selected phone's view tremble a little and, when turned off, puts the view back, and a control that puts a hand in front of the screen in the selected phone's camera picture, with a slider for its position.
+16. WHEN the Simulator stops, THE Simulator SHALL remove every simulated phone, every control and every listener, and close every microphone the simulated sensors opened.
 
 ### Requirement 22: Feature tests
 
@@ -518,7 +570,7 @@ Every criterion of this requirement is mandatory; no test described here is opti
 2. THE Node_Test_Suite SHALL check that starting a page with an App loads exactly the Feature_Modules of the App's normalized `features` list, and that importing `lib/index.js` or a Test_App loads no Feature_Module and no Three_Module file.
 3. THE Node_Test_Suite SHALL check every Feature_Hook of Requirements 3 to 7 with a Test_App and a test Feature under `tests/`, including the guard against a throwing Feature and the cleanup on stop().
 4. THE Node_Test_Suite SHALL check through the real Server that Feature messages travel on their Feature_Channels, reach only their Feature, and are queued while the Lens_Page is Reconnecting, and that a Retained_Message removed by the Host is replayed to no Phone that joins afterwards.
-5. THE Node_Test_Suite SHALL test the pure logic of every Feature through `loadFeatureLogic(name)` against the measurable bounds of Requirements 8 to 21.
+5. THE Node_Test_Suite SHALL test the pure logic of every Feature through `loadFeatureLogic(name)` against the measurable bounds of Requirements 8 to 24.
 6. THE Node_Test_Suite SHALL test the page behaviour of every Feature with its own small Test_App under `tests/apps/`, driven like a person through touches, tool presses and Room messages.
 7. THE Node_Test_Suite SHALL check that the recorded SHA-256 values of the Three_Module files and the three.js licence file match the files, and that `package.json` still lists no dependencies.
 8. THE Node_Test_Suite SHALL replace the microphone, motion sensors, the Torch and the camera media track with test doubles, and SHALL run with no sound and print nothing beyond the test report.
@@ -526,3 +578,93 @@ Every criterion of this requirement is mandatory; no test described here is opti
 10. THE Browser_Test_Page SHALL check, with the Simulated_Camera and with each check in its Feature's own browser check file, that a drawn Stroke lands under the finger, that the layer stays glued at a Zoom_Factor of 6, that the Sharp_Copy is drawn over the screen area, that a 3D point at z = 0 lands on the 2D layer, and that the Touchpad turns on after the camera loses the screen and stays on until turned off.
 11. THE Browser_Test_Page SHALL check that an App without a `features` list runs as before and loads no Feature_Module.
 12. THE Node_Test_Suite SHALL use only public interfaces: the `lib/index.js` API, `loadFeatureLogic`, page handles, Room messages and what a person does on the page.
+13. THE Test_Apps of `clock`, `class-mode`, `mic`, `marker-size`, `picture-tracking`, `thumb`, `showcase`, `language` and `aim` SHALL be usable by hand: each SHALL show large status text on the Screen_Page and on the Lens_Page about what its Feature is doing, and SHALL offer the buttons a check needs, so that a person can check the Feature on a real phone without a test.
+14. THE page `tests/manual.html` SHALL link the Screen_Page of every Test_App with one link per Test_App, SHALL name every Feature that has a Test_App with a one-line instruction, and SHALL pass its `public` URL parameter on to each link so that the join QR code points at the tunnel; THE Node_Test_Suite SHALL check that every link leads to an App file that exists and passes the App_Contract, that no App is listed twice, and that the Server serves the page.
+15. THE Node_Test_Suite SHALL check the texts the Test_Apps show through pure functions of the Feature's state, so that the wording the player reads is tested without a page.
+16. THE Node_Test_Suite SHALL not depend on timing races: a test that checks behaviour over time SHALL drive the frame time by hand, SHALL wait for an event with a generous limit instead of a fixed short pause, and SHALL NOT count the timers of the whole process.
+
+### Requirement 23: Language picker (`language`)
+
+**User Story:** As a player, I want to pick the language I read in on my own phone, so that the App can show me its texts in my language while the people next to me read theirs.
+
+#### Acceptance Criteria
+
+1. THE `language` Feature SHALL add on the Lens_Page, at the top of the view, a Language_Picker with one button for each `[code, label]` pair of the `languages` option (EN, ES, PT and FR by default), each button at least 48 by 48 CSS pixels, with the Phone_Language marked, and SHALL deliver no touch on a button to the App's touch handlers.
+2. WHEN the Lens_Page starts, THE `language` Feature SHALL choose the Phone_Language: the code kept in the phone's local storage when it is in the list, else the first browser language that is in the list, matched exactly or by its main part (`es-PE` picks `es`), else the first code of the list.
+3. WHEN the player presses a language button or the App calls `setLanguage(code)`, THE `language` Feature SHALL change the Phone_Language, keep it in local storage under `loupe:language`, mark the new language in the Language_Picker, send it to the Host and call the App's change listeners; a change to the language already chosen SHALL do nothing, and a code that is not in the list SHALL throw an error.
+4. THE `language` Feature on the Lens_Page SHALL send the Phone_Language to the Host on `loupe:language` as `{ lang: code }` when the Lens_Page starts, on every change, when the Lens_Page turns to another screen of the Room, and when the Host asks.
+5. WHEN a Phone joins the Room, and for every Phone already in the Room when the Screen_Page starts the Feature, THE `language` Feature on the Screen_Page SHALL ask that Phone for its Phone_Language with `{ ask: true }`, so that a Screen_Page that came back hears every Phone.
+6. THE `language` Feature on the Screen_Page SHALL keep a Reader_Book of the Phone_Language of every Phone, SHALL ignore a message whose code is not in the list, SHALL stop counting a Phone that leaves, and SHALL offer the App `languages()` (the languages being read now with the number of Phones that read each, most Phones first and ties in the order of the list), `phoneLanguage(phoneId)` (the code, or null for a Phone not known) and `onChange(fn)` (called whenever a count changes).
+7. THE `language` Feature on the Lens_Page SHALL offer the App `language()`, `languages()`, `setLanguage(code)` and `onChange(fn)`, so that the App reads the Phone_Language in its lens setup and keeps its own texts.
+8. WHERE the `picker` option is false, THE `language` Feature SHALL draw no Language_Picker, so that the App offers its own and calls `setLanguage`.
+9. THE `language` Feature SHALL reject an option other than `languages` and `picker`, a `languages` list that is not 1 to 24 distinct `[code, label]` pairs with a language code such as `en` or `pt-BR` and a label of 1 to 12 characters, and a `picker` that is not a boolean, with an error that names the option.
+10. WHEN local storage is blocked, THE `language` Feature SHALL keep the Phone_Language until the page closes and keep running.
+11. THE Core SHALL provide the options check, the start language choice, the message checks and the Reader_Book as pure functions runnable in Node.
+
+### Requirement 24: Crosshair and arrow buttons (`aim`)
+
+**User Story:** As a player, I want a crosshair I can aim with the phone or steer with arrow buttons while the phone stays still, so that I can shoot or point at a precise place on the screen.
+
+#### Acceptance Criteria
+
+1. THE `aim` Feature on the Lens_Page SHALL draw a Crosshair (a ring, four ticks and a dot, with a dark outline under the colour of `--loupe-accent`, `#7cffb2` when the page sets none) at the Aim_Point and SHALL offer the App `aimPoint()`, the scene point under the Crosshair or null while the screen is not seen; THE `aim` Feature on the Screen_Page SHALL do nothing.
+2. WHILE the Aim_Mode is `phone`, THE `aim` Feature SHALL keep the Crosshair at the view centre and give as Aim_Point the scene point under the view centre, which may lie outside the scene.
+3. WHILE the Aim_Mode is `arrows`, THE `aim` Feature SHALL show the Arrow_Pad and keep the Crosshair at a point in Scene_Coordinates that the Arrow_Pad moves, so that the Crosshair stays on the same scene point when the phone moves a little.
+4. WHEN the player presses the aim tool in the Tool_Column, THE `aim` Feature SHALL switch to the next Aim_Mode of the `modes` option, and WHEN it switches from `phone` to `arrows`, THE `aim` Feature SHALL start the Crosshair where the phone was aiming; WHERE `modes` holds one Aim_Mode, THE `aim` Feature SHALL add no tool.
+5. THE `aim` Feature SHALL place the Arrow_Pad, a cross of four arrow buttons (up, down, left, right) of at least 48 by 48 CSS pixels (40 on a narrow or short view), in the bottom corner opposite the shooting hand of assumption A23, and SHALL hide it in the `phone` Aim_Mode.
+6. WHILE any finger is on an arrow button, THE `aim` Feature SHALL count the arrow as held (also with several fingers on one button, with the finger kept by pointer capture), fill it with the Phone_Colour, and, when the phone can vibrate, vibrate for 8 milliseconds when the press starts; THE `aim` Feature SHALL deliver no touch on the Arrow_Pad to the App's touch handlers and open no context menu on a long press.
+7. WHILE an arrow is held, THE `aim` Feature SHALL move the Crosshair on every frame at the `speed` option (0.22 of the scene width per second by default), speeding up from `speed` to 2.6 times `speed` over 600 milliseconds of holding, SHALL move along the diagonal at the same speed when two directions are held, SHALL count at most 0.1 seconds for one frame, and SHALL keep the Crosshair inside the scene.
+8. WHILE the view centre has no scene point (no Homography is in use), THE `aim` Feature SHALL give a null Aim_Point and draw no Crosshair in either Aim_Mode.
+9. THE `aim` Feature SHALL offer the App on the Lens_Page `mode()`, `setMode(mode)` (any Aim_Mode, also one the tool does not offer, and an error for a value that is no Aim_Mode), `onAim(fn)` (called with the Aim_Point or null and `{ mode }` when the Aim_Point changes, at most once per frame) and `shown()` (true when the last frame drew the Crosshair).
+10. WHERE the `crosshair` option is false, THE `aim` Feature SHALL draw no Crosshair, so that the App draws its own at the Aim_Point.
+11. THE `aim` Feature SHALL send no Room message and SHALL reject an option other than `mode`, `modes`, `speed` and `crosshair`, a `modes` list that is not a non-empty list of `phone` and `arrows` without repeats, a `mode` that is not one of `modes`, a `speed` that is not a positive number, and a `crosshair` that is not a boolean, with an error that names the option.
+12. WHEN the `aim` Feature stops, THE `aim` Feature SHALL remove the Arrow_Pad, the tool and every listener.
+13. THE Core SHALL provide the options check, the Aim_Modes, the arrow step and the clamp to the scene as pure functions runnable in Node.
+
+### Requirement 25: Several screens in one Room
+
+**User Story:** As an app author, I want up to three screens (for example a laptop, a TV and a projector) to show one Room, so that phones can look at whichever screen is in front of them.
+
+#### Acceptance Criteria
+
+1. WHEN a Screen_Page starts with a `room` start option or URL parameter that names a Room, THE Screen_Page SHALL join that Room as another screen, or create it when it does not exist, with its own Screen_Number and its own Marker_Block, and SHALL show a join QR code that leads to the same Room; a Screen_Page started without a Room SHALL create a new Room.
+2. THE Relay SHALL hold at most 3 screens in a Room, each with its own Screen_Number (the lowest free number), its own Retained_Messages, its own grace period and the messages kept for it while it is gone.
+3. IF a Screen_Page asks to join a Room that already has 3 screens, THEN THE Relay SHALL answer `room-full` and THE Screen_Page SHALL stop and show a message that names the Room and says that it has 3 screens; IF a plain host request names a Room whose first screen is connected, THEN THE Relay SHALL answer `host-conflict` as before.
+4. WHEN a screen returns within its grace period, THE Relay SHALL give it its own Screen_Number back when the Screen_Page names it, replay its own Retained_Messages and deliver the messages kept for it; WHEN the grace period of a screen ends, THE Relay SHALL free its Screen_Number, tell the Phones which screens are left, and close the Room only with its last screen.
+5. WHILE a Room has more than one screen, THE Relay SHALL tag each message from a screen to the Phones with `screen` (its Screen_Number), SHALL list every Screen_Number in the `screen` message (`screens`, the Room's first screen first), SHALL let a Phone's `up` message name the screen it is for (the Room's first screen when it names none), and SHALL keep a Phone's message for a screen that is gone, at most 200 per screen; a Room with one screen SHALL carry none of these fields.
+6. WHEN a new screen joins a Room, THE Relay SHALL tell it about every Phone already in the Room, and tell the Phones about the new screen.
+7. THE Lens_Page SHALL look for the Markers of every screen of the Room, SHALL follow the Screen_In_View (the screen of which it sees most Markers, the current one on a tie or when it sees none), and SHALL keep a Marker_Frame and a Phone_Colour for each screen.
+8. WHEN the Lens_Page turns to another screen, THE Lens_Page SHALL start its smoothing filter and tracking hold afresh, drop the Marker layouts that a Feature set for the old screen, give the Features the new screen's Marker_Frame, tell the Features through `onScreenChange({ screen, previous })` (also once on joining, with `previous` null), call the App's `lens.onScreenChange({ screen, previous }, api)`, and send the messages of the App and of every Feature to the new screen.
+9. WHILE a Room has several screens, THE Lens_Page SHALL give the App's `onMessage` handler the `screen` that sent each message in the message info; WHILE a Room has one screen, the message info SHALL carry no `screen`.
+10. WHEN the player presses the `Q` key on the Screen_Page, THE Screen_Page SHALL show the Join_Panel if it is hidden and hide it if it is shown, and the page handle SHALL tell whether it is shown (`joinShown`).
+11. THE Room_Client SHALL tell the page every Screen_Number of the Room (`screens`), offer `setTargetScreen(number)` for a Phone, and report the status `room-full`.
+
+### Requirement 26: Members of the App's lens and screen `api`
+
+**User Story:** As an app author, I want the page's own `api` to tell me where the screen is in the view, where the phone is and which colour it has, so that I can build my App without a Feature for those things.
+
+#### Acceptance Criteria
+
+1. THE Lens_Page SHALL give the App's lens `api` the function `tracking()`, true while a Homography is in use, so that the picture shown is glued to the screen in view.
+2. THE Lens_Page SHALL give the App's lens `api` the functions `toScene(point)`, the scene point under a point of the view in CSS pixels, and `toCss(point)`, where a scene point appears in the view in CSS pixels, both through the Homography in use including the Zoom_Factor and the Frozen_View, and both null while no Homography is in use.
+3. THE Lens_Page SHALL give the App's lens `api` the function `viewCenter()`, the scene point under the middle of the view, and SHALL return null while no Homography is in use or when the view centre's ray does not meet the screen's plane in front of the camera.
+4. THE Lens_Page SHALL give the App's lens `api` the function `pose()`, which returns the Phone_Pose of the Homography in use as `{ distance, position, angle, R, f }` and null while no Homography is in use: `distance` is the camera's distance from the screen's plane in scene units, `position` the camera centre in Scene_Space, `angle` the angle in degrees between the view axis and the screen's normal, `R` the rotation quaternion and `f` the Focal_Length in Detection_Picture pixels, taken from the Simulated_Camera when it knows it and else from the default of Requirement 8 criterion 14; THE Lens_Page SHALL compute the pose once for each Homography with the same pure code as `layer3d`.
+5. THE Lens_Page SHALL give the App's lens `api` the function `myColor()`, the Phone_Colour that the screen in view gave this Phone, and null until a screen gave one, and the functions `screenNumber()` (the Screen_Number of the screen in view, or null before the Room answered) and `screens()` (every Screen_Number of the Room, its first screen first).
+6. THE Screen_Page SHALL give the App's screen `api` the function `phoneColor(phoneId)`, the Phone_Colour that this screen sent that Phone, and null for a Phone it does not know or that has left, and the function `screenNumber()`, this screen's Screen_Number, null until the Relay gave it.
+7. THE Lens_Page and the Screen_Page SHALL give each Feature_Context the same functions, so that a Feature reads them as the App does.
+8. WHILE a Room has several screens, `myColor()` and `phoneColor(phoneId)` SHALL follow the screen in view and the screen that sent the colour, so that each screen gives its own colour.
+
+### Requirement 27: Look of the phone's controls
+
+**User Story:** As an app author, I want the phone's tools and buttons to look like my App, so that the controls fit its style without code of my own.
+
+#### Acceptance Criteria
+
+1. THE Loupe_Library SHALL style the Tool_Column, the Button_Slot buttons, the screen buttons and the Permission_Buttons in `lib/ui/loupe.css`, reading the Control_Look custom properties with a default for each, so that a page or an App restyles them without editing `lib/ui/slots.js`.
+2. THE Tool_Slot SHALL show a tool's icon as the text of the tool with the Short_Label under it, keep the full label as the tool's accessible name and title, show a tool without an icon as its label with no Short_Label, and show the on state through a style class that fills the tool with the accent colour, not through an inline colour.
+3. WHERE a tool has a `color`, THE Tool_Slot SHALL use that colour as the tool's own accent, and WHERE a tool has a `swatch` (a CSS colour), THE Tool_Slot SHALL show that colour as a round dot with a white ring in place of the icon, and `update` SHALL change both.
+4. THE Button_Slot SHALL show a button's label with its `icon` above it, SHALL fill a pressed button with the accent colour, SHALL give the Big_Button an accent ring, and, when the phone can vibrate, SHALL vibrate for 12 milliseconds on a press; a press on a phone that cannot vibrate SHALL work as before.
+5. WHERE an App gives `lens.look`, an object with the keys `accent`, `accentText`, `background`, `text`, `border`, `font`, `labelFont`, `radius` and `shadow` (CSS strings), THE Lens_Page SHALL set the matching custom properties on the container of its controls when it starts; WHERE the `thumb` Feature gets a `look` option with the same keys, THE `thumb` Feature SHALL set them on the page root and take them away when it stops.
+6. IF a look has a key that is not in the list or a value that is not a non-empty CSS string, THEN the code that applies it SHALL throw a TypeError that names the key, and `applyControlLook` SHALL return a function that puts the previous values back.
+7. THE Lens_Page SHALL follow the visible area of the window (the visual viewport when the browser has one, else the window size), use the dynamic viewport height in CSS, keep the controls clear of the safe-area insets, and lay the controls out again when the visible area changes, so that the controls are not cut off by the browser's toolbar.
+8. THE Language_Picker and the Arrow_Pad SHALL use the same Control_Look as the tools and buttons.

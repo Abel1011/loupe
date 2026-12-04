@@ -4,11 +4,12 @@
 
 The plan adds the optional Loupe Features in plain JavaScript ES modules for Node 22+ and Chrome on Android, with no build step and no package dependencies. The one new third-party code is three.js, vendored unmodified in `lib/vendor/three/` (decision D1).
 
-The plan has three parts, matching the build order of assumption A4 and decision D4:
+The plan has four parts, matching the build order of assumption A4 and decision D4:
 
 1. **Extension points (tasks 1 to 9).** The Feature_Registry, the Feature_Channels, the `features` field of the App_Contract, `loadFeatureLogic`, the variable Marker layout in Core, the shared part helpers `lib/core/features/parts.js` (used by `sharp` and `picture-tracking`), the Relay's retained-removal rule in `server.mjs`, the Feature_Loader, the Screen_Page, Lens_Page and Simulator hooks, the input claim, the Tool_Slot and Button_Slot manager, the Room_Client channel guards, the Metrics_Store, the Marker layout, Detector options and slot layout hooks, and the shared test files (`tests/structure.test.js`, `tests/fake-dom.js`, the probe Feature and the per-Feature browser check loader). These are the only tasks that edit shared files (Req 7.10, 7.11).
 2. **First wave (tasks 10 to 20).** `zoom`, `thumb`, `draw`, `numbers`, `mic`, `tilt`, `flashlight`, `clock`, `realistic-camera` and `marker-size`. The Realistic_Camera is built here, before the `faint-markers` tests that use it (A4, D8).
-3. **Second wave (tasks 21 to 30).** The three.js vendoring, then `layer3d`, `wand`, `sharp`, `picture-tracking` (no longer after `sharp`: it uses its own Scene_Fingerprint, D9), `faint-markers`, `showcase` (after `layer3d`), `class-mode` and `measure` (after `layer3d`).
+3. **Second wave (tasks 21 to 29).** The three.js vendoring, then `layer3d`, `wand`, `sharp`, `picture-tracking` (no longer after `sharp`: it uses its own Scene_Fingerprint, D9), `faint-markers`, `showcase` (after `layer3d`), `class-mode` and `measure` (after `layer3d`).
+4. **Third wave (tasks 30 to 33).** The new Features `language` and `aim` (tasks 30 and 31), the library and Feature changes made after the second wave (task 32: marker frame colours, the `marker-size` shrink rule and keys, several screens in one Room, the App `api` members, the control look, `draw`, `wand`, `showcase` and `numbers` changes, the Simulator tools, the hand-driven Test_Apps and the test timing fixes), and the real-phone re-checks of the changed behaviour (task 33). Task 34 is the final checkpoint.
 
 Each Feature task touches only `lib/features/<name>/`, `lib/core/features/<name>/`, its own vendored files, its own Test_App `tests/apps/<name>-app.js`, its own Node test files `tests/features/<name>-*.test.js` and, where a browser check is asked for, its own browser check file `tests/browser/<name>.js`. Every Feature has a Feature_Logic_Module `lib/core/features/<name>/index.js`, so `loadFeatureLogic(name)` resolves for every Feature_Name (Req 2.7).
 
@@ -152,7 +153,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
   - [x] 4.2 Build the screen Feature_Context in `lib/screen/screen-page.js`
     - Call the Feature_Loader after validating the App and before `app.screen.setup`; accept an `importFeature` start option
     - Draw stages `onDrawUnderScene`, `onDrawOverScene` (scene coordinates, under the Marker_Frame) and `onDrawPage` (CSS px, above the Marker_Frame), all inside the existing App guard
-    - `markerFrame` settings (`getSize`/`setSize`, `getColors`/`setColors`, `isShown`/`setShown`) applied from the next animation frame; `setSize` first sends the retained library message `marker-frame` `{ size, seq }` on `loupe:phone` (design Adjustment 13), then rebuilds the layout with `buildMarkerFrame(W, H, block, size)` and draws it
+    - `markerFrame` settings (`getSize`/`getScale`/`setScale`, `getColors`/`setColors`, `isFaint`/`setFaint`, `isShown`/`setShown`) applied from the next animation frame; `setScale` first sends the retained library message `marker-frame` `{ size, seq, win, faint? }` on `loupe:phone` (design Adjustments 12 and 13), then rebuilds the layout with `buildWindowFrame(win, block, size)` and draws it
     - `renderScene({ width, height, withFrame })` returning an offscreen canvas of the App's scene
     - `onPhoneJoin` and `onPhoneLeave`; `room` from `client.feature(name)` including `removeRetained(key)`; `metrics`; `buttonSlot`; `guard`; `features`
     - Give each Phone a Phone_Colour on join from the palette, keep it across resume, send it to that Phone on `loupe:phone` on join and on resume, and give it to every Feature_Context
@@ -469,7 +470,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
 
 - [ ] 19. Build adaptive marker size (`marker-size`)
   - [x] 19.1 Implement `lib/core/features/marker-size/decide.js` and `index.js`
-    - `decideMarkerScale(state, event) -> { state, scale, changed }` of design §14, with events `report`, `leave`, `frameShown` and `tick`: start at 1; multiply by 1.2 up to 2.6 when any connected Phone reports `sinceMarkersMs ≥ 2500` while the Marker_Frame is shown, or a median Marker side below 18 pixels; otherwise divide by 1.12 down to 1 when every tracking Phone has reported a median above 90 pixels for 3 seconds and none reports Tracking_Lost; at most one change every 2.5 seconds; size `round(scale × min(W, H) / 10)`
+    - `decideMarkerScale(state, event) -> { state, scale, changed }` of design §14, with events `report`, `leave`, `frameShown` and `tick`: start at 1; multiply by 1.2 up to 2.6 when any connected Phone reports `sinceMarkersMs ≥ 2500` while the Marker_Frame is shown, or a median Marker side below 18 pixels; otherwise divide by 1.12 down to 1 when every connected Phone tracks and its latest report since the last change has a median above 30 pixels; at most one change every 1.5 seconds; reports older than 5 seconds are ignored; the size is `markerSize(W, H, { scale })` of the window (design Adjustment 4)
     - Re-export `markerLayout` from `lib/core/markers/frame.js`
     - `pickLayout(detected, layouts)`: solve against the old and the new layout and keep the solve with the lower reprojection error; the change ends after 3 frames in a row favour the new layout, or after 2 seconds
     - _Requirements: 14.2, 14.4, 14.5, 14.7, 14.9, 14.10_
@@ -477,7 +478,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
   - [x] 19.2 Write property test for the Marker_Scale controller
     - **Property 18: Marker_Scale controller grows, shrinks and waits correctly**
     - **Validates: Requirements 14.2, 14.4, 14.5, 14.9, 14.10**
-    - File: `tests/features/marker-size-decide.test.js`; for generated report, join, leave, visibility and tick streams, the scale equals a reference model of the rules after every event: within 1 to 2.6, starts at 1, grows only by ×1.2 (capped at 2.6), shrinks only by ÷1.12 (floored at 1), held while the Marker_Frame is hidden, never two changes within 2.5 seconds
+    - File: `tests/features/marker-size-decide.test.js`; for generated report, join, leave, visibility and tick streams, the scale equals a reference model of the rules after every event: within 1 to 2.6, starts at 1, grows only by ×1.2 (capped at 2.6), shrinks only by ÷1.12 (floored at 1), held while the Marker_Frame is hidden, never two changes within 1.5 seconds
 
   - [x] 19.3 Write property test for layout pairing during a change
     - **Property 20: The two-layout solve keeps tracking exact through a Marker_Size change**
@@ -486,7 +487,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
 
   - [x] 19.4 Implement `lib/features/marker-size/index.js` and its Test_App
     - Lens: a Marker_Report `{ tracking, medianPx, sinceMarkersMs }` once per second on `loupe:marker-size`; on later `marker-frame` messages from `ctx.markerLayout.onFrame`, both layouts through `ctx.markerLayout.set([old, new])`, paired per frame with `pickLayout`, then `set([new])`
-    - Screen: feed the controller each report, a `tick` once per second and the Marker_Frame visibility, and on a change call `ctx.markerFrame.setSize(size)` (the page sends the retained `marker-frame` message before drawing)
+    - Screen: feed the controller each report, a `tick` once per second and the Marker_Frame visibility, and on a change call `ctx.markerFrame.setScale(scale)` (the page sends the retained `marker-frame` message before drawing)
     - Test_App `tests/apps/marker-size-app.js`
     - _Requirements: 14.1, 14.6, 14.7_
 
@@ -576,7 +577,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/wand-touchpad.test.js`
 
   - [x] 23.4 Implement `lib/features/wand/index.js` and its Test_App
-    - Lens: wand and pad tools, Aim_Point at up to 30 messages per second on `loupe:wand`, own Phone_Colour shown, Touchpad on after 1 second of Tracking_Lost and latched until the pad tool turns it off, Touchpad input claim, pad tap delivered with source `wand`, shake `unavailable` with a message without motion
+    - Lens: wand and pad tools, Aim_Point at up to 30 messages per second on `loupe:wand`, own Phone_Colour shown, Touchpad on after 1.2 seconds without a pointer or 3 seconds on the gyroscope alone (task 32.7) and latched until the pad tool turns it off, Touchpad input claim, pad tap delivered with source `wand`, shake `unavailable` with a message without motion
     - Screen: each Wand_Pointer in its Phone_Colour with a 500 ms Trail; gestures delivered with the Phone id and pointer position on both pages
     - Test_App `tests/apps/wand-app.js`
     - _Requirements: 10.1, 10.2, 10.3, 10.7, 10.8, 10.9, 10.10, 10.11, 10.12, 10.13_
@@ -685,7 +686,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
 - [-] 26. Build faint markers (`faint-markers`)
   - [x] 26.1 Implement `lib/core/features/faint-markers/index.js`
     - Rec. 601 luminance Faint_Contrast check that throws an error naming both colours and the measured Faint_Contrast below 32 gray levels
-    - The default colours `#a4a4a4` and `#c8c8c8` (Faint_Contrast 36) when the App gives none (design Adjustment 12)
+    - Colours from the App's background (Faint_Contrast 36, `#10141c` and `#343840` for the default background) when the App gives none (design Adjustment 12)
     - The Detector options for Faint_Markers: the defaults `{ minContrast: 15, minEdgeContrast: 8, offset: 7 }` set explicitly, never lower than 15 and 8
     - Scene pixels of a Faint_Markers frame in the two colours, for the detection tests
     - _Requirements: 15.9, 15.10, 15.11, 15.13_
@@ -799,7 +800,150 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user runs the guided Measurement_Run on a real phone and downloads the summary from the Screen_Page
     - _Requirements: 20.6, 20.9_
 
-- [ ] 30. Final checkpoint - Ensure all tests pass
+### Third wave
+
+- [ ] 30. Build the language picker (`language`)
+  - [x] 30.1 Implement `lib/core/features/language/index.js` and add `language` to the Feature_Registry
+    - `parseLanguageOptions` (list of 1 to 24 distinct `[code, label]` pairs, default EN, ES, PT, FR, and the `picker` flag), `startLanguage({ stored, browser, codes })`, `languageMessage`, `parseLanguageMessage`, `isAskMessage` and `createReaderBook()` with `set`, `remove`, `phoneLanguage` and `count`
+    - `language` in `lib/core/features/registry.js` with `requires: []` and the pages `screen` and `lens`
+    - _Requirements: 1.7, 23.2, 23.6, 23.8, 23.9, 23.11_
+
+  - [x] 30.2 Write tests for the language logic
+    - Default and given options, every faulty option refused with an error that names it, the stored choice before the browser language before the first code, message checks, the Reader_Book counts (most phones first, ties in list order, a phone that leaves)
+    - File: `tests/features/language-logic.test.js`
+    - _Requirements: 23.2, 23.6, 23.9, 23.11, 22.5_
+
+  - [x] 30.3 Implement `lib/features/language/index.js`, the picker styles and its Test_App
+    - Lens: the Language_Picker at the top of the view (one radio button per language, at least 48×48 CSS pixels, touches stopped), the choice kept in local storage under `loupe:language`, `{ lang }` sent on start, on every change, when the lens turns to another screen and on `{ ask: true }`, Feature_Api `{ language, languages, setLanguage, onChange }`, `picker: false`
+    - Screen: `{ ask: true }` to every Phone that joins and to every Phone present at start, the Reader_Book, Feature_Api `{ languages, phoneLanguage, onChange }`
+    - `.loupe-language` styles in `lib/ui/loupe.css`
+    - Test_App `tests/apps/language-app.js` (a greeting per language on the phone, the languages being read on the screen in large text) and its link in `tests/manual.html`
+    - _Requirements: 23.1, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.10, 27.8, 22.13_
+
+  - [x] 30.4 Write page tests for `language`
+    - Through the real Server with a screen and phones: a Phone starts in the first language, picks another with the picker and the screen counts it, the stored choice wins over the browser language which wins over the first of the list, the choice carries to the next App and survives blocked storage, two Phones in one language count twice and a Phone that leaves stops counting, the `languages` and `picker` options, a faulty option refused by name, cleanup
+    - File: `tests/features/language-page.test.js`
+    - _Requirements: 23.1, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.10, 22.6_
+
+  - [ ] 30.5 Real-phone check for `language` (run by the user, not automated)
+    - Two phones pick different languages; each phone shows its own greeting, the screen lists both languages being read, and the choice stays after a reload
+    - _Requirements: 23.1, 23.3, 23.6_
+
+- [ ] 31. Build the crosshair and arrow buttons (`aim`)
+  - [x] 31.1 Implement `lib/core/features/aim/index.js` and add `aim` to the Feature_Registry
+    - `parseAimOptions(options, scene)` (`mode`, `modes`, `speed`, `crosshair`), `AIM_MODES`, `nextMode`, `padSide(holdingSide)`, `arrowStep({ point, held, dt, heldMs, speed, scene })` with the speed-up and the 0.1 s frame limit, `clampToScene`, `samePoint`
+    - `aim` in `lib/core/features/registry.js` with `requires: []` and the page `lens`
+    - _Requirements: 1.7, 24.7, 24.11, 24.13_
+
+  - [x] 31.2 Write tests for the aim logic
+    - Default and given options, a wrong option refused by name, the tool cycling through the modes, one unit step per arrow, a held arrow at the speed and faster after a long hold, two arrows along the diagonal, a stalled frame, the clamp to the scene, `samePoint`
+    - File: `tests/features/aim-logic.test.js`
+    - _Requirements: 24.4, 24.7, 24.11, 24.13, 22.5_
+
+  - [x] 31.3 Implement `lib/features/aim/index.js`, the Arrow_Pad styles and its Test_App
+    - Lens: the Crosshair (`drawCrosshair`) at the Aim_Point, the two Aim_Modes and the tool that switches them, the Arrow_Pad (`.loupe-aim-pad` in `lib/ui/loupe.css`) opposite the shooting hand with held arrows filled in the Phone_Colour, a short vibration on a press, `onAim`, Feature_Api `{ aimPoint, mode, setMode, onAim, shown }`, no Room messages; the screen part does nothing
+    - Test_App `tests/apps/aim-app.js` (a grid of numbered cells, a Shoot button through the Button_Slot, shots marked on the screen; it lists `thumb` before `aim`) and its link in `tests/manual.html`
+    - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.8, 24.9, 24.10, 24.12, 27.8, 22.13_
+
+  - [x] 31.4 Write page tests for `aim`
+    - Crosshair at the view centre and the Aim_Point in `phone` mode, a null Aim_Point and no Crosshair while the screen is not seen, Shoot sending the Aim_Point and the screen marking the shot, the tool switching to `arrows` from where the phone aimed and held arrows steering the Crosshair, the Arrow_Pad side with `thumb` and for a right hand without it and its fill in the Phone_Colour, two fingers on two arrows along the diagonal, one mode hiding the tool, `crosshair: false`, a wrong option refused by name, cleanup
+    - File: `tests/features/aim-page.test.js`
+    - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.8, 24.9, 24.10, 24.12, 22.6_
+
+  - [ ] 31.5 Real-phone check for `aim` (run by the user, not automated)
+    - The player aims at a numbered cell with the phone and shoots, then switches to Arrows and steers the Crosshair with the arrow buttons while the phone stays still; the Arrow_Pad sits under the other thumb than the Shoot button
+    - _Requirements: 24.2, 24.3, 24.5, 24.7_
+
+- [ ] 32. Update the library and the Features built before the third wave
+  - [x] 32.1 Take the marker frame colours from the App
+    - `screen.paper` (default `#ece6d8`) and `screen.background` (default `#10141c`) checked by the Contract_Validator and returned as `look`; the page paints the window in Paper, the inside of the strip in the App's background, then the scene and the Markers; `look` in both Feature_Contexts; `faint-markers` takes its colours from the background with `colorsFromBackground` (`#10141c` and `#343840` for the default) and falls back to those two for a colour it cannot read
+    - Tests: `tests/contract.test.js`, `tests/screen-hooks.test.js`, `tests/features/faint-markers-check.test.js`, `faint-markers-page.test.js`, `faint-markers-detect.test.js`, `faint-markers-realistic.test.js`, `faint-markers-sim.test.js`
+    - _Requirements: 1.9, 3.8, 3.9, 3.10, 15.8, 15.13_
+
+  - [x] 32.2 Change the `marker-size` rule and add its keys
+    - Shrink when every connected Phone tracks and its latest report since the last change has a median above 30 pixels, one step (÷1.12) at most every 1.5 seconds, reports older than 5 seconds ignored; the `+`/`=` and `-`/`−` keys on the Screen_Page step the Marker_Scale by hand (`stepMarkerScale`) and count as a change
+    - Tests: `tests/features/marker-size-decide.test.js`, `tests/features/marker-size-keys.test.js`, `tests/features/screen-keys.js` (key helper)
+    - _Requirements: 14.2, 14.5, 14.10, 14.12, 14.13_
+
+  - [x] 32.3 Let one Room hold several screens
+    - Protocol (`MAX_SCREENS`, `host.add`, `host.number`, `screen.screens`, `screen` tags), the Relay (screens per Room with their own number, retained messages, grace period and pending messages, `room-full`), the Room_Client (`addScreen`, `screens`, `setTargetScreen`), the Screen_Page (`room` option, `Q` key, `screenNumber`, `joinShown`) and the Lens_Page (per-screen Marker_Frame and colour, `screenInView`, `turnTo`, `onScreenChange`, `lens.onScreenChange`)
+    - Tests: `tests/several-screens.test.js`, `tests/several-screens-pages.test.js`
+    - _Requirements: 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.9, 25.10, 25.11, 1.10_
+
+  - [x] 32.4 Add the App `api` members
+    - Lens `api`: `tracking`, `toScene`, `toCss`, `viewCenter`, `pose`, `myColor`, `screenNumber`, `screens`; screen `api`: `phoneColor`, `screenNumber`; the same functions in the Feature_Contexts
+    - Tests: `tests/app-api-lens.test.js`, `tests/app-api-screen.test.js`
+    - _Requirements: 26.1, 26.2, 26.3, 26.4, 26.5, 26.6, 26.7, 26.8_
+
+  - [x] 32.5 Give the controls a shared look
+    - `lib/ui/loupe.css` with the custom properties, `CONTROL_LOOK` and `applyControlLook`, Short_Label, `color`, `swatch` and `icon` in the slot specs, the 12 ms press vibration, `lens.look`, the `thumb` options `look` and `holdingSide` and its tool with a Short_Label, and the lens page fitted to the visible area (`visibleSize`, `fitVisible`, `insets`, `watchView`)
+    - Tests: `tests/slots-look.test.js`, `tests/lens-viewport.test.js`, `tests/contract.test.js`
+    - _Requirements: 11.10, 11.11, 27.1, 27.2, 27.3, 27.4, 27.5, 27.6, 27.7, 1.10_
+
+  - [x] 32.6 Extend `draw`
+    - Erase tool, expiry after 3 minutes (`expireMs`), the `C` key, Size tool (`sizes`), Color tool (`colors`) with a Tool_Swatch, the colour sent with each Stroke, `erase(phoneId)` on the screen and `erase`, `width`, `setWidth`, `color`, `setColor` on the lens
+    - Tests: `tests/features/draw-board.test.js`, `tests/features/draw-page.test.js`
+    - _Requirements: 9.8, 9.10, 9.11, 9.12, 9.13, 9.14, 9.15_
+
+  - [x] 32.7 Extend `wand`
+    - The Pointer_Bridge (`lib/core/features/wand/bridge.js`, `cssCamera`), pointer source and wrist roll in the message, the slide between sources, the Edge_Arrow, the Wrist_Line and the dashed marks for the gyroscope, and the Touchpad timing of 1.2 seconds without a pointer or 3 seconds on the gyroscope alone
+    - Tests: `tests/features/wand-bridge.test.js`, `tests/features/wand-page.test.js`
+    - _Requirements: 10.1, 10.8, 10.14, 10.15, 10.16, 10.17, 10.18, 10.19_
+
+  - [x] 32.8 Give `showcase` finger control
+    - Pull-out by tap or drag with the flight of about 333 ms to 600 scene units along the touched ray, the Held_Object fixed in the camera frame, drag with the glide after the finger, turn, pinch and twist, the options `drag`, `turn`, `pinch` and `tilt`, and the 500 ms return flight
+    - Tests: `tests/features/showcase-fly.test.js`, `tests/features/showcase-touch.test.js`, `tests/features/showcase-page.test.js`
+    - _Requirements: 18.2, 18.3, 18.4, 18.5, 18.8, 18.11, 18.12_
+
+  - [x] 32.9 Add the `D` key to `numbers`
+    - On the Screen_Page `D` opens and closes the Numbers_Panel, unless a text field has the key or Ctrl, Alt or Meta is held
+    - Test: `tests/features/numbers-page.test.js`
+    - _Requirements: 20.12_
+
+  - [x] 32.10 Add the Simulator tools
+    - More phones in the same Room (up to three) with a selector and camera outlines, pose presets, gesture buttons, hand shake, a hand in front of the screen, Blow (hold) with its seeded breath noise, the mouse gestures, and the frame filters on every phone
+    - Tests: `tests/simulator-tools.test.js`, `tests/simulator-frame.test.js`
+    - _Requirements: 21.11, 21.12, 21.13, 21.14, 21.15, 21.16_
+
+  - [x] 32.11 Make the Test_Apps usable by hand
+    - Large status text and the buttons a check needs in the `clock`, `class-mode`, `mic`, `marker-size`, `picture-tracking`, `thumb`, `showcase`, `language` and `aim` Test_Apps (pure text functions such as `describeMic`), `tests/manual.html` with one link per Test_App and the `public` parameter passed on
+    - Tests: `tests/manual.test.js`, `tests/app-texts.test.js`
+    - _Requirements: 22.13, 22.14, 22.15_
+
+  - [x] 32.12 Fix the timing races in the tests
+    - Frame time driven by hand, generous waits for events, and no test that relies on a count of the timers of the whole process
+    - _Requirements: 22.16_
+
+- [ ] 33. Re-check changed behaviour on real phones
+  - [ ] 33.1 Real-phone check for `marker-size` (run by the user, not automated)
+    - The user walks away from the screen until the Markers grow, comes close until they shrink (at a median above 30 pixels), and presses `+` and `-` on the screen; tracking holds through each change
+    - _Requirements: 14.5, 14.12_
+
+  - [ ] 33.2 Real-phone check for `faint-markers` (run by the user, not automated)
+    - The user checks that the Markers in the colours taken from the App's background (the default `#10141c` and `#343840`) are found on a real phone
+    - _Requirements: 15.8, 15.13_
+
+  - [ ] 33.3 Real-phone check for `showcase` (run by the user, not automated)
+    - The user pulls an object out with a tap and with a drag, moves it with the finger, turns, pinches and twists it, drops it, returns another one and sees it fly back into the screen
+    - _Requirements: 18.3, 18.5, 18.8_
+
+  - [ ] 33.4 Real-phone check for `wand` (run by the user, not automated)
+    - The user points at the screen, turns the phone away until the gyroscope carries the pointer, aims beyond the scene edge to see the Edge_Arrow, turns the wrist to see the Wrist_Line, and sees the Touchpad turn on after 3 seconds
+    - _Requirements: 10.8, 10.16, 10.18, 10.19_
+
+  - [ ] 33.5 Real-phone check for `draw` (run by the user, not automated)
+    - The user draws in several sizes and colours, erases the phone's Strokes, and the `C` key on the screen clears the board
+    - _Requirements: 9.10, 9.11, 9.13, 9.14_
+
+  - [ ] 33.6 Real-phone check for `numbers` (run by the user, not automated)
+    - The user opens and closes the Numbers_Panel on the screen with the `D` key while a phone tracks
+    - _Requirements: 20.12_
+
+  - [ ] 33.7 Real-phone check for `thumb` and the control look (run by the user, not automated)
+    - The user checks the tools with their Short_Labels, the colour swatch, the pressed buttons and the controls clear of the browser toolbar, with an App that sets `lens.look`
+    - _Requirements: 11.10, 27.2, 27.3, 27.4, 27.5, 27.7_
+
+- [ ] 34. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
@@ -809,13 +953,17 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
 - Tasks 1 to 8 are the only ones that edit shared files, including `server.mjs` (task 2.1, the generic retained-removal rule) and `lib/core/markers/frame.js` (task 1.4, the variable Marker layout). After task 9, a Feature task creates or edits only its own folders, vendored files, Test_App, Node test files and browser check file. If a Feature seems to need a shared change, stop and ask the user instead of editing the shared file.
 - The Feature_Context gives each Feature the Feature_Apis of the Features started before it (`ctx.features`); `showcase` reaches `layer3d` this way. `picture-tracking` requires no Feature: it sends its own Scene_Fingerprint and takes the scene change check from the shared `lib/core/features/parts.js` (task 1.11, design Adjustment 11), so it loads no `sharp` module.
 - The Sharp_Copy and the Scene_Fingerprint use fixed part keys (`sc:<i>`, `fp:<i>`) with the version inside each part body and no part cap; after every part of a new version is sent, the screen removes the surplus keys from `staleKeys` with `removeRetained`, so the Relay holds only the current parts (design Adjustment 2).
-- The Screen_Page library sends the Marker_Size to the Phones as the retained `marker-frame` message on `loupe:phone` (design Adjustment 13); the `marker-size` Feature only calls `ctx.markerFrame.setSize`.
+- The Screen_Page library sends the Marker_Size to the Phones as the retained `marker-frame` message on `loupe:phone` (design Adjustment 13); the `marker-size` Feature only calls `ctx.markerFrame.setScale`.
 - The `faint-markers` tests use the Realistic_Camera effects built in task 18 (first wave), through `loadFeatureLogic('realistic-camera')` and the Simulator's `realistic` URL parameter.
 - The Phone_Colour palette lives in `lib/core/features/palette.js`, a pure file next to the registry. The Screen_Page sends each Phone its colour in a `to` message on the library channel `loupe:phone`; the `screen` message stays as the Relay sends it.
 - three.js is pinned to `r187`. If the files at that tag differ from the design, task 21.1 stops and asks the user.
 - On this machine PowerShell blocks `npm.ps1`: run `npm.cmd test` and `npm.cmd start`. Shell output is often lost, so write test output to a file under `.tmp/` (for example `node --test --test-reporter=spec --test-reporter-destination=.tmp/all.txt "tests/**/*.test.js"`) and read the file.
 - Abel Mendez is the sole author of every commit; commit messages carry no `Co-authored-by:` trailers and no AI or tool attribution.
 - All code, names, comments, docs and commits are in English.
+- Tasks 30 to 33 record what was built after the second wave. The code tasks are done (`[x]`); the open items are real-phone checks, which the user runs and ticks. The new and changed Features each have one real-phone check: `language` (30.5), `aim` (31.5), and `marker-size`, `faint-markers`, `showcase`, `wand`, `draw`, `numbers` and `thumb` with the control look (33.1 to 33.7). The Simulator tools and the library changes of task 32 have no real-phone check.
+- After task 9, tasks 32.3 (several screens, which changes `server.mjs`, `lib/core/protocol.js` and the Room_Client), 32.4 and 32.5 edit shared library files again; they contain no Feature-specific code.
+- Marker frame (design Adjustments 4, 12 and 13): the frame is a strip around the whole window, sized from the window (`markerSize` 6.8% of the shorter side, 10% with the projector option, at most 22%), painted in `screen.paper` (default `#ece6d8`) with the scene inside in `screen.background` (default `#10141c`); `faint-markers` takes its colours from that background. `marker-size` also listens to `+` and `-` on the screen. The other screen keys are `Q` (join QR code), `C` (`draw`) and `D` (`numbers`).
+- Test timing (Req 22.16): the tests that follow time drive the frame time by hand, wait for events with generous limits and do not rely on a count of the timers of the whole process. `tests/manual.html` lists every Test_App with the `public` parameter passed on, for the real-phone checks.
 
 ## Task Dependency Graph
 
@@ -834,14 +982,17 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     { "id": 9, "tasks": ["10.4", "10.5", "10.6", "11.4", "12.5", "12.6", "13.3", "14.5", "15.4", "16.3", "17.4", "18.4", "19.5"] },
     { "id": 10, "tasks": ["10.7", "11.5", "12.7", "13.4", "14.6", "15.5", "16.4", "17.5", "19.6"] },
     { "id": 11, "tasks": ["20"] },
-    { "id": 12, "tasks": ["21.1", "22.1", "23.1", "24.1", "25.1", "26.1", "28.1"] },
-    { "id": 13, "tasks": ["21.2", "22.2", "22.3", "22.4", "23.2", "23.3", "23.4", "24.2", "24.3", "24.4", "25.2", "26.2", "26.3", "26.4", "26.5", "28.2", "28.3"] },
-    { "id": 14, "tasks": ["22.5", "23.5", "23.6", "24.5", "24.6", "25.3", "25.4", "25.5", "25.6", "25.9", "26.6", "26.7", "28.4", "29.1"] },
-    { "id": 15, "tasks": ["22.6", "22.7", "23.7", "24.7", "25.7", "26.8", "27.1", "28.5", "29.2", "29.3"] },
+    { "id": 12, "tasks": ["21.1", "22.1", "23.1", "24.1", "25.1", "26.1", "28.1", "30.1", "31.1"] },
+    { "id": 13, "tasks": ["21.2", "22.2", "22.3", "22.4", "23.2", "23.3", "23.4", "24.2", "24.3", "24.4", "25.2", "26.2", "26.3", "26.4", "26.5", "28.2", "28.3", "30.2", "30.3", "31.2", "31.3"] },
+    { "id": 14, "tasks": ["22.5", "23.5", "23.6", "24.5", "24.6", "25.3", "25.4", "25.5", "25.6", "25.9", "26.6", "26.7", "28.4", "29.1", "30.4", "31.4"] },
+    { "id": 15, "tasks": ["22.6", "22.7", "23.7", "24.7", "25.7", "26.8", "27.1", "28.5", "29.2", "29.3", "30.5", "31.5"] },
     { "id": 16, "tasks": ["22.8", "25.8", "27.2", "27.3", "29.4"] },
     { "id": 17, "tasks": ["27.4", "29.5"] },
     { "id": 18, "tasks": ["27.5"] },
-    { "id": 19, "tasks": ["30"] }
+    { "id": 19, "tasks": ["32.1", "32.2", "32.3", "32.4", "32.5", "32.6", "32.7", "32.8", "32.9", "32.10", "32.12"] },
+    { "id": 20, "tasks": ["32.11"] },
+    { "id": 21, "tasks": ["33.1", "33.2", "33.3", "33.4", "33.5", "33.6", "33.7"] },
+    { "id": 22, "tasks": ["34"] }
   ]
 }
 ```

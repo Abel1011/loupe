@@ -7,11 +7,12 @@ The library does the hard parts:
 - finding the screen in the phone's camera, using coded markers drawn in a light strip along the edges of the whole window;
 - computing the homography (the perspective transform) every frame, and smoothing it;
 - the shared room that joins the screen and the phones, with automatic reconnect;
-- touch: tap, drag, pinch and twist, reported in scene coordinates.
+- touch: tap, drag, pinch and twist, reported in scene coordinates;
+- 20 optional [Features](#features) an app turns on by name: drawing, a wand, a 3D layer, a shared clock and more.
 
 An app only brings its content: what the screen draws and what each phone's layer shows.
 
-Loupe runs on a laptop with Node and needs no accounts, keys or installs on the phone. It has no package dependencies. The only third-party file is [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), copied unchanged into `lib/vendor/`. The camera picture never leaves the phone.
+Loupe runs on a laptop with Node and needs no accounts, keys or installs on the phone. It has no package dependencies. The only third-party code is [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) and [three.js](https://threejs.org/) (MIT, the 3D Features only), copied unchanged into `lib/vendor/` next to their licences. The camera picture never leaves the phone.
 
 ## Run it
 
@@ -24,7 +25,13 @@ npm start
 The server listens on port 3000 (set `PORT` to change it) and prints two addresses:
 
 - **Screen page:** `http://localhost:3000/screen?app=/tests/apps/counter-app.js`. Open it on the big screen.
-- **Simulator:** `http://localhost:3000/simulator?app=/tests/apps/counter-app.js`. The screen and a simulated phone side by side, to develop without a phone. Drag on the phone to touch, Shift + drag to pinch, Alt + drag to twist, right drag or the wheel to move the camera, and the sliders to tilt it or put a hand in front of the screen.
+- **Simulator:** `http://localhost:3000/simulator?app=/tests/apps/counter-app.js`. The screen and a simulated phone side by side, to develop without a phone. Drag on the phone to touch, Shift + drag to pinch, Alt + drag to twist, right drag or the wheel to move the camera. Pressing or turning the wheel on a phone selects it, and the panel below the phones drives the selected phone:
+  - **+ Second phone** adds another phone in the same room, up to three, and a selector picks which one the panel drives.
+  - **Distance**, **Turn**, **Tilt** and **Rotate** sliders move the camera, and the presets **Front**, **Close to a corner**, **Steep angle** and **Far** jump to a pose.
+  - **Hand shake** adds a small tremor to the view. **Hand in front of the screen** hides part of the screen, and **Hand position** moves it.
+  - **Flick ↑**, **Flick →**, **Twist ↻** and **Shake** move the phone like a hand does, for the `wand` Feature. **Blow (hold)** sends a blow to the phone's microphone, for the `mic` Feature.
+  - **Realistic camera** (or `?realistic` in the address) adds blur, noise and vignette to the camera picture, each with its own control.
+  - The screen view outlines where each phone's camera looks.
 
 ### With real phones
 
@@ -42,11 +49,11 @@ http://localhost:3000/screen?app=/tests/apps/counter-app.js&public=https://<your
 
 The join QR code on the screen now points to the tunnel. Players scan it with Chrome on Android, allow the camera, and point the phone at the screen.
 
-Up to eight screens can run on one server with their own markers.
+To try every Feature on real phones, open `http://localhost:3000/tests/manual.html?public=https://<your-tunnel>.trycloudflare.com`. It links to one test app per Feature, with a line on what to check, and passes the tunnel address on to each screen link.
 
 ### Several screens
 
-Up to three screens can share one room. Open the first screen page as usual, then open the second and the third with that room's id in the `room` parameter (it is the `room` in the join link under the QR code):
+The server has eight marker blocks, so up to eight screens (in any rooms) get markers of their own; a ninth would share a block with the first. Up to three screens can share one room. Open the first screen page as usual, then open the second and the third with that room's id in the `room` parameter (it is the `room` in the join link under the QR code):
 
 ```
 http://localhost:3000/screen?app=/tests/apps/counter-app.js&room=<room id>
@@ -65,6 +72,8 @@ An app is one JavaScript module whose default export has a fixed shape. The libr
 export default {
   id: 'hello',                          // the app's channel in the room (not "loupe")
   scene: { width: 1920, height: 1080 }, // optional; scene coordinates, 1920 x 1080 by default
+  meta: { title: 'Hello' },             // optional; an object the library does not read
+  features: ['draw', { name: 'zoom' }], // optional; the Features to turn on (see "Features")
 
   screen: {
     paper: '#ece6d8',       // optional; CSS colour of the strip that holds the markers (a soft cream by default: less glare than white)
@@ -103,6 +112,8 @@ export default {
     onPinch(e, api) {},  // e.scale, centre e.cx, e.cy
     onTwist(e, api) {},  // e.rotation in radians, centre e.cx, e.cy
     onMessage(body, { retained }, api) {},
+    onScreenChange({ screen, previous }, api) {}, // the phone turned to another screen of the room
+    look: { accent: '#ffd54a' },                  // optional; the look of the phone's controls (see "Button style")
   },
 };
 ```
@@ -118,21 +129,39 @@ The screen page draws a frame around the **whole window** (the screen canvas), n
 - **Projector.** For a big, far-away picture, start the screen with `startScreen({ projector: true })` or open the screen page with `?projector=1` (or `?projector=true`): the markers are 10% of the shorter side instead of 6.8%.
 - **Colours.** `paper` should be a light colour: it is the strip and the markers' own light colour. With the faint-markers Feature the paper is the light faint colour and the markers are the dark faint colour; there is no separate band. Without colours of its own, faint-markers takes them from `background`: a dark background is the dark colour and the light one is 36 levels above it, so the frame blends into the App. Dark backgrounds give faint markers the longest range. The Test_Apps set `background` to their scene colour.
 - **Phones.** The screen sends the marker side and the window rectangle (both in scene units, the rectangle usually reaching below zero and past the scene's width and height) in the retained `marker-frame` message `{ size, seq, win: [x, y, w, h] }` on `loupe:phone`, plus `faint: true` while the deeper strip is on. The phones build the same layout from it, so what they map to the scene is exact. Touches and your layer still use scene coordinates.
-Open it with `?app=/apps/hello.js` on the screen page or the simulator. The screen page owns the app's state; the relay only passes messages and keeps the last retained message per key. Messages are JSON and at most 64 KB. Sound starts off: call `api.audio.enable()` from a tap before playing sounds.
-
-If an app needs helpers from the library, it imports them from `lib/index.js` only, never from deeper paths. [`tests/apps/minimal-app.js`](tests/apps/minimal-app.js) is the smallest valid app, and [`tests/apps/counter-app.js`](tests/apps/counter-app.js) shows messages, retained state and per-phone state.
 
 ### App api
 
-Besides the members in the example above, the `api` an App gets has these. On the lens they follow the screen in view in a room with several screens.
+The `api` is the last argument of every function of an app's `screen` and `lens` parts. On the lens, what depends on a screen follows the screen in view in a room with several screens.
 
-- `api.tracking()` (lens): true while a homography is in use, so the layer is glued to the screen.
+On both pages:
+
+- `api.scene`: `{ width, height }`, the scene size.
+- `api.audio`: sound, off until you call `api.audio.enable()` from a tap.
+- `api.screenNumber()`: the number of this screen. On the lens, the number of the screen in view, or null before the room answered.
+- `api.features`: the api of each Feature that started, by name (see Features). A Feature that could not start has `{ state: 'unavailable', error }`.
+
+On the screen:
+
+- `api.roomId`: the room's id.
+- `api.phones()`: the ids of the phones in the room.
+- `api.phoneColor(phoneId)`: the colour this screen gave that phone, or null.
+- `api.sendToPhone(phoneId, body)`, `api.sendToAll(body)`, `api.sendRetained(key, body)`: send a message on the app's channel. A retained message reaches phones that join later.
+
+On the lens:
+
+- `api.phoneId()`: this phone's id.
+- `api.screens()`: every screen number of the room, the first screen first.
+- `api.sendToHost(body)`: send a message to the screen in view.
+- `api.buttonSlot({ label, icon, size, color, onPress, onRelease })`: add a button to the phone's controls.
+- `api.tracking()`: true while a homography is in use, so the layer is glued to the screen.
 - `api.toScene({ x, y })` (lens): the scene point under a point of the view in CSS px, or null without a homography.
 - `api.toCss({ x, y })` (lens): where a scene point appears in the view in CSS px, or null without a homography.
 - `api.viewCenter()` (lens): the scene point under the middle of the view (the aim point, without the `wand` Feature), or null.
 - `api.pose()` (lens): the phone's pose `{ distance, position, angle, R, f }` from the homography in use, or null: `distance` to the screen's plane and `position` (z > 0 in front of the screen) in scene units, `angle` in degrees between the view axis and the screen's normal.
 - `api.myColor()` (lens): this phone's colour from the screen in view, or null until the screen sent it.
-- `api.phoneColor(phoneId)` (screen): the colour this screen gave that phone, or null.
+
+Open an app with `?app=/apps/hello.js` on the screen page or the simulator. The screen page owns the app's state; the relay only passes messages and keeps the last retained message per key. Messages are JSON and at most 64 KB. If an app needs helpers from the library, it imports them from `lib/index.js` only, never from deeper paths. [`tests/apps/minimal-app.js`](tests/apps/minimal-app.js) is the smallest valid app, and [`tests/apps/counter-app.js`](tests/apps/counter-app.js) shows messages, retained state and per-phone state.
 
 ### Button style
 
@@ -151,6 +180,41 @@ The phone's tools and buttons are styled by `lib/ui/loupe.css`: round, dark tran
 | `--loupe-shadow` | `shadow` | `0 2px 14px rgba(0, 0, 0, 0.45)` |
 
 A page sets them on the lens root or in its own CSS (`.loupe-lens { --loupe-accent: #ffd54a; }`). An App passes the same values by look key in `lens.look`, for example `lens: { look: { accent: '#ffd54a', font: 'Georgia, serif' }, setup, draw }`. An App that lists `thumb` can also pass them there: `features: [{ name: 'thumb', options: { look: { accent: '#ffd54a', font: 'Georgia, serif' } } }]`. One control can have its own accent with `color` in its spec, for example `api.buttonSlot({ label: 'Fire', icon: '✸', size: 'big', color: '#ff7a59', onPress })`. A tool shows the first word of its label under its icon; `short` sets another word. In a framework, include `loupe.css` or the controls are plain browser buttons.
+
+## Features
+
+A Feature is an optional capability. An app turns one on by listing it in the `features` field of its contract, as a name or as `{ name, options }`:
+
+```js
+features: ['zoom', { name: 'draw', options: { width: 12 } }, 'showcase'],
+```
+
+The library checks the list when it validates the app: an unknown name, a name listed twice or options that are not a plain object are errors. A Feature that needs another one (`showcase` needs `layer3d`) gets it started first, even when the app does not list it. A Feature's code loads only when an app lists it, and it runs on the pages shown below. If a Feature cannot start (for example an option has a wrong value), the page shows a message and keeps running, and `api.features.<name>` is `{ state: 'unavailable', error }`. The api of a started Feature is `api.features.<name>`, shown as `screen` or `lens` below when the two pages differ. `FEATURE_REGISTRY` in `lib/index.js` lists the names, the Features each one needs and its pages.
+
+| Feature | Pages | What it does | Options |
+| --- | --- | --- | --- |
+| `thumb` | lens | Places the buttons and tools within thumb reach, with a "switch hand" tool (the choice is kept in `localStorage`). Api: `holdingSide()`, `setHoldingSide(side)`, `buttonSlot(spec)`. | `holdingSide: 'left' \| 'right'` (right by default), `look` (see Button style) |
+| `zoom` | lens | A Freeze tool and a Zoom tool with a slider and a two-finger pinch: freeze the camera view and zoom in up to six times. Api: `frozen()`, `setFrozen(on)`, `zoom()`, `setZoom(n)`. | none |
+| `sharp` | screen, lens | The screen sends a JPEG of its scene to every phone when it changes, and the phone draws it in perspective under the layer, so small text stays readable from far away. A "Sharp copy" tool turns it on and off. Api: screen `sendNow()`, `latest()`; lens `isShown()`, `setShown(on)`, `copy()`. | none |
+| `numbers` | screen, lens | A panel of live numbers (fps, markers, tracking) opened with the `#` tool or button; **D** on the screen opens it too. Api: `open`, `setOpen(on)`, `toggle()`. | none |
+| `draw` | screen, lens | A drawing board: draw on the big screen with one finger, in the phone's colour. Tools Draw, Erase, Size and Color. Strokes fade after 3 minutes, and **C** on the screen clears them. Api: screen `listStrokes()`, `clear()`, `erase(phoneId)`, `onStroke(fn)`; lens `isDrawing()`, `setDrawing(on)`, `erase()`, `width()`, `setWidth(w)`, `color()`, `setColor(c)`, `myColor()`. | `width` (scene units), `sizes` (multiples of `width`, `[]` hides the tool), `colors` (`'#rrggbb'` list, `[]` hides the tool), `expireMs` (0 keeps strokes) |
+| `wand` | screen, lens | A Wii-style pointer: the phone sends where it aims, and the screen draws each phone's pointer with a short trail. Reports flick, twist and shake gestures. A gyroscope bridge carries the pointer when the screen leaves the picture, and a touchpad (Pad tool) takes over when there is no pointer. Api: screen `onFlick(fn)`, `onTwist(fn)`, `onShake(fn)`, `pointers()`; lens the same three plus `myColor()`, `wandOn()`, `setWand(on)`, `padOn()`, `setPad(on)`, `pointer()`, `pointerMode()`, `shakeState`. | none |
+| `aim` | lens | A crosshair to shoot or point with. In `phone` mode the phone's aim moves it, in `arrows` mode an arrow pad steers it. Api: `aimPoint()`, `mode()`, `setMode(mode)`, `onAim(fn)`, `shown()`. | `mode`, `modes` (`['phone', 'arrows']`), `speed` (scene units per second), `crosshair` (false to draw your own) |
+| `mic` | lens | Blow into the phone. A button asks for the microphone, and the app gets blow start, strength and end. Audio is measured on the phone and dropped. Api: `state`, `level`, `blowing`, `strength`, `onBlowStart(fn)`, `onBlowStrength(fn)`, `onBlowEnd(fn)`, `off()`. | `threshold` (RMS level, 0.02 by default) |
+| `tilt` | lens | Roll and pitch in degrees, like a steering wheel, with a calibrate control. A button asks for the motion sensors. Api: `state`, `roll`, `pitch`, `reading`, `orientation`, `calibrated`, `onTilt(fn)`, `calibrate()`, `off()`. | none |
+| `flashlight` | lens | The torch of the rear camera as a button, when the phone allows it. Api: `state`, `off()`. | none |
+| `clock` | screen, lens | One shared clock: the screen's, in milliseconds, so the screen and every phone can act at the same moment. Api: `now()`, `scheduleAt(roomTime, fn)`; lens also `synced()`, `offset()`, `pairCount()`. | `now`, `pollMs` (for tests and special cases) |
+| `marker-size` | screen, lens | The screen grows and shrinks its markers by how well the phones see them (see Scale in the marker frame). **+** and **-** on the screen step the size by hand. Api: screen `scale`, `size`, `reports`; lens `size`, `changing`, `tracking`, `medianPx`. | none |
+| `faint-markers` | screen, lens | Draws the markers in two low-contrast colours so the frame blends into the scene, and sets the detector for them. | `dark`, `light` (CSS colours, given together); by default they come from `screen.background` |
+| `picture-tracking` | screen, lens | Phones find the screen by its own picture, and the markers come back only as a backup. The screen hides the marker frame once every phone tracks by picture. Api: screen `shown`, `reason`, `keypoints`, `version`, `parts`; lens `state`, `message`, `keypoints`, `tracking`, `source`, `inliers`, `medianError`, `timeMs`. | `maxPartChars` (screen, 1000 to 60000) |
+| `layer3d` | lens | A 3D layer glued to the screen, drawn with the vendored three.js from the phone's pose. Objects in front of the screen (z > 0) show across the view, those behind it only through the screen's outline. Api: `THREE`, `scene`, `camera`, `renderer`, `add(obj)`, `remove(obj)`, `pose()`, `project(p)`, `mode`, `visible`, `state`. | `fovDeg` or `focalLength` |
+| `showcase` | screen, lens | Objects of the 3D scene that a player pulls out of the screen with a tap, scales and turns in the hand, and drops in the room. Needs `layer3d`. Api (lens): `add(id, object3d, restingPosition)`, `remove(id)`, `ids()`, `stateOf(id)`, `holding()`, `ask(id)`, `drop()`, `giveBack()`. | `drag`, `turn`, `pinch`, `tilt` (each true by default) |
+| `class-mode` | screen, lens | The screen asks a question, each phone aims at its answer and presses Answer, and the screen shows a dot per phone. Api: screen `openQuestion(id, prompt, { live })`, `closeQuestion(id)`, `readAnswers(id)`, `question()`; lens `question()`, `answer()`, `lastAnswer()`, `controlsShown()`. | none |
+| `measure` | screen, lens | A guided run on the phone (hold still, move sideways, come closer, step back, turn to a steep angle) that sends a small summary of numbers to the screen. The screen shows it, stores it in `localStorage` and offers a JSON download. Api: screen `summaries()`, `latest()`, `download()`; lens `start()`, `cancel()`, `skip()`, `running`, `step`, `progress`, `summary()`. | none |
+| `language` | screen, lens | Each phone picks the language it reads in (EN, ES, PT, FR by default). The choice is kept in `localStorage`. The screen counts the languages being read. The app keeps its own texts. Api: lens `language()`, `languages()`, `setLanguage(code)`, `onChange(fn)`; screen `languages()`, `phoneLanguage(phoneId)`, `onChange(fn)`. | `languages` (`[['en', 'EN'], ...]`), `picker` (false to offer your own) |
+| `realistic-camera` | simulator | Blur, noise and vignette on the Simulator's camera. It is turned on in the Simulator, never by an app: listing it in `features` is an error. | `blur`, `noise`, `vignette`, `seed` (Simulator only) |
+
+Features that take no options throw on unexpected ones (`wand`, `tilt`, `class-mode`, `measure`) or ignore them (the others). [`tests/apps/`](tests/apps/) has one small app per Feature, and [`tests/manual.html`](tests/manual.html) links to each.
 
 ## Use Loupe with a framework
 
@@ -250,7 +314,7 @@ Svelte and plain pages follow the same pattern: call `start…` with an element,
 npm test
 ```
 
-This runs every `tests/**/*.test.js` file with Node's built-in `node:test` runner, silently. The tests start the real server on a free port, talk to it over WebSocket, and run the marker detector on simulated camera frames. Property tests draw many random cases from a seeded generator in `tests/rng.js`; a failure prints the seed and the case.
+(On Windows PowerShell, where `npm.ps1` may be blocked, use `npm.cmd test`.) This runs `node --test "tests/**/*.test.js"`, so you can also call that command yourself, or give it one file. It uses Node's built-in `node:test` runner. The tests include one set per Feature in `tests/features/`. The tests start the real server on a free port, talk to it over WebSocket, and run the marker detector on simulated camera frames. Property tests draw many random cases from a seeded generator in `tests/rng.js`; a failure prints the seed and the case.
 
 The browser checks open the real screen and lens pages in the simulator and use them the way a person would. Start the server and open:
 
@@ -258,7 +322,9 @@ The browser checks open the real screen and lens pages in the simulator and use 
 http://localhost:3000/tests/browser.html?auto
 ```
 
-Without `?auto`, press **Run the checks**. Each check shows pass or fail, with a total.
+Without `?auto`, press **Run the checks**. Each check shows pass or fail, with a total. The checks for the `draw`, `layer3d`, `realistic-camera`, `sharp`, `wand` and `zoom` Features live in `tests/browser/`.
+
+For a try by hand on real phones, [`tests/manual.html`](tests/manual.html) lists one test app per Feature with what to check (see "With real phones").
 
 To test your own app, copy the pattern in [`tests/apps.test.js`](tests/apps.test.js):
 
@@ -277,11 +343,18 @@ test('hello follows the app contract', () => {
 ```
 lib/              the library; apps import only lib/index.js
   core/           pure logic that runs in Node: protocol, homography, markers, gestures, tracking, contract
+    features/     the registry and the pure logic of each Feature, one folder per Feature
   screen/ lens/ network/ sim/ ui/   browser code by role
-  vendor/         qrcode-generator, unchanged, with its licence
+  features/       the browser part of each Feature, one folder per Feature
+  vendor/         qrcode-generator and three/ (three.js), unchanged, each with its licence
 tests/            tests, test apps and the browser test page
+  apps/           test apps, one per Feature
+  features/       tests of the Features
+  browser/        checks for browser.html
+  manual.html     links to the test apps for trying by hand
 tools/            generate-dictionary.mjs, which produced the checked-in marker table
 server.mjs        static files and the WebSocket room relay
+screen.html lens.html simulator.html   the three pages
 ```
 
 ## Licence
