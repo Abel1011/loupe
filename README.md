@@ -371,6 +371,51 @@ test('hello follows the app contract', () => {
 });
 ```
 
+## Built with Kiro
+
+Loupe is developed in the Kiro IDE, and everything Kiro works from is in [`.kiro/`](.kiro/): the steering, the specs, the hooks, a custom agent and the MCP server settings. The [Power](#install-the-loupe-power-in-kiro) carries the same help to other workspaces.
+
+### Steering
+
+[`.kiro/steering/`](.kiro/steering/) holds six files. Three are always included: [`product.md`](.kiro/steering/product.md) (what Loupe is, who uses it, privacy and sound rules), [`tech.md`](.kiro/steering/tech.md) (targets, running, no dependencies, how tests run) and [`structure.md`](.kiro/steering/structure.md) (folders and imports). Three load only when Kiro works on matching files: [`apps.md`](.kiro/steering/apps.md) for `apps/**`, [`features.md`](.kiro/steering/features.md) for the Feature folders and [`tests.md`](.kiro/steering/tests.md) for `tests/**`.
+
+### Specs
+
+Seven specs, with more than 100 requirements, about 1,000 EARS acceptance criteria and more than 100 correctness properties in all:
+
+| Spec | Type | What it covers |
+|---|---|---|
+| [`loupe-core`](.kiro/specs/loupe-core/) | feature | Markers, detection, the homography, tracking, the room relay, touch, the app contract and the Simulator |
+| [`loupe-features`](.kiro/specs/loupe-features/) | feature | The extension points (Feature registry, page hooks, Feature channels, tool and button slots) and the 20 Features |
+| [`loupe-sim-mcp`](.kiro/specs/loupe-sim-mcp/) | feature | The `loupe-sim` MCP server and its tools |
+| [`loupe-bugfixes`](.kiro/specs/loupe-bugfixes/) | bugfix | Faint markers lost at normal distance, and the showcase Return that seemed to do nothing: current, expected and unchanged behaviour, then the fix and its tests |
+| [`ghost-duel`](.kiro/specs/ghost-duel/) | feature | Ghost Duel |
+| [`museum-lens`](.kiro/specs/museum-lens/) | feature | Museum Lens |
+| [`inside-the-body`](.kiro/specs/inside-the-body/) | feature | Inside the Body |
+
+Each feature spec has `requirements.md` (EARS criteria), `design.md` (the design and its numbered correctness properties) and `tasks.md`. Every task cites the criteria it meets (`_Requirements: 4.2, 4.3_`), and every property is a test that names it, for example `Property 1: Static path containment` in `loupe-core`. The tasks are ordered so that the extension points come first; after them each Feature lives in its own folders and touches no shared file, so independent tasks can run side by side. Property tests draw at least 100 seeded random cases each.
+
+`node tools/spec-coverage.mjs` checks the link between specs and code: it lists criteria that no task cites and properties that no test names. With `--strict` it exits 1 when it finds any. The three app specs have no gaps.
+
+### Hooks
+
+[`.kiro/hooks/`](.kiro/hooks/) holds seven hooks. Their scripts are in [`.kiro/hooks/scripts/`](.kiro/hooks/scripts/).
+
+| Hook | When | What it does |
+|---|---|---|
+| Check app on create, Check app on save | A file under `apps/` is created or saved | Validates the app contract with `validateApp` (about 0.3 s) |
+| Check Feature docs on create, on save, on delete | A file in a Feature folder changes | Checks that the README Features table, the `loupe-features` tasks and `product.md` still match the Feature registry |
+| Run related tests on save | A file under `lib/`, `tests/` or `apps/` is saved | Runs the few Node tests related to it, within 25 s; a change that touches more tests waits for the Stop hook |
+| Run the tests of what changed when the agent stops | The agent ends its turn | Runs the tests related to every changed file, within 60 s, and reports any failure |
+
+### Custom agent
+
+[`loupe-app-builder`](.kiro/agents/loupe-app-builder.md) turns an app idea of a few sentences into a tested app under `apps/<name>/`. It reads the README and the steering, writes only `apps/` and `.tmp/`, installs nothing and changes nothing in git. Once the app's tests pass, it opens the app in the Simulator through `loupe-sim` and reads the tracking numbers back.
+
+### MCP
+
+[`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) registers `loupe-sim`, the MCP server described below. It gives Kiro the Simulator with up to three phones: open an app, set each phone's pose, tap, drag, pinch, make gestures and read the real tracking error.
+
 ## Try an app from Kiro (loupe-sim MCP)
 
 `tools/loupe-sim-mcp.mjs` is an MCP server (stdio, no dependencies) that lets a Kiro agent open an app in the Simulator by itself and read real numbers back. It runs the app in Node the way the tests do: the real relay on a free port, the real screen page, and the Simulator with one to three simulated phones running the real lens, on the fake page of `tests/fake-dom.js`. The fake canvas cannot paint, so each camera frame shows the screen's marker frame (strip and Markers, a gray scene) through the phone's true pose. Tracking and touch are real; what the app draws is not in the picture.
