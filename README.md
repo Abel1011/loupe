@@ -404,6 +404,7 @@ tools/            generate-dictionary.mjs, which produced the checked-in marker 
 power/            the Kiro power: plugin.json, mcp.json, bin/ (the launcher of the loupe-sim server), dev.kiro/ steering and skills/
 server.mjs        static files and the WebSocket room relay
 index.html        the home page, with a link to each app
+home/             the styles and pictures of the home page and the Feature test page
 screen.html lens.html simulator.html   the three pages
 Dockerfile        runs Loupe on a server behind an HTTPS proxy
 ```

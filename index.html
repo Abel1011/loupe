@@ -3,72 +3,169 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Loupe</title>
-  <style>
-    :root { color-scheme: dark; }
-    body { margin: 0; background: #10141c; color: #e9edf3; font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    main { max-width: 880px; margin: 0 auto; padding: 40px 20px 56px; }
-    h1 { font-size: 40px; margin: 0 0 6px; letter-spacing: 0.01em; }
-    .lead { font-size: 18px; color: #b8c2d0; margin: 0 0 28px; }
-    .how { background: #171d28; border: 1px solid #263044; border-radius: 14px; padding: 16px 20px; margin-bottom: 28px; }
-    .how ol { margin: 6px 0 0; padding-left: 20px; }
-    .apps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
-    .app { background: #171d28; border: 1px solid #263044; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
-    .app h2 { margin: 0; font-size: 20px; }
-    .app p { margin: 0; color: #b8c2d0; font-size: 15px; flex: 1; }
-    .links { display: flex; flex-wrap: wrap; gap: 8px; }
-    a.button { display: inline-block; padding: 9px 14px; border-radius: 22px; text-decoration: none; font-weight: 700; font-size: 14px; }
-    a.primary { background: #7cffb2; color: #08110c; }
-    a.secondary { border: 1px solid #3a4660; color: #e9edf3; }
-    a { color: #7cffb2; }
-    footer { margin-top: 32px; color: #8a95a8; font-size: 14px; }
-  </style>
+  <title>Loupe: a phone becomes a magic lens over the big screen</title>
+  <meta name="description" content="Loupe is a template for apps where a phone becomes a magic lens over a big screen: one picture for everybody, a private layer on every phone.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/home/site.css">
 </head>
 <body>
-  <main>
-    <h1>Loupe</h1>
-    <p class="lead">A phone becomes a magic lens over a big screen. The big screen shows one picture for everybody; each phone pointed at it sees its own secret layer, glued to the screen in perspective, and acts on it by touching what it sees.</p>
-
-    <div class="how">
-      <strong>How to try it</strong>
-      <ol>
-        <li>Open an app's <em>big screen</em> on a laptop, TV or projector.</li>
-        <li>Scan its QR code with Chrome on an Android phone, allow the camera, and point the phone at the screen.</li>
-        <li>No phone at hand? Open the app <em>in the Simulator</em>: the screen and a simulated phone side by side.</li>
-      </ol>
+  <nav class="nav">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="17" cy="17" r="11.5" fill="none" stroke="#f5b544" stroke-width="3.5"/><path d="M25.5 25.5 36 36" stroke="#f5b544" stroke-width="4.5" stroke-linecap="round"/><rect x="11" y="11" width="12" height="12" rx="1.5" fill="#eef2f0"/><rect x="13.5" y="13.5" width="3" height="3" fill="#0b1419"/><rect x="17.5" y="17.5" width="3" height="3" fill="#0b1419"/><rect x="13.5" y="17.5" width="3" height="3" fill="#0b1419"/></svg>
+        Loupe
+      </a>
+      <div class="links">
+        <a href="#apps">Apps</a>
+        <a class="hide-sm" href="#how">How it works</a>
+        <a class="hide-sm" href="#features">Features</a>
+        <a href="https://github.com/Abel1011/loupe">GitHub</a>
+      </div>
     </div>
+  </nav>
 
-    <div class="apps">
-      <section class="app">
-        <h2>Ghost Duel</h2>
-        <p>A ghost hunt for two or more phones. The ghosts show up only on the phones; the first good shot by the shared clock wins each one, and the big screen keeps the score.</p>
-        <div class="links">
-          <a class="button primary" href="/screen?app=/apps/ghost-duel/app.js">Big screen</a>
-          <a class="button secondary" href="/simulator?app=/apps/ghost-duel/app.js">Simulator</a>
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">A template for screen and phone apps</p>
+        <h1>Turn any phone into a <em>magic lens</em> over the big screen</h1>
+        <p class="lead">The big screen shows one picture for the whole room. Each phone pointed at it sees its own secret layer, glued to the screen in perspective, and acts on it by touching what it sees. No app to install: scan a QR code and point.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="#apps">Try the apps</a>
+          <a class="btn btn-ghost" href="/simulator?app=/apps/museum-lens/app.js">Open the Simulator</a>
         </div>
-      </section>
-      <section class="app">
-        <h2>Museum Lens</h2>
-        <p>A shelf with a Greek amphora, the Rosetta Stone and an Inca khipu in 3D. Pull an object out of the screen, turn it in your hand and read its card in your language.</p>
-        <div class="links">
-          <a class="button primary" href="/screen?app=/apps/museum-lens/app.js">Big screen</a>
-          <a class="button secondary" href="/simulator?app=/apps/museum-lens/app.js">Simulator</a>
+        <div class="facts">
+          <span><b>20</b> Features</span>
+          <span><b>3</b> apps built on it</span>
+          <span><b>0</b> dependencies</span>
+          <span><b>Android</b> Chrome, nothing to install</span>
         </div>
-      </section>
-      <section class="app">
-        <h2>Inside the Body</h2>
-        <p>An anatomy mannequin for the class and an X-ray lens on every phone: the closer you get, the deeper you see, from muscles to bones.</p>
-        <div class="links">
-          <a class="button primary" href="/screen?app=/apps/inside-the-body/app.js">Big screen</a>
-          <a class="button secondary" href="/simulator?app=/apps/inside-the-body/app.js">Simulator</a>
-        </div>
-      </section>
+      </div>
+      <div class="shot"><img src="/home/how-it-works.webp" alt="The big screen with its marker frame and QR code, and a phone pointed at it showing its own layer glued to the screen" width="1200" height="800"></div>
     </div>
+  </header>
 
-    <footer>
-      Every one of the 20 Features has a small test app: <a href="/tests/manual.html">try them one by one</a>.
-      Code, specs and docs: <a href="https://github.com/Abel1011/loupe">github.com/Abel1011/loupe</a>.
-    </footer>
-  </main>
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">How it works</p>
+        <h2>One screen for everyone. <em>A private layer</em> on every phone.</h2>
+        <p>The library does the hard parts, so an app only brings its content: what the screen draws and what each phone's layer shows.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Open a big screen</h3><p>Any laptop, TV or projector shows the app inside a light frame of coded markers, with a QR code to join.</p></div>
+        <div class="step"><h3>Scan and point</h3><p>Phones join the room from the QR code in Chrome. The camera finds the markers and computes the screen's perspective every frame.</p></div>
+        <div class="step"><h3>Touch what you see</h3><p>Each phone draws its own layer glued to the screen. Taps, drags and pinches land in scene coordinates, and the screen hears them.</p></div>
+        <div class="step"><h3>No phone at hand?</h3><p>The Simulator shows the screen next to simulated phones at a real phone's size, with poses, gestures and up to three players.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="apps">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Built on Loupe</p>
+        <h2>Three apps, <em>one foundation</em></h2>
+        <p>Open the big screen on a laptop or TV and join with your phone, or try everything on one computer in the Simulator.</p>
+      </div>
+      <div class="apps">
+        <article class="app">
+          <img src="/home/app-ghost-duel.webp" alt="Ghost Duel: the haunted hall on the big screen and a ghost on the phone" width="1200" height="800" loading="lazy">
+          <div class="body">
+            <h3>Ghost Duel</h3>
+            <p>A ghost hunt for two or more phones. The ghosts show up only on the phones; the first good shot by the shared clock wins each one, and the big screen keeps the score.</p>
+            <div class="chips"><span class="chip">clock</span><span class="chip">aim</span><span class="chip">thumb</span><span class="chip">language</span></div>
+            <div class="row">
+              <a class="btn btn-primary btn-sm" href="/screen?app=/apps/ghost-duel/app.js">Big screen</a>
+              <a class="btn btn-ghost btn-sm" href="/simulator?app=/apps/ghost-duel/app.js">Simulator</a>
+            </div>
+          </div>
+        </article>
+        <article class="app">
+          <img src="/home/app-museum-lens.webp" alt="Museum Lens: the shelf with three objects on the big screen and the 3D case on the phone" width="1200" height="800" loading="lazy">
+          <div class="body">
+            <h3>Museum Lens</h3>
+            <p>A shelf with a Greek amphora, the Rosetta Stone and an Inca khipu. Pull an object out of the screen, turn it in your hand and read its card in your own language.</p>
+            <div class="chips"><span class="chip">layer3d</span><span class="chip">showcase</span><span class="chip">language</span><span class="chip">thumb</span></div>
+            <div class="row">
+              <a class="btn btn-primary btn-sm" href="/screen?app=/apps/museum-lens/app.js">Big screen</a>
+              <a class="btn btn-ghost btn-sm" href="/simulator?app=/apps/museum-lens/app.js">Simulator</a>
+            </div>
+          </div>
+        </article>
+        <article class="app">
+          <img src="/home/app-inside-the-body.webp" alt="Inside the Body: the mannequin on the big screen and the X-ray layers on the phone" width="1200" height="800" loading="lazy">
+          <div class="body">
+            <h3>Inside the Body</h3>
+            <p>An anatomy mannequin for the class and an X-ray lens on every phone: the closer you get, the deeper you see, from muscles to bones. Tap a part for its card.</p>
+            <div class="chips"><span class="chip">aim</span><span class="chip">thumb</span><span class="chip">language</span><span class="chip">zoom</span></div>
+            <div class="row">
+              <a class="btn btn-primary btn-sm" href="/screen?app=/apps/inside-the-body/app.js">Big screen</a>
+              <a class="btn btn-ghost btn-sm" href="/simulator?app=/apps/inside-the-body/app.js">Simulator</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">The skeleton</p>
+        <h2>20 Features an app <em>turns on by name</em></h2>
+        <p>Each one has a small test app. <a href="/tests/manual.html">Try them one by one</a>.</p>
+      </div>
+      <div class="features">
+        <div class="feature"><code>thumb</code><p>Buttons and tools within thumb reach, for either hand.</p></div>
+        <div class="feature"><code>aim</code><p>A crosshair aimed by the phone or steered with arrows.</p></div>
+        <div class="feature"><code>zoom</code><p>Freeze the view and zoom into the screen.</p></div>
+        <div class="feature"><code>draw</code><p>Draw on the phone; strokes land on the screen.</p></div>
+        <div class="feature"><code>layer3d</code><p>A 3D layer glued to the screen from the phone's pose.</p></div>
+        <div class="feature"><code>showcase</code><p>Pull 3D objects out of the screen into your hand.</p></div>
+        <div class="feature"><code>wand</code><p>Flick, twist and shake gestures, and a touchpad.</p></div>
+        <div class="feature"><code>clock</code><p>One shared clock for the screen and every phone.</p></div>
+        <div class="feature"><code>language</code><p>Each phone reads in its own language.</p></div>
+        <div class="feature"><code>class-mode</code><p>Questions on the screen, answers from every phone.</p></div>
+        <div class="feature"><code>mic</code><p>Blow into the phone to act on the screen.</p></div>
+        <div class="feature"><code>tilt</code><p>Motion sensors: roll and tilt of the phone.</p></div>
+        <div class="feature"><code>flashlight</code><p>The phone's torch from the app.</p></div>
+        <div class="feature"><code>sharp</code><p>A sharp copy of the screen over the camera picture.</p></div>
+        <div class="feature"><code>picture-tracking</code><p>Track the screen by its picture, markers hidden.</p></div>
+        <div class="feature"><code>faint-markers</code><p>Markers that blend into the app's colours.</p></div>
+        <div class="feature"><code>marker-size</code><p>Markers grow when phones are far, shrink when close.</p></div>
+        <div class="feature"><code>numbers</code><p>A live panel of frame rate, markers and tracking.</p></div>
+        <div class="feature"><code>measure</code><p>A guided run that measures tracking on a phone.</p></div>
+        <div class="feature"><code>realistic-camera</code><p>Blur, noise and vignette in the Simulator.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="kiro">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Built with Kiro</p>
+        <h2>Specs first, <em>tested by properties</em></h2>
+        <p>Every part of Loupe has a spec with requirements, a design with correctness properties and tasks. Hooks check the work as it happens, and an MCP server lets Kiro open any app in the Simulator. All of it is in <span class="inline-code">.kiro/</span> in the repository.</p>
+      </div>
+      <div class="kiro">
+        <div class="stat"><b>7</b><span>specs, from the core to each app</span></div>
+        <div class="stat"><b>699</b><span>automated tests, property tests included</span></div>
+        <div class="stat"><b>7</b><span>hooks: app checks, Feature docs, tests</span></div>
+        <div class="stat"><b>6</b><span>steering files</span></div>
+        <div class="stat"><b>MCP</b><span>loupe-sim: open, pose and tap any app</span></div>
+        <div class="stat"><b>Power</b><span>an app-builder agent and skill</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span>Loupe · MIT licence · Kiroween 2026, Skeleton Crew</span>
+      <span><a href="https://github.com/Abel1011/loupe">github.com/Abel1011/loupe</a> · <a href="/tests/manual.html">Feature test apps</a></span>
+    </div>
+  </footer>
 </body>
 </html>

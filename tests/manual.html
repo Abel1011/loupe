@@ -3,45 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Loupe manual checks</title>
-  <style>
-    body { font: 18px/1.4 system-ui, sans-serif; margin: 24px; max-width: 60em; }
-    code { background: #eee; padding: 0 4px; }
-    li { margin: 10px 0; }
-    a { font-weight: 700; }
-  </style>
+  <title>Loupe manual checks: Feature test apps</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/home/site.css">
 </head>
 <body>
-  <h1>Loupe manual checks</h1>
-  <p>
-    Open this page on the laptop like this:
-    <code>http://localhost:3000/tests/manual.html?public=https://&lt;your-tunnel&gt;.trycloudflare.com</code>.
-    The <code>public</code> parameter is passed on to every link, so the join QR code points at your tunnel.
-    Open a link on the big screen, then scan the QR code with the phone (Chrome on Android).
-  </p>
-  <p>Each Test_App shows large text on the screen and on the phone about what its Feature is doing.</p>
-  <ul>
-    <li><a href="/screen?app=/tests/apps/thumb-app.js">thumb</a>: hold the big and the small button on the phone; the screen counts each press and release.</li>
-    <li><a href="/screen?app=/tests/apps/zoom-app.js">zoom</a>: zoom in with the tool on the phone; the rings stay glued to the squares.</li>
-    <li><a href="/screen?app=/tests/apps/draw-app.js">draw</a>: draw on the phone; the screen shows the strokes and counts the finished ones.</li>
-    <li><a href="/screen?app=/tests/apps/numbers-app.js">numbers</a>: read the numbers panel (fps, markers, tracking) on both pages.</li>
-    <li><a href="/screen?app=/tests/apps/mic-app.js">mic</a>: press "Microphone" on the phone and blow; the BLOW label lights up only during a blow, and the screen shows the level.</li>
-    <li><a href="/screen?app=/tests/apps/tilt-app.js">tilt</a>: press the sensor button on the phone and tilt it; the bar turns with the roll.</li>
-    <li><a href="/screen?app=/tests/apps/flashlight-app.js">flashlight</a>: press the torch button on the phone; the layer shows whether the torch is on.</li>
-    <li><a href="/screen?app=/tests/apps/clock-app.js">clock</a>: press "Flash in 2 s" on the screen, then on the phone; the screen and every phone flash together. Check "synced, offset, pairs" on the phone.</li>
-    <li><a href="/screen?app=/tests/apps/marker-size-app.js">marker-size</a>: walk away from the screen and back; the marker scale on the screen grows and shrinks, and the phone shows the marker size it sees in px.</li>
-    <li><a href="/screen?app=/tests/apps/wand-app.js">wand</a>: use the wand and touchpad on the phone; the screen lists the gestures it heard.</li>
-    <li><a href="/screen?app=/tests/apps/sharp-app.js">sharp</a>: point at the small text on the board; the sharp copy keeps it readable on the phone.</li>
-    <li><a href="/screen?app=/tests/apps/picture-tracking-app.js">picture-tracking</a>: keep the phone on the screen for a few seconds; the phone says "tracking by: PICTURE" and the screen says why the markers are hidden or shown. Cover the screen to see them come back.</li>
-    <li><a href="/screen?app=/tests/apps/faint-markers-app.js">faint-markers</a>: the markers blend into the scene; the layer frame must stay glued to the screen.</li>
-    <li><a href="/screen?app=/tests/apps/layer3d-app.js">layer3d</a>: look at the 3D pin, box and ball from different sides.</li>
-    <li><a href="/screen?app=/tests/apps/showcase-app.js">showcase</a>: pick up the cube and the ball on the phone and drop them on the screen.</li>
-    <li><a href="/screen?app=/tests/apps/class-mode-app.js">class-mode</a>: press "Open question" on the screen, aim the phone at a box and press Answer, then "Close question"; the screen counts the answers.</li>
-    <li><a href="/screen?app=/tests/apps/measure-app.js">measure</a>: follow the guided run on the phone and read the summary on the screen.</li>
-    <li><a href="/screen?app=/tests/apps/language-app.js">language</a>: pick a language at the top of each phone; the greeting changes, the screen lists the languages being read, and the choice stays after a reload.</li>
-    <li><a href="/screen?app=/tests/apps/aim-app.js">aim</a>: aim the phone at a numbered cell and press Shoot; the phone names the cell under the crosshair and the screen marks the shot. Switch to Arrows with the tool and steer the crosshair with the arrow buttons.</li>
-  </ul>
-  <p>realistic-camera has no page here: it is turned on in the <a href="/simulator?app=/tests/apps/counter-app.js">Simulator</a>, not by apps.</p>
+  <nav class="nav">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="17" cy="17" r="11.5" fill="none" stroke="#f5b544" stroke-width="3.5"/><path d="M25.5 25.5 36 36" stroke="#f5b544" stroke-width="4.5" stroke-linecap="round"/><rect x="11" y="11" width="12" height="12" rx="1.5" fill="#eef2f0"/><rect x="13.5" y="13.5" width="3" height="3" fill="#0b1419"/><rect x="17.5" y="17.5" width="3" height="3" fill="#0b1419"/><rect x="13.5" y="17.5" width="3" height="3" fill="#0b1419"/></svg>
+        Loupe
+      </a>
+      <div class="links">
+        <a href="/#apps">Apps</a>
+        <a href="https://github.com/Abel1011/loupe">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Manual checks</p>
+      <h1>Feature <em>test apps</em></h1>
+      <p class="lead">One small app per Feature, each showing large text on the screen and on the phone about what its Feature is doing. Open one on the big screen, then scan its QR code with Chrome on an Android phone.</p>
+      <p class="note">On your own laptop, phones need HTTPS for the camera: run a tunnel and open this page with <code>?public=https://&lt;your-tunnel&gt;.trycloudflare.com</code>. Every link below passes it on, so each QR code points at your tunnel. On the hosted demo there is nothing to add.</p>
+    </div>
+  </header>
+
+  <section style="padding-top: 8px">
+    <div class="wrap">
+      <div class="tests">
+        <article class="test"><header><code>thumb</code><span class="tag">phone</span></header><p>Hold the big and the small button on the phone; the screen counts each press and release.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/thumb-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>zoom</code><span class="tag">phone</span></header><p>Zoom in with the tool on the phone; the rings stay glued to the squares.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/zoom-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>draw</code><span class="tag">phone + screen</span></header><p>Draw on the phone; the screen shows the strokes and counts the finished ones.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/draw-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>numbers</code><span class="tag">phone + screen</span></header><p>Read the numbers panel (fps, markers, tracking) on both pages.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/numbers-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>mic</code><span class="tag">phone</span></header><p>Press "Microphone" on the phone and blow; the BLOW label lights up only during a blow, and the screen shows the level.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/mic-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>tilt</code><span class="tag">phone</span></header><p>Press the sensor button on the phone and tilt it; the bar turns with the roll.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/tilt-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>flashlight</code><span class="tag">phone</span></header><p>Press the torch button on the phone; the layer shows whether the torch is on.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/flashlight-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>clock</code><span class="tag">phone + screen</span></header><p>Press "Flash in 2 s" on the screen, then on the phone; the screen and every phone flash together. Check "synced, offset, pairs" on the phone.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/clock-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>marker-size</code><span class="tag">screen</span></header><p>Walk away from the screen and back; the marker scale on the screen grows and shrinks, and the phone shows the marker size it sees in px.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/marker-size-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>wand</code><span class="tag">phone</span></header><p>Use the wand and touchpad on the phone; the screen lists the gestures it heard.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/wand-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>sharp</code><span class="tag">phone</span></header><p>Point at the small text on the board; the sharp copy keeps it readable on the phone.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/sharp-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>picture-tracking</code><span class="tag">phone + screen</span></header><p>Keep the phone on the screen for a few seconds; the phone says "tracking by: PICTURE" and the screen says why the markers are hidden or shown. Cover the screen to see them come back.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/picture-tracking-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>faint-markers</code><span class="tag">screen</span></header><p>The markers blend into the scene; the layer frame must stay glued to the screen.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/faint-markers-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>layer3d</code><span class="tag">phone</span></header><p>Look at the 3D pin, box and ball from different sides.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/layer3d-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>showcase</code><span class="tag">phone + screen</span></header><p>Pick up the cube and the ball on the phone and drop them on the screen.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/showcase-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>class-mode</code><span class="tag">phone + screen</span></header><p>Press "Open question" on the screen, aim the phone at a box and press Answer, then "Close question"; the screen counts the answers.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/class-mode-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>measure</code><span class="tag">phone + screen</span></header><p>Follow the guided run on the phone and read the summary on the screen.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/measure-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>language</code><span class="tag">phone + screen</span></header><p>Pick a language at the top of each phone; the greeting changes, the screen lists the languages being read, and the choice stays after a reload.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/language-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>aim</code><span class="tag">phone + screen</span></header><p>Aim the phone at a numbered cell and press Shoot; the phone names the cell under the crosshair and the screen marks the shot. Switch to Arrows with the tool and steer the crosshair with the arrow buttons.</p><div class="row"><a class="btn btn-primary btn-sm" href="/screen?app=/tests/apps/aim-app.js">Big screen</a></div></article>
+        <article class="test"><header><code>realistic-camera</code><span class="tag">simulator</span></header><p>It has no page of its own: turn it on with "Realistic camera" in the Simulator, not from an app.</p><div class="row"><a class="btn btn-ghost btn-sm" href="/simulator?app=/tests/apps/counter-app.js">Simulator</a></div></article>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span>Loupe · <a href="/">Home</a></span>
+      <span><a href="https://github.com/Abel1011/loupe">github.com/Abel1011/loupe</a></span>
+    </div>
+  </footer>
   <script>
     // Pass the public tunnel address on to every screen link.
     const publicUrl = new URLSearchParams(location.search).get('public');
