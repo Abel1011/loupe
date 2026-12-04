@@ -16,3 +16,55 @@ body.loupe-screen, body.loupe-lens { position: relative; overflow: hidden; width
 .loupe-hint { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: rgba(0, 0, 0, 0.7); color: #fff; padding: 10px 16px; border-radius: 20px; z-index: 2; }
 .loupe-error { position: relative; margin: 12px; padding: 12px 16px; background: #fde8e8; color: #7a1010; border-radius: 8px; z-index: 4; }
 [hidden] { display: none !important; }
+
+/* Phone controls (lib/ui/slots.js): the Tool_Column, the Button_Slot buttons and the permission buttons: round, dark and easy to reach with the thumb. */
+/* Every colour and font is a custom property with a default here, so a page or an App restyles them on the lens root (README, "Button style"). */
+.loupe-tool, .loupe-button { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid var(--loupe-button-border, rgba(255, 255, 255, 0.5)); border-radius: var(--loupe-radius, 50%); background: var(--loupe-button-bg, rgba(0, 0, 0, 0.55)); color: var(--loupe-button-fg, #fff); box-shadow: var(--loupe-shadow, 0 2px 14px rgba(0, 0, 0, 0.45)); text-align: center; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; transition: transform 80ms ease-out, background-color 80ms ease-out; }
+.loupe-tool { font: 700 22px/1 var(--loupe-font, Inter, system-ui, sans-serif); }
+/* The short label under the icon: the text of the button stays the icon alone. */
+.loupe-tool[data-short]::after { content: attr(data-short); display: block; margin-top: 2px; font: 700 8px/1 var(--loupe-label-font, ui-monospace, 'JetBrains Mono', Consolas, monospace); letter-spacing: 0.08em; text-transform: uppercase; }
+.loupe-tool.on { background: var(--loupe-accent, #7cffb2); border-color: var(--loupe-accent, #7cffb2); color: var(--loupe-accent-fg, #000); }
+/* A tool with a swatch (`swatch` in its spec) shows that colour in place of its icon, ringed in white so black and dark colours still show. */
+.loupe-tool.swatch { border-color: var(--loupe-swatch); font-size: 0; }
+.loupe-tool.swatch::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: var(--loupe-swatch); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9); }
+.loupe-tool:active { transform: scale(0.94); }
+.loupe-button { font: 800 11px/1.05 var(--loupe-font, Inter, system-ui, sans-serif); letter-spacing: 0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+/* The Big_Button: an accent ring and a soft light from above. */
+.loupe-button.big { border: 3px solid var(--loupe-accent, #7cffb2); background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.18), transparent 70%), var(--loupe-button-bg, rgba(0, 0, 0, 0.55)); font-size: 13px; box-shadow: var(--loupe-shadow, 0 0 22px rgba(0, 0, 0, 0.5)); }
+.loupe-button[data-icon]::before { content: attr(data-icon); display: block; margin-bottom: 2px; font-size: 20px; line-height: 1; text-transform: none; }
+.loupe-button.pressed { background: var(--loupe-accent, #7cffb2); border-color: var(--loupe-accent, #7cffb2); color: var(--loupe-accent-fg, #000); transform: scale(0.94); }
+.loupe-tool:focus-visible, .loupe-button:focus-visible, .loupe-permission-button:focus-visible { outline: 2px solid var(--loupe-accent, #7cffb2); outline-offset: 2px; }
+/* Screen buttons sit beside the scene on a computer: the same colours, square corners and a plain font size. */
+.loupe-screen-button { display: grid; place-items: center; border: 2px solid var(--loupe-button-border, rgba(255, 255, 255, 0.5)); border-radius: 8px; background: var(--loupe-button-bg, rgba(0, 0, 0, 0.55)); color: var(--loupe-button-fg, #fff); font: 600 14px/1 var(--loupe-font, Inter, system-ui, sans-serif); cursor: pointer; }
+.loupe-screen-button:hover { border-color: var(--loupe-accent, #7cffb2); }
+.loupe-permission-button { min-height: 46px; padding: 0 22px; border: 1px solid var(--loupe-accent, #7cffb2); border-radius: 23px; background: var(--loupe-button-bg, rgba(0, 0, 0, 0.4)); color: var(--loupe-accent, #7cffb2); font: 600 13px var(--loupe-font, Inter, system-ui, sans-serif); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.loupe-permission-button:disabled { opacity: 0.6; cursor: default; }
+
+/* The `language` picker (lib/features/language): a row of language buttons across the top of the lens, below the status pill and clear of the Tool_Column on either side, in the control look. */
+.loupe-language { position: absolute; left: 0; right: 0; top: calc(56px + env(safe-area-inset-top, 0px)); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 68px; box-sizing: border-box; pointer-events: none; z-index: 3; }
+.loupe-language-option { min-width: 48px; min-height: 48px; padding: 0 12px; border: 2px solid var(--loupe-button-border, rgba(255, 255, 255, 0.5)); border-radius: 24px; background: var(--loupe-button-bg, rgba(0, 0, 0, 0.55)); color: var(--loupe-button-fg, #fff); box-shadow: var(--loupe-shadow, 0 2px 14px rgba(0, 0, 0, 0.45)); font: 700 15px/1 var(--loupe-font, Inter, system-ui, sans-serif); letter-spacing: 0.04em; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; transition: transform 80ms ease-out, background-color 80ms ease-out; }
+.loupe-language-option.on { background: var(--loupe-accent, #7cffb2); border-color: var(--loupe-accent, #7cffb2); color: var(--loupe-accent-fg, #000); }
+.loupe-language-option:active { transform: scale(0.94); }
+.loupe-language-option:focus-visible { outline: 2px solid var(--loupe-accent, #7cffb2); outline-offset: 2px; }
+/* A landscape phone: the row sits higher and to the right, so the middle of the view stays free. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .loupe-language { top: calc(8px + env(safe-area-inset-top, 0px)); justify-content: flex-end; padding: 0 76px 0 40%; }
+}
+/* aim: the Arrow_Pad, a cross of arrow buttons in the bottom corner opposite the shooting hand (class left or right). */
+.loupe-aim-pad { position: absolute; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: 144px; height: 144px; z-index: 5; pointer-events: none; }
+.loupe-aim-pad.right { left: auto; right: calc(16px + env(safe-area-inset-right, 0px)); }
+.loupe-aim-arrow { position: absolute; width: 48px; height: 48px; padding: 0; border: 2px solid var(--loupe-button-border, rgba(255, 255, 255, 0.5)); border-radius: 14px; background: var(--loupe-button-bg, rgba(0, 0, 0, 0.55)); color: var(--loupe-button-fg, #fff); font: 700 24px/1 var(--loupe-font, Inter, system-ui, sans-serif); box-shadow: var(--loupe-shadow, 0 2px 14px rgba(0, 0, 0, 0.45)); pointer-events: auto; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.loupe-aim-arrow.pressed { background: var(--loupe-aim-color, var(--loupe-accent, #7cffb2)); border-color: var(--loupe-aim-color, var(--loupe-accent, #7cffb2)); color: var(--loupe-accent-fg, #000); }
+.loupe-aim-arrow:focus-visible { outline: 2px solid var(--loupe-accent, #7cffb2); outline-offset: 2px; }
+.loupe-aim-arrow.up { left: 48px; top: 0; }
+.loupe-aim-arrow.down { left: 48px; bottom: 0; }
+.loupe-aim-arrow.left { left: 0; top: 48px; }
+.loupe-aim-arrow.right { right: 0; top: 48px; }
+/* A narrow or short view (a small phone, or one held sideways): a smaller pad closer to the edge. */
+@media (max-width: 340px), (max-height: 420px) {
+  .loupe-aim-pad { width: 120px; height: 120px; left: calc(8px + env(safe-area-inset-left, 0px)); }
+  .loupe-aim-pad.right { left: auto; right: calc(8px + env(safe-area-inset-right, 0px)); }
+  .loupe-aim-arrow { width: 40px; height: 40px; font-size: 18px; }
+  .loupe-aim-arrow.up, .loupe-aim-arrow.down { left: 40px; }
+  .loupe-aim-arrow.left, .loupe-aim-arrow.right { top: 40px; }
+}

@@ -19,10 +19,12 @@ import { decodeFrames, encodeServerText, encodeClose, encodePong, encodePing, OP
 
 /** The server pings every connection this often; tunnels close idle links. */
 export const PING_MS = 25_000;
-import { build, parse, byteLength, MESSAGE_LIMIT, LIBRARY_CHANNEL } from './lib/core/protocol.js';
+import { build, parse, byteLength, MESSAGE_LIMIT, LIBRARY_CHANNEL, MAX_SCREENS } from './lib/core/protocol.js';
 import { GRACE_MS, PHONE_GRACE_MS } from './lib/core/reconnect.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+/** Most phone messages the relay keeps for one screen of a room with several while that screen is gone. */
+const PENDING_UP_LIMIT = 200;
 const LIMIT_TEXT = `Message exceeds the ${MESSAGE_LIMIT / 1024} KB limit (${MESSAGE_LIMIT} bytes)`;
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 
@@ -30,7 +32,8 @@ const utf8 = new TextDecoder('utf-8', { fatal: true });
  * Starts the server. Resolves to { port, url, close(), dropConnections(filter) }.
  * Test-only options: graceMs, phoneGraceMs, timers ({ setTimeout, clearTimeout }).
  * dropConnections destroys matching sockets without a close frame, the way a
- * lost network looks to the other side.
+ * lost network looks to the other side; the filter gets { role, room, phoneId, number },
+ * where number is a screen's Screen_Number (null for phones).
  */
 export function startServer({
   port = 3000,
@@ -45,7 +48,7 @@ export function startServer({
   const log = quiet ? () => {} : (...args) => console.log(...args);
   const connections = new Set();
   const rooms = new Map(); // roomId -> Room
-  const usedNumbers = new Set(); // screen numbers held by live hosts
+  const usedNumbers = new Set(); // Screen_Numbers held by screens, live or within their grace period
 
   // ---------- static files ----------
 
@@ -99,6 +102,7 @@ export function startServer({
       role: null, // 'host' | 'phone'
       room: null,
       phoneId: null,
+      screen: null, // a host's screen entry in its room
       closed: false,
       closing: false,
     };
@@ -212,6 +216,12 @@ export function startServer({
   }
 
   // ---------- rooms ----------
+  //
+  // A room holds up to MAX_SCREENS screens, in the order they joined. Each
+  // screen has its own Screen_Number, its own retained messages, its own grace
+  // period and the messages kept for it while it is gone. The room's first
+  // screen is the one a plain `host` message (no `number`, no `add`) stands
+  // for, so a room with one screen works exactly as a room did before.
 
   function lowestFreeNumber() {
     let n = 0;
@@ -219,35 +229,98 @@ export function startServer({
     return n;
   }
 
-  function announceToHost(room, msg) {
-    if (room.host) send(room.host, msg);
-    else room.pendingForHost.push(msg); // delivered when the host comes back
+  function newScreen(conn) {
+    const screen = {
+      conn,
+      number: lowestFreeNumber(),
+      graceTimer: null,
+      retained: new Map(), // channel + key -> the `all` message, untagged
+      pending: [], // messages kept while the screen is gone
+      pendingUps: 0,
+    };
+    usedNumbers.add(screen.number);
+    conn.screen = screen;
+    return screen;
   }
 
-  function sendRetained(room, conn) {
-    for (const text of room.retained.values()) sendText(conn, text);
+  const severalScreens = (room) => room.screens.length > 1;
+  const liveScreens = (room) => room.screens.filter((s) => s.conn).length;
+
+  /** A message from `screen` to phones, tagged with its Screen_Number while the room has several screens. */
+  function fromScreen(room, screen, msg) {
+    return severalScreens(room) ? { ...msg, screen: screen.number } : msg;
+  }
+
+  /** The `screen` message phones get: the room's first Screen_Number, and every one while there are several. */
+  function screenMessage(room, list = severalScreens(room)) {
+    const msg = { t: 'screen', channel: LIBRARY_CHANNEL, number: room.screens[0].number };
+    if (list) msg.screens = room.screens.map((s) => s.number);
+    return msg;
+  }
+
+  function announceToHost(screen, msg) {
+    if (screen.conn) send(screen.conn, msg);
+    else screen.pending.push(msg); // delivered when the screen comes back
+  }
+
+  function announceToScreens(room, msg) {
+    for (const screen of room.screens) announceToHost(screen, msg);
+  }
+
+  // A phone's message for a screen that is gone waits for it, but only while
+  // other screens keep the room going: in a room with one screen the phones
+  // keep their messages themselves until host-back.
+  function keepUp(screen, msg) {
+    screen.pending.push(msg);
+    if (++screen.pendingUps <= PENDING_UP_LIMIT) return;
+    screen.pending.splice(screen.pending.findIndex((m) => m.t === 'up'), 1);
+    screen.pendingUps--;
+  }
+
+  // The retained messages go to a phone screen by screen, each tagged with its
+  // screen while the room has several; a screen gets back only its own.
+  function sendRetainedToPhone(room, conn) {
+    for (const screen of room.screens) {
+      for (const { msg, text } of screen.retained.values()) {
+        sendText(conn, severalScreens(room) ? build(fromScreen(room, screen, msg)) : text);
+      }
+    }
+  }
+
+  function sendRetainedToHost(screen) {
+    for (const { text } of screen.retained.values()) sendText(screen.conn, text);
   }
 
   function connectedPhones(room) {
     return [...room.phones.values()].filter((p) => p.conn);
   }
 
+  /** The screen a phone's `up` is for: the one it names, else the room's first screen. */
+  function targetScreen(room, number) {
+    return (number !== undefined && room.screens.find((s) => s.number === number)) || room.screens[0];
+  }
+
   function route(conn, msg) {
     switch (msg.t) {
       case 'host':
-        return onHost(conn, msg.room);
+        return onHost(conn, msg);
       case 'join':
         return onJoin(conn, msg.room, msg.token);
       case 'up': {
         if (conn.role !== 'phone') return sendError(conn, 'not-in-room', 'Join a room before sending messages');
         const room = rooms.get(conn.room);
-        if (room?.host) send(room.host, { t: 'up', channel: msg.channel, body: msg.body, from: conn.phoneId });
+        if (!room) return undefined;
+        const screen = targetScreen(room, msg.screen);
+        const out = { t: 'up', channel: msg.channel, body: msg.body, from: conn.phoneId };
+        if (screen.conn) send(screen.conn, out);
+        else if (severalScreens(room)) keepUp(screen, out);
         return undefined;
       }
       case 'to': {
         if (conn.role !== 'host') return sendError(conn, 'not-in-room', 'Host a room before sending messages to phones');
-        const entry = rooms.get(conn.room)?.phones.get(msg.phoneId);
-        if (entry?.conn) send(entry.conn, { t: 'to', phoneId: msg.phoneId, channel: msg.channel, body: msg.body });
+        const room = rooms.get(conn.room);
+        const entry = room?.phones.get(msg.phoneId);
+        if (entry?.conn) send(entry.conn, fromScreen(room, conn.screen, { t: 'to', phoneId: msg.phoneId, channel: msg.channel, body: msg.body }));
         return undefined;
       }
       case 'all': {
@@ -255,8 +328,9 @@ export function startServer({
         const room = rooms.get(conn.room);
         const out = { t: 'all', channel: msg.channel, body: msg.body };
         if (msg.retain !== undefined) out.retain = msg.retain;
-        const text = build(out);
-        if (msg.retain !== undefined) room.retained.set(`${msg.channel}\u0000${msg.retain}`, text);
+        const plain = build(out);
+        if (msg.retain !== undefined) conn.screen.retained.set(`${msg.channel}\u0000${msg.retain}`, { msg: out, text: plain });
+        const text = severalScreens(room) ? build(fromScreen(room, conn.screen, out)) : plain;
         for (const p of connectedPhones(room)) sendText(p.conn, text);
         return undefined;
       }
@@ -265,7 +339,7 @@ export function startServer({
         // rejoins later gets it. Generic: any channel, any key; nothing is
         // forwarded, and a key that is not held changes nothing.
         if (conn.role !== 'host') return sendError(conn, 'not-in-room', 'Host a room before removing retained messages');
-        rooms.get(conn.room)?.retained.delete(`${msg.channel}\u0000${msg.retain}`);
+        conn.screen?.retained.delete(`${msg.channel}\u0000${msg.retain}`);
         return undefined;
       }
       default:
@@ -273,43 +347,61 @@ export function startServer({
     }
   }
 
-  function onHost(conn, roomId) {
+  // `host` creates a room, brings a screen back within its grace period, or
+  // (with `add`, or a `number` the room no longer holds) adds another screen.
+  function onHost(conn, { room: roomId, add, number }) {
     if (conn.role) return sendError(conn, 'already-in-room', 'This connection is already in a room');
     let room = rooms.get(roomId);
-    if (room && room.host) {
+    if (!room) {
+      conn.role = 'host';
+      conn.room = roomId;
+      room = {
+        id: roomId,
+        screens: [],
+        phones: new Map(), // phoneId -> { conn, token, graceTimer }
+        tokens: new Map(), // token -> phoneId
+        nextPhone: 1,
+      };
+      const screen = newScreen(conn);
+      room.screens.push(screen);
+      rooms.set(roomId, room);
+      send(conn, { t: 'screen', channel: LIBRARY_CHANNEL, number: screen.number });
+      log(`room ${roomId}: screen ${screen.number} joined`);
+      return undefined;
+    }
+    const own = number !== undefined ? room.screens.find((s) => s.number === number) : add ? null : room.screens[0];
+    if (own?.conn) {
       return sendError(conn, 'host-conflict', `Room "${roomId}" already has a connected screen`);
+    }
+    if (!own && room.screens.length >= MAX_SCREENS) {
+      return sendError(conn, 'room-full', `Room "${roomId}" already has ${MAX_SCREENS} screens`);
     }
     conn.role = 'host';
     conn.room = roomId;
-    if (!room) {
-      room = {
-        id: roomId,
-        host: conn,
-        state: 'live',
-        screenNumber: lowestFreeNumber(),
-        graceTimer: null,
-        phones: new Map(), // phoneId -> { conn, token, graceTimer }
-        tokens: new Map(), // token -> phoneId
-        retained: new Map(), // channel + key -> message text
-        pendingForHost: [],
-        nextPhone: 1,
-      };
-      usedNumbers.add(room.screenNumber);
-      rooms.set(roomId, room);
-      send(conn, { t: 'screen', channel: LIBRARY_CHANNEL, number: room.screenNumber });
-      log(`room ${roomId}: screen ${room.screenNumber} joined`);
-      return undefined;
+    const wasGone = liveScreens(room) === 0;
+    if (own) {
+      // The screen comes back within its grace period.
+      timers.clearTimeout(own.graceTimer);
+      own.graceTimer = null;
+      own.conn = conn;
+      conn.screen = own;
+      send(conn, { t: 'screen', channel: LIBRARY_CHANNEL, number: own.number });
+      sendRetainedToHost(own);
+      for (const msg of own.pending.splice(0)) send(conn, msg);
+      own.pendingUps = 0;
+      log(`room ${roomId}: screen ${own.number} is back`);
+    } else {
+      // Another screen for the room: it hears about every phone already in it,
+      // and the phones hear about the new screen.
+      const screen = newScreen(conn);
+      room.screens.push(screen);
+      send(conn, { t: 'screen', channel: LIBRARY_CHANNEL, number: screen.number });
+      for (const phoneId of room.phones.keys()) send(conn, { t: 'joined', phoneId });
+      const update = build(screenMessage(room, true));
+      for (const p of connectedPhones(room)) sendText(p.conn, update);
+      log(`room ${roomId}: screen ${screen.number} joined as screen ${room.screens.length}`);
     }
-    // The screen comes back within its grace period.
-    timers.clearTimeout(room.graceTimer);
-    room.graceTimer = null;
-    room.host = conn;
-    room.state = 'live';
-    send(conn, { t: 'screen', channel: LIBRARY_CHANNEL, number: room.screenNumber });
-    sendRetained(room, conn);
-    for (const msg of room.pendingForHost.splice(0)) send(conn, msg);
-    for (const p of connectedPhones(room)) send(p.conn, { t: 'host-back' });
-    log(`room ${roomId}: screen ${room.screenNumber} is back`);
+    if (wasGone) for (const p of connectedPhones(room)) send(p.conn, { t: 'host-back' });
     return undefined;
   }
 
@@ -345,16 +437,17 @@ export function startServer({
       room.tokens.set(newToken, phoneId);
       conn.phoneId = phoneId;
     }
-    // A phone that joins while the screen is gone learns it from the welcome
-    // itself, before anything else, so it keeps its queued messages.
+    // A phone that joins while every screen is gone learns it from the
+    // welcome itself, before anything else, so it keeps its queued messages.
+    const hostGone = liveScreens(room) === 0;
     const welcome = { t: 'welcome', phoneId: conn.phoneId, token: entry.token };
     if (resumed) welcome.resumed = true;
-    if (room.state === 'host-gone') welcome.hostGone = true;
+    if (hostGone) welcome.hostGone = true;
     send(conn, welcome);
-    send(conn, { t: 'screen', channel: LIBRARY_CHANNEL, number: room.screenNumber });
-    sendRetained(room, conn);
-    if (!resumed) announceToHost(room, { t: 'joined', phoneId: conn.phoneId });
-    if (room.state === 'host-gone') send(conn, { t: 'host-left' });
+    send(conn, screenMessage(room));
+    sendRetainedToPhone(room, conn);
+    if (!resumed) announceToScreens(room, { t: 'joined', phoneId: conn.phoneId });
+    if (hostGone) send(conn, { t: 'host-left' });
     return undefined;
   }
 
@@ -365,9 +458,21 @@ export function startServer({
       p.conn.role = null;
       closeWith(p.conn, 1000);
     }
-    usedNumbers.delete(room.screenNumber);
+    for (const screen of room.screens) usedNumbers.delete(screen.number);
     rooms.delete(room.id);
-    log(`room ${room.id}: closed, screen ${room.screenNumber} released`);
+    log(`room ${room.id}: closed, screen ${room.screens.map((s) => s.number).join(', ')} released`);
+  }
+
+  // A screen whose grace period ended frees its number. The room closes with
+  // its last screen; otherwise the phones hear which screens are left.
+  function removeScreen(room, screen) {
+    if (room.screens.length === 1) return removeRoom(room);
+    room.screens.splice(room.screens.indexOf(screen), 1);
+    usedNumbers.delete(screen.number);
+    const update = build(screenMessage(room, true));
+    for (const p of connectedPhones(room)) sendText(p.conn, update);
+    log(`room ${room.id}: screen ${screen.number} released`);
+    return undefined;
   }
 
   function onClose(conn) {
@@ -376,15 +481,15 @@ export function startServer({
     connections.delete(conn);
     const room = conn.room ? rooms.get(conn.room) : null;
     if (!room) return;
-    if (conn.role === 'host' && room.host === conn) {
-      room.host = null;
-      room.state = 'host-gone';
-      for (const p of connectedPhones(room)) send(p.conn, { t: 'host-left' });
-      room.graceTimer = timers.setTimeout(() => {
-        room.graceTimer = null;
-        if (!room.host) removeRoom(room);
+    const screen = conn.screen;
+    if (conn.role === 'host' && screen?.conn === conn) {
+      screen.conn = null;
+      if (liveScreens(room) === 0) for (const p of connectedPhones(room)) send(p.conn, { t: 'host-left' });
+      screen.graceTimer = timers.setTimeout(() => {
+        screen.graceTimer = null;
+        if (!screen.conn && rooms.get(room.id) === room) removeScreen(room, screen);
       }, graceMs);
-      log(`room ${room.id}: screen ${room.screenNumber} dropped, waiting ${graceMs} ms`);
+      log(`room ${room.id}: screen ${screen.number} dropped, waiting ${graceMs} ms`);
     } else if (conn.role === 'phone') {
       const entry = room.phones.get(conn.phoneId);
       if (!entry || entry.conn !== conn) return;
@@ -394,7 +499,7 @@ export function startServer({
         if (entry.conn || !rooms.has(room.id)) return;
         room.phones.delete(conn.phoneId);
         room.tokens.delete(entry.token);
-        announceToHost(room, { t: 'left', phoneId: conn.phoneId });
+        announceToScreens(room, { t: 'left', phoneId: conn.phoneId });
       }, phoneGraceMs);
     }
   }
@@ -412,13 +517,13 @@ export function startServer({
         /** Test-only: drop matching connections without a close frame. */
         dropConnections(filter = () => true) {
           for (const c of [...connections]) {
-            if (filter({ role: c.role, room: c.room, phoneId: c.phoneId })) c.socket.destroy();
+            if (filter({ role: c.role, room: c.room, phoneId: c.phoneId, number: c.screen?.number ?? null })) c.socket.destroy();
           }
         },
         close() {
           clearInterval(pinger);
           for (const room of rooms.values()) {
-            timers.clearTimeout(room.graceTimer);
+            for (const screen of room.screens) timers.clearTimeout(screen.graceTimer);
             for (const p of room.phones.values()) timers.clearTimeout(p.graceTimer);
           }
           rooms.clear();
