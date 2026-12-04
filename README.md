@@ -399,7 +399,7 @@ Each feature spec has `requirements.md` (EARS criteria), `design.md` (the design
 
 ### Hooks
 
-[`.kiro/hooks/`](.kiro/hooks/) holds seven hooks. Their scripts are in [`.kiro/hooks/scripts/`](.kiro/hooks/scripts/).
+[`.kiro/hooks/`](.kiro/hooks/) holds seven hooks in four groups. Their scripts are in [`.kiro/hooks/scripts/`](.kiro/hooks/scripts/).
 
 | Hook | When | What it does |
 |---|---|---|
