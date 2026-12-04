@@ -8,6 +8,7 @@ The design is shaped by one limit: the fake canvas cannot paint. Each simulated 
 
 - **Runtime:** Node 22+, built-in modules only (`node:path`, `node:util`, `node:fs`, `node:readline`, `node:url`). No dependency (steering `tech.md`).
 - **Transport:** stdio, one JSON-RPC 2.0 message per line. Protocol messages go to stdout, everything else to stderr.
+- **Start in Kiro:** two registrations start the same server. The workspace config `.kiro/settings/mcp.json` runs `tools/loupe-sim-mcp.mjs` from the project root. The power `loupe` runs its launcher `power/bin/loupe-sim.mjs`, which finds the checkout and runs that server there (see "Power launcher" below).
 - **Import rule:** a tool may import from `lib/index.js` and `tests/`; apps and the library never import from `tools/` (steering `structure.md`).
 
 ## Architecture
@@ -35,6 +36,10 @@ Two exports serve the tests and other code: `TOOLS` (the tool table) and `startM
 |---|---|
 | `tools/loupe-sim-mcp.mjs` | The whole server. |
 | `.kiro/settings/mcp.json` | Registers `loupe-sim` (`node`, `tools/loupe-sim-mcp.mjs`, `autoApprove: ["status", "run_frames"]`). |
+| `power/mcp.json` | Registers `loupe-sim` for the power: `node`, `${PLUGIN_ROOT}/bin/loupe-sim.mjs`. |
+| `power/bin/loupe-sim.mjs` | The launcher: finds the Loupe checkout and runs the repo's server there. |
+| `~/.loupe/checkout` | Checkout_Note, written by the server on start, read by the launcher. |
+| `loupe-sim-launch.log` (temp folder) | Launch_Log, one line per launcher start. |
 | `.kiro/agents/loupe-app-builder.md` | Lists `@loupe-sim`, sets the write and shell permissions, and has the Simulator step (workflow step 5). |
 | `tests/loupe-sim-mcp.test.js` | Spawns the server and speaks JSON-RPC to it. |
 | `README.md`, `.kiro/steering/structure.md` | Document the server and where it lives. |
@@ -55,11 +60,13 @@ Two exports serve the tests and other code: `TOOLS` (the tool table) and `startM
 | `initialize` | version (asked one if in `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`, else `2025-11-25`), `capabilities.tools.listChanged: false`, `serverInfo { name: 'loupe-sim', version }`, `instructions` |
 | `server/discover` | `supportedVersions` (`PROTOCOL_VERSIONS`), capabilities, server info under `_meta`, `instructions` |
 | `ping` | `{ resultType: 'complete' }` |
-| `tools/list` | `{ tools: TOOLS }` |
+| `tools/list` | `{ tools: TOOLS, ttlMs: 3600000, cacheScope: 'public' }` |
 | `tools/call`, unknown tool | error -32602 `Unknown tool: <name>` |
 | `tools/call`, tool throws | `{ content: [{ type: 'text', text: 'Error: <message>' }], isError: true }` |
 | `tools/call`, tool returns | `{ content: [{ type: 'text', text: JSON.stringify(result) }], isError: false }` |
 | any other method | error -32601 `Method not found: <method>` |
+
+`tools/list` carries `ttlMs` and `cacheScope` because Kiro's MCP client follows revision 2026-07-28 of the protocol, which asks list results for a cache lifetime and scope, and answers a result without them with "Invalid result for tools/list". The Tools do not change while the server runs and do not depend on the client, so the lifetime is one hour (`TOOLS_TTL_MS`) and the scope `public`. `PROTOCOL_VERSIONS` lists `2026-07-28` first for `server/discover`; `initialize` negotiates only the four older revisions and answers `2025-11-25` to any other version, `2026-07-28` included.
 
 ### Tool table
 
@@ -80,6 +87,33 @@ All numbers are as in `TOOLS` and the handlers.
 The phone summary is `{ phone, status, trackingErrorPx, screenNumber, view }`. `received` is `{ screen, phone1, ... }`, each `{ count, last }` with the last 3 messages after the Tool started.
 
 Two points of the table are checked in the handler and not in the `inputSchema`: the view ranges of `set_pose` and the phone number (the schema says 1 to 3, the handler also checks that the phone is open).
+
+### Checkout note and power launcher
+
+Kiro installs a power as a copy (under `~/.kiro/powers/installed/`) and starts its servers from that folder with only `PLUGIN_ROOT` and `PLUGIN_DATA` set, so a power cannot run `tools/loupe-sim-mcp.mjs` by a relative path, and Kiro tells the server nothing about the open workspace. The design links the two registrations through a note:
+
+1. The workspace server (started from `.kiro/settings/mcp.json` at the project root, when the Loupe folder is open) writes the absolute path of its checkout and a newline to `~/.loupe/checkout`, creating `~/.loupe` if needed. This runs only when the file is run directly, before `ready` is logged. A failure (no home folder, read-only disk) is logged to stderr as `could not note the checkout: <message>` and does not stop the server.
+2. The power starts `power/bin/loupe-sim.mjs`. It builds the candidate list `LOUPE_ROOT`, the working directory and each parent up to the root, and the note, drops empty entries, and takes the first folder that has `tools/loupe-sim-mcp.mjs` and `lib/index.js`. An unreadable or empty note counts as no candidate.
+3. It adds a line `<ISO time> cwd=<dir> root=<dir or not found> env=[<matching variable names>]` to `loupe-sim-launch.log` in `os.tmpdir()`. A failed write is ignored.
+4. With no checkout it writes `[loupe-sim] no Loupe checkout found from <cwd>: open the Loupe template folder in Kiro (...), or set LOUPE_ROOT.` to stderr and exits with code 1. Otherwise it spawns `process.execPath tools/loupe-sim-mcp.mjs` with `cwd` set to the checkout and `stdio: 'inherit'`, so the launcher reads and writes no protocol line itself, and it exits with the child's code (0 for a signal). A spawn error is written to stderr and exits with code 1.
+
+The launcher imports only `node:child_process`, `node:fs`, `node:os` and `node:path`. It is outside `lib/` and `tools/`, and the library and apps never import it.
+
+```mermaid
+sequenceDiagram
+  participant K as Kiro
+  participant W as Workspace server (.kiro/settings/mcp.json)
+  participant N as ~/.loupe/checkout
+  participant L as Launcher (installed power)
+  participant S as Server of the checkout
+  K->>W: start node tools/loupe-sim-mcp.mjs (cwd = Loupe folder)
+  W->>N: write checkout path
+  K->>L: start node ${PLUGIN_ROOT}/bin/loupe-sim.mjs (cwd = power folder)
+  L->>L: LOUPE_ROOT, cwd and parents
+  L->>N: read the note
+  L->>S: spawn node tools/loupe-sim-mcp.mjs (stdio inherited)
+  K-->>S: JSON lines on stdin, answers on stdout
+```
 
 ### Session (`openSession`, `closeSession`)
 
@@ -179,6 +213,11 @@ The tests check one session end to end; each property below is an invariant that
 | Unknown tool / unknown method / bad JSON / bad request | JSON-RPC errors -32602, -32601, -32700, -32600 |
 | Uncaught exception or rejection | Logged to stderr as an error, process keeps running |
 | Internal failure in the queue | Logged to stderr; the next request still runs |
+| Checkout note cannot be written | Logged to stderr (`could not note the checkout: ...`); the server starts and serves as usual |
+| Launcher finds no checkout | Message on stderr that names the working directory and the two remedies (open the Loupe folder in Kiro, set `LOUPE_ROOT`), exit code 1, nothing on stdout; Kiro shows the failure in its MCP panel |
+| Launcher cannot write its log | Ignored; the launcher goes on |
+| Launcher cannot spawn the server | `[loupe-sim] could not start the server: <message>` on stderr, exit code 1 |
+| Note missing, empty or pointing at a folder that is no checkout | That candidate is skipped; the launcher fails only when none is left |
 
 ## Testing strategy
 
@@ -188,6 +227,8 @@ One file, `tests/loupe-sim-mcp.test.js`, tests the server as Kiro uses it: it sp
 |---|---|
 | `loupe-sim opens the counter Test_App, the lens tracks within 1.5 px, a tap reaches the screen App, and the process ends with stdin` | 1, 2, 3, 4, 5, 6 |
 
+A second, shorter check sits in `tests/power.test.js`, test `mcp.json matches the schema and starts the power's launcher, which runs the repo's server`: `power/mcp.json` has type `stdio`, command `node` and the single argument `${PLUGIN_ROOT}/bin/loupe-sim.mjs`, the launcher file exists in `power/bin/`, the workspace config's script exists, and the launcher source names `tools/loupe-sim-mcp.mjs`. The `tools/list` fields are checked in the single test above (`tools/list has ttlMs`, `tools/list has cacheScope`), whose assertions are not a numbered property.
+
 The single test goes through: `initialize` (version `2025-11-25`, server name, capabilities), `notifications/initialized`, `ping`, `tools/list`, a bad path (`lib/index.js`) that must be a Tool_Error naming `apps/<name>/app.js`, `open_app` on `tests/apps/counter-app.js`, `tap` at scene (960, 540), `status`, `set_pose` far, `close_app`, and stdin end with exit code 0.
 
-Not covered by Node tests, and so left to the user (Requirement 10, task 5): Kiro starting the server from `mcp.json`, the agent's permission rules taking effect, and the agent's use of the tools. Also not covered: the other tools' error branches (`drag`, `pinch`, `gesture`, 2 and 3 phones, `phone` argument errors, `run_frames` limits), `server/discover`, and the -32700, -32600, -32601 and -32602 answers.
+Not covered by Node tests, and so left to the user (Requirements 10 to 12, task 5): Kiro starting the server from `mcp.json`, the launcher's search order, its log and its exit code, the checkout note being written and read, the value of `ttlMs` (the test only checks that it is a finite number above 0), the agent's permission rules taking effect, and the agent's use of the tools. Also not covered: the other tools' error branches (`drag`, `pinch`, `gesture`, 2 and 3 phones, `phone` argument errors, `run_frames` limits), `server/discover`, and the -32700, -32600, -32601 and -32602 answers.

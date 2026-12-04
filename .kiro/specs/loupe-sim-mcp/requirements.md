@@ -4,6 +4,8 @@
 
 This spec covers `loupe-sim`, a small MCP server (`tools/loupe-sim-mcp.mjs`, one file) that lets a Kiro agent try a Loupe App in the Simulator by itself and read real numbers back: the lens status, the Tracking_Error in pixels, the messages each page received, page metrics, console errors and the Feature results. The `loupe-app-builder` agent uses it after an App's tests pass.
 
+The power `loupe` (`power/`) also registers the server, through a small launcher, because Kiro installs a power as a copy and starts its servers from that copy, away from the Loupe checkout. The server notes where its checkout is, and the launcher finds the checkout and runs the server there.
+
 The server speaks MCP over stdio (one JSON-RPC 2.0 message per line), has no dependencies, starts no browser and uses no network except the loopback relay of the template. It runs the App the way the template tests do: the real relay on a free local port, the real Screen_Page and the real Simulator (one to three simulated phones running the real lens) on the fake DOM of `tests/fake-dom.js`.
 
 The fake canvas cannot paint, so each camera picture is the Screen_Page's marker frame seen through the phone's True_Pose. Tracking and touch are real; what the App draws is not in the picture. This limit is part of the contract and every tool description says so.
@@ -12,11 +14,11 @@ The code stays plain JavaScript with ES modules on Node 22 or later, with no bui
 
 ### Assumptions
 
-- A1. The server is started with the project root as its working directory by the config entry `node tools/loupe-sim-mcp.mjs`. The App paths in tool inputs are relative to the project root, and the server resolves them from its own file location, not from the working directory.
+- A1. The workspace config entry `node tools/loupe-sim-mcp.mjs` starts the server with the project root as its working directory. (The power starts it differently, through its launcher, Requirement 12.) The App paths in tool inputs are relative to the project root, and the server resolves them from its own file location, not from the working directory.
 - A2. One App is open at a time. Tool calls are handled one at a time, in the order they arrive, because they share the open App.
 - A3. Scene points in `tap`, `drag` and `pinch` are in the scene units of the App (Scene_Coordinates), the same units the App's screen draws in.
 - A4. The Simulator's gestures and view controls are the ones the Simulator page offers; this spec does not change them.
-- A5. Real use inside Kiro (spawning by Kiro, the agent's permission rules, `autoApprove`) cannot be checked by the Node tests and is checked by the user (Requirement 10 and task 5).
+- A5. Real use inside Kiro (spawning by Kiro, the power's launcher finding the checkout, the agent's permission rules, `autoApprove`) cannot be checked by the Node tests and is checked by the user (Requirement 10 and task 5).
 
 ## Glossary
 
@@ -28,6 +30,10 @@ Terms from `loupe-core` and `loupe-features` keep their meaning: **Simulator**, 
 - **Session**: The open App with its Relay, Screen_Page, Simulator and phones. The MCP_Server has at most one.
 - **Phone_Number**: The 1-based index of a simulated phone (1 to 3). Tools that take `phone` use 1 when it is missing.
 - **Marker_Picture**: The camera picture the MCP_Server gives each phone: the Screen_Page's strip with the Markers in black and white and a gray scene, seen through the phone's True_Pose.
+- **Checkout**: A folder that holds `tools/loupe-sim-mcp.mjs` and `lib/index.js`: a Loupe template folder.
+- **Checkout_Note**: The file `.loupe/checkout` in the user's home folder, which holds the path of the last Checkout whose MCP_Server started.
+- **Launcher**: `power/bin/loupe-sim.mjs`, the script the power starts to find a Checkout and run the MCP_Server there.
+- **Launch_Log**: The file `loupe-sim-launch.log` in the system temp folder, to which the Launcher adds one line per start.
 - **Message_Log**: The last 5 messages the screen App or one phone App received, with their sender, retained flag, screen tag and a plain-data copy of the body.
 
 ## Requirements
@@ -65,6 +71,8 @@ Terms from `loupe-core` and `loupe-features` keep their meaning: **Simulator**, 
 3. THE MCP_Server SHALL describe the inputs as follows: `open_app { app, phones? }` (`app` required); `set_pose { phone?, distance?, yaw?, pitch?, roll?, x?, y? }`; `run_frames { n }` (required); `tap { phone?, x, y }`; `drag { phone?, from, to }` where `from` and `to` are `{ x, y }`; `pinch { phone?, x, y, scale }`; `gesture { phone?, kind }` where `kind` is one of `flick-up`, `flick-right`, `twist`, `shake`; `status { phone? }`; `close_app {}`.
 4. WHEN any Tool other than `open_app` or `close_app` is called and no App is open, THE MCP_Server SHALL answer with the Tool_Error "No App is open: call open_app first."
 5. WHEN a Tool takes `phone` and the value is not a positive integer, or names a phone that is not open, THE MCP_Server SHALL answer with a Tool_Error that names the number and, for a phone that is not open, the number of phones opened.
+
+6. THE `tools/list` result SHALL also carry `ttlMs` (3600000, one hour, a finite number above 0) and `cacheScope` (`public`), because Kiro's MCP client, from revision 2026-07-28 on, rejects a list result without them ("Invalid result for tools/list"). The Tools never change while the server runs and are the same for every client.
 
 ### Requirement 3: open_app and App validation
 
@@ -176,3 +184,27 @@ Terms from `loupe-core` and `loupe-features` keep their meaning: **Simulator**, 
 5. THE agent's Simulator step SHALL then run the main interaction (`tap`, `drag`, `pinch` or `gesture`) at scene coordinates the App reacts to, and check in the result or in `status` that the screen App received the message and the phones got the reply.
 6. THE agent's Simulator step SHALL then run `set_pose` with `distance: 2.6` and with `yaw: 0.6`, check that tracking holds, read `status` for console errors and Feature snapshots, and call `close_app`.
 7. WHEN the Simulator step fails, THE agent SHALL fix the App and repeat its run-and-fix step, and SHALL report the numbers it measured.
+
+### Requirement 11: Checkout note
+
+**User Story:** As a user of the power, I want the server of my Loupe folder to tell where it is, so that the power can find the checkout from the installed copy.
+
+#### Acceptance Criteria
+
+1. WHEN the MCP_Server is run directly (not imported), THE MCP_Server SHALL create the folder `.loupe` in the user's home folder if it is missing and write the Checkout_Note: the absolute path of its own Checkout (the project root) followed by a newline, replacing any earlier note.
+2. IF the Checkout_Note cannot be written, THEN THE MCP_Server SHALL log one line to stderr that says so, SHALL NOT exit or answer differently, and SHALL start serving as usual.
+
+### Requirement 12: Power launcher
+
+**User Story:** As a user who installed the Loupe power, I want its `loupe-sim` server to connect while my Loupe folder is open in Kiro, so that I need no path setup.
+
+#### Acceptance Criteria
+
+1. THE file `power/mcp.json` SHALL register one server named `loupe-sim` of type `stdio` with the command `node` and the single argument `${PLUGIN_ROOT}/bin/loupe-sim.mjs`, the Launcher in the power's own folder, and SHALL NOT point at `tools/loupe-sim-mcp.mjs` by a relative path.
+2. WHEN the Launcher starts, THE Launcher SHALL look for a Checkout in this order and take the first that is one: the folder in the environment variable `LOUPE_ROOT`, the working directory, each folder above the working directory (nearest first), and the folder in the Checkout_Note.
+3. THE Launcher SHALL treat a folder as a Checkout only when it has both `tools/loupe-sim-mcp.mjs` and `lib/index.js`, and SHALL skip a missing, empty or unreadable `LOUPE_ROOT` or Checkout_Note without failing.
+4. WHEN the Launcher starts, THE Launcher SHALL add one line to the Launch_Log: the time, the working directory, the Checkout it found (or `not found`) and the names of the environment variables that match `KIRO`, `WORKSPACE`, `PLUGIN` or `LOUPE` (names only, never values). IF the Launch_Log cannot be written, THEN THE Launcher SHALL go on.
+5. IF no Checkout is found, THEN THE Launcher SHALL write to stderr a message that names the working directory and tells the user to open the Loupe template folder in Kiro or set `LOUPE_ROOT`, SHALL write nothing to stdout, and SHALL exit with code 1.
+6. WHEN a Checkout is found, THE Launcher SHALL run `tools/loupe-sim-mcp.mjs` of that Checkout with the same Node binary (`process.execPath`), with the Checkout as working directory and with stdin, stdout and stderr passed straight through, so that the MCP messages reach Kiro unchanged.
+7. WHEN the server process ends, THE Launcher SHALL exit with the same exit code (0 when it ended by a signal). IF the server process cannot be started, THEN THE Launcher SHALL write the reason to stderr and exit with code 1.
+8. THE Launcher SHALL use no package dependency and import only Node built-ins.

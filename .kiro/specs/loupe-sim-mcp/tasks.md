@@ -2,7 +2,7 @@
 
 ## Overview
 
-The plan records the work of commit `d43b54c` ("Add the loupe-sim MCP server and use it from the loupe-app-builder agent"): one tool file, one test file, one config file and the agent's permissions and workflow step. Tasks 1 to 4 are done. Task 5 is a real-use check that the user runs by hand in Kiro.
+The plan records the work of commit `d43b54c` ("Add the loupe-sim MCP server and use it from the loupe-app-builder agent"): one tool file, one test file, one config file and the agent's permissions and workflow step, and of commit `fa02e82` ("Fix the loupe-sim MCP connection in Kiro"): the cache fields of `tools/list`, the checkout note, the power launcher and the power's `mcp.json`. Tasks 1 to 4 are done. Task 5 is a real-use check that the user runs by hand in Kiro.
 
 The code is plain JavaScript ES modules for Node 22+, with no build step and no dependency. Tests use `node:test` only, run silently and reach the server through its protocol (Req 1, 2).
 
@@ -25,6 +25,10 @@ The code is plain JavaScript ES modules for Node 22+, with no build step and no 
     - When run directly: `console` goes to stderr, `warn` and `error` are kept (last 20) for `status`, uncaught exceptions and rejections are logged, stdin end closes the App and exits with code 0, with a 2 s unref'd fallback exit
     - Imports only Node built-ins, `lib/index.js` and `tests/fake-dom.js` and `tests/helpers.js`
     - _Requirements: 1.1, 1.3, 1.13, 1.14, 8.3, 8.4_
+
+  - [x] 1.4 Add the cache fields to `tools/list`
+    - `TOOLS_TTL_MS` (3600000); the answer is `{ tools, ttlMs, cacheScope: 'public' }`, because Kiro's MCP client (revision 2026-07-28) rejects a list result without them
+    - _Requirements: 2.6_
 
 - [x] 2. Build the Session and the nine tools
   - [x] 2.1 Build the Session: path check, validation, relay, screen page, Simulator and phones
@@ -58,6 +62,10 @@ The code is plain JavaScript ES modules for Node 22+, with no build step and no 
     - Reads without running a frame; screen and phone sections with Message_Logs, metrics, Feature results and snapshots; `consoleErrors` (last 20)
     - _Requirements: 7.1, 7.2, 7.3, 7.6_
 
+  - [x] 2.8 Note the checkout on start
+    - When run directly, `mkdirSync(~/.loupe)` and write the project root and a newline to `~/.loupe/checkout`; a failure is logged as `could not note the checkout: <message>` and never stops the server
+    - _Requirements: 11.1, 11.2_
+
 - [x] 3. Add the Kiro configuration and the agent integration
   - [x] 3.1 Create `.kiro/settings/mcp.json`
     - Server `loupe-sim`, `node tools/loupe-sim-mcp.mjs`, not disabled, `autoApprove` of `status` and `run_frames` only, no keys or absolute paths
@@ -73,24 +81,38 @@ The code is plain JavaScript ES modules for Node 22+, with no build step and no 
     - README section "Try an app from Kiro (loupe-sim MCP)" with the tool table, the relative path and the absolute-path fallback; `tools/` line in the structure steering
     - _Requirements: 9.4_
 
+  - [x] 3.4 Add the power launcher and point the power's `mcp.json` at it
+    - `power/bin/loupe-sim.mjs`: search `LOUPE_ROOT`, the working directory and its parents, then the note; a checkout has `tools/loupe-sim-mcp.mjs` and `lib/index.js`; one line per start in `loupe-sim-launch.log` in the temp folder; with no checkout, a stderr message and exit code 1; otherwise spawn the repo's server with the checkout as working directory and `stdio: 'inherit'`, exit with its code; Node built-ins only
+    - `power/mcp.json`: `node` with the single argument `${PLUGIN_ROOT}/bin/loupe-sim.mjs` (was `tools/loupe-sim-mcp.mjs`, a relative path that does not resolve from the installed power)
+    - `README.md`: the power section explains the search order and what to do when it fails; the Layout block lists `power/`
+    - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8_
+
 - [x] 4. Write the test for the server
   - [x] 4.1 Write `tests/loupe-sim-mcp.test.js`
     - Spawns `tools/loupe-sim-mcp.mjs` and speaks JSON-RPC on stdin and stdout; keeps stderr and prints it only when a check fails; silent otherwise
     - Checks `initialize` (version, server name, capabilities), `notifications/initialized`, `ping`, the nine tool names in order with an object schema each, and that a path outside `apps/` and `tests/apps/` is a Tool_Error that names `apps/<name>/app.js`
     - Opens `tests/apps/counter-app.js` (id `counter`, no Features, `tracking`, Tracking_Error at most 1.5 px, Screen_Number equal to the screen's), taps (960, 540) and checks the screen App received one `tap` and the phone heard the count, with no console errors
     - `set_pose` to `distance: 2.6` still tracks within 1.5 px, `close_app` returns `{ closed: true, app }`, nothing stray on stdout, and the process exits with code 0 when stdin ends
+    - Checks that the `tools/list` result has a finite `ttlMs` above 0 (`tools/list has ttlMs`) and a `cacheScope` of `public` or `private` (`tools/list has cacheScope`)
     - Tagged: Properties 1 to 6 of this design
-    - _Requirements: 1.2, 1.3, 1.4, 1.7, 1.13, 2.1, 2.2, 3.1, 3.7, 3.8, 3.9, 4.4, 5.1, 6.1, 6.4, 6.9, 7.1, 7.3, 7.6, 8.1, 8.3_
+    - _Requirements: 1.2, 1.3, 1.4, 1.7, 1.13, 2.1, 2.2, 3.1, 2.6, 3.7, 3.8, 3.9, 4.4, 5.1, 6.1, 6.4, 6.9, 7.1, 7.3, 7.6, 8.1, 8.3_
+
+  - [x] 4.2 Update the power test in `tests/power.test.js`
+    - Test `mcp.json matches the schema and starts the power's launcher, which runs the repo's server`: schema valid, type `stdio`, command `node`, args exactly `["${PLUGIN_ROOT}/bin/loupe-sim.mjs"]`, `power/bin/loupe-sim.mjs` exists, the workspace config's script exists, and the launcher source names `tools/loupe-sim-mcp.mjs`
+    - _Requirements: 9.1, 12.1, 12.6_
 
 - [ ] 5. Real-use check of @loupe-sim with the loupe-app-builder agent in Kiro (run by the user, not automated)
-  - Open the workspace in Kiro and check that the `loupe-sim` server starts from `.kiro/settings/mcp.json` (if the relative path does not resolve, put the absolute path in `args`)
+  - Open the workspace in Kiro and check that the `loupe-sim` server starts from `.kiro/settings/mcp.json` (if the relative path does not resolve, put the absolute path in `args`) and that Kiro accepts its `tools/list` (no "Invalid result for tools/list")
+  - Check that `~/.loupe/checkout` holds the path of the Loupe folder after that start
+  - Install the power from `power/` and check that its `loupe-sim` server connects while the Loupe folder is open in Kiro, because the repo's own server noted where the checkout is; with no checkout found it must fail with the launcher's stderr message, and `loupe-sim-launch.log` in the temp folder must show the line of each start
   - Ask `loupe-app-builder` for a small App and check that it runs its Simulator step: `open_app`, an interaction, `set_pose` at `distance: 2.6` and `yaw: 0.6`, `status`, `close_app`, and reports the numbers
   - Check that `status` and `run_frames` run without an approval prompt and the other tools ask
   - Check that the agent cannot write outside `apps/` and `.tmp/` and cannot run the denied shell commands
-  - _Requirements: 9.1, 9.2, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
+  - _Requirements: 2.6, 9.1, 9.2, 11.1, 12.2, 12.4, 12.5, 12.6, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
 
 ## Notes
 
+- The launcher's search order, its log and exit code, and the checkout note are not tested by Node (the power test only checks `mcp.json` and that the launcher exists and names the server file); they were checked by reading the code and are part of task 5.
 - Every task above except 5 is done and its code is in the repository. Task 5 stays open until the user has tried the agent in Kiro.
 - The server adds no package dependency and no vendored file. It runs with `node tools/loupe-sim-mcp.mjs` and needs no key, account or paid service.
 - Tests are not run by agents in a browser. The Node test runs with `node --test` and writes its report to a file under `.tmp/` (see `tech.md`).
