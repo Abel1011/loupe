@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "loupe",
+  "version": "1.0.0",
+  "description": "Build apps on the Loupe template, where a phone becomes a magic lens over a big screen: app and Feature guidance, a workflow skill, and a Simulator MCP server. Needs a checkout of the Loupe template.",
+  "author": { "name": "Abel Mendez" },
+  "license": "MIT",
+  "keywords": [
+    "loupe", "loupe app", "loupe feature", "phone lens", "magic lens", "phone as a lens",
+    "augmented reality screen", "ar screen", "homography", "marker tracking", "camera tracking",
+    "big screen", "second screen", "simulator", "loupe simulator", "multiplayer screen game"
+  ]
+}

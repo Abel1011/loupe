@@ -356,6 +356,17 @@ test('hello follows the app contract', () => {
 
 To try it by hand, pipe JSON-RPC lines into `node tools/loupe-sim-mcp.mjs`; `tests/loupe-sim-mcp.test.js` shows the exchange.
 
+## Install the Loupe power in Kiro
+
+The `power/` folder packages Loupe's app-building help as a Kiro power named `loupe`.
+
+1. Clone the Loupe template. The power needs a checkout: its MCP server runs `tools/loupe-sim-mcp.mjs` from the workspace root.
+2. In Kiro, open the Powers panel, choose **Add Custom Power**, then either **Import power from a folder** and pick the `power/` directory, or **Import power from a repository URL** with `https://github.com/<owner>/<repo>/tree/<branch>/power` (replace the placeholders; this repo has no git remote configured yet).
+3. What activates: the steering `loupe-basics.md`, `apps.md`, `features.md` and `tests.md`, the skill `build-loupe-app`, and the MCP server `loupe-sim` (namespaced by Kiro, for example `power-loupe-loupe-sim`). Keywords such as "loupe", "phone lens", "magic lens", "homography" and "simulator" activate it. Say "build a Loupe app" to start.
+4. Agents are not a power component, so the agent is a copy inside the skill. For its enforced permissions (write only `apps/` and `.tmp/`, no installs, no git changes), copy `power/skills/build-loupe-app/references/loupe-app-builder.agent.md` to `.kiro/agents/loupe-app-builder.md`. A Loupe checkout already has it.
+5. The sources of truth stay in `.kiro/steering` and `.kiro/agents`. After editing them run `node tools/build-power.mjs` to regenerate the copies in `power/`, and `node tools/build-power.mjs --check` to verify (it exits 1 if a copy is stale; `tests/power.test.js` runs the same check).
+6. Limits: the MCP server imports `lib/`, `tests/fake-dom.js` and `tests/helpers.js`, so it fails with a "Cannot find module" error outside a Loupe checkout. The power has no agent component, and `mcp.json` has no `cwd` (the schema only allows plugin-relative paths), so the server starts in Kiro's workspace root.
+
 ## Layout
 
 ```

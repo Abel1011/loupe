@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "loupe-sim": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["tools/loupe-sim-mcp.mjs"]
+    }
+  }
+}
