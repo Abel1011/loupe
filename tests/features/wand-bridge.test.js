@@ -69,7 +69,7 @@ test('wand: the timings of the Gyro_Bridge and the Touchpad follow the reference
   assert.equal(PAD_AFTER_GYRO_MS, 3000);
 });
 
-test('wand: with the camera lost, the Wand_Pointer follows the phone\'s orientation readings to where its camera aims', async () => {
+test('Feature: loupe-features, Property 32: wand: with the camera lost, the Wand_Pointer follows the phone\'s orientation readings to where its camera aims', async () => {
   await forAll(
     1301,
     (rng) => ({ alpha: float(rng, -40, 40), beta: float(rng, 55, 125), gamma: float(rng, -40, 40) }),
@@ -197,7 +197,7 @@ test('wand: cssCamera finds the focal length and principal point in CSS px from 
   assert.equal(cssCamera({ Hdetection: null, Hcss: Hdetection, width: 480, height: 270 }), null);
 });
 
-test('wand: a pointer outside the scene gets an arrow at the scene\'s edge pointing to where the phone aims', async () => {
+test('Feature: loupe-features, Property 33: wand: a pointer outside the scene gets an arrow at the scene\'s edge pointing to where the phone aims', async () => {
   const size = 20;
   assert.equal(edgeArrow({ x: 960, y: 540 }, SCENE, size), null, 'no arrow inside the scene');
   assert.equal(edgeArrow({ x: 0, y: SCENE.height }, SCENE, size), null, 'nor on its edge');

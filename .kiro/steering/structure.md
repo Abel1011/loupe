@@ -25,7 +25,7 @@ tests/            the template's tests and their small test apps
   browser.html    page that runs the browser checks (?auto)
   manual.html     links to every test app, for trying on real phones
 apps/             apps built on the template: apps/<name>/app.js and apps/<name>/app.test.js (imports only lib/index.js)
-tools/            developer tools (not part of the library): generators of checked-in files and the loupe-sim MCP server
+tools/            developer tools (not part of the library): generators of checked-in files, the loupe-sim MCP server and `spec-coverage.mjs` (spec coverage report)
 server.mjs        static files and room relay
 screen.html       the screen page
 lens.html         the lens page

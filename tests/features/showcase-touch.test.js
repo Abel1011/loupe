@@ -62,7 +62,7 @@ test('showcase glide: a dragged object closes the share 1 - exp(-14 t) of the wa
   assert.equal(showcase.followOffset(from, [1, NaN, 2], 33), null);
 });
 
-test('showcase glide: the object always gets closer to the finger, at a distance from the camera between the two', async () => {
+test('Feature: loupe-features, Property 34: showcase glide: the object always gets closer to the finger, at a distance from the camera between the two', async () => {
   await forAll(2805, (rng) => ({
     from: [float(rng, -800, 800), float(rng, -800, 800), float(rng, 100, 2000)],
     to: [float(rng, -800, 800), float(rng, -800, 800), float(rng, 100, 2000)],

@@ -370,7 +370,7 @@ tests/            tests, test apps and the browser test page
   features/       tests of the Features
   browser/        checks for browser.html
   manual.html     links to the test apps for trying by hand
-tools/            generate-dictionary.mjs, which produced the checked-in marker table, and loupe-sim-mcp.mjs, the loupe-sim MCP server
+tools/            generate-dictionary.mjs, which produced the checked-in marker table, loupe-sim-mcp.mjs, the loupe-sim MCP server, and spec-coverage.mjs (`node tools/spec-coverage.mjs [--spec name] [--json] [--strict]` lists design properties no test names and requirement criteria no task cites)
 server.mjs        static files and the WebSocket room relay
 screen.html lens.html simulator.html   the three pages
 ```

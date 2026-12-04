@@ -4,6 +4,14 @@
 // a tap reaches the screen App, a far pose still tracks, and the process
 // exits by itself when stdin ends. The server's stderr is kept and shown only
 // when a check fails.
+//
+// One test covers the properties of the loupe-sim-mcp design that it can reach:
+// Feature: loupe-sim-mcp, Property 1: stdout carries only answers
+// Feature: loupe-sim-mcp, Property 2: every listed tool has an object schema
+// Feature: loupe-sim-mcp, Property 3: a failing Tool does not stop the server (the bad path)
+// Feature: loupe-sim-mcp, Property 4: a successful open tracks within 1.5 px
+// Feature: loupe-sim-mcp, Property 5: touch reaches the App and is reported
+// Feature: loupe-sim-mcp, Property 6: the process ends with its input
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
