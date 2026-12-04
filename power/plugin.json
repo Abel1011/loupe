@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "description": "Build apps on the Loupe template, where a phone becomes a magic lens over a big screen: app and Feature guidance, a workflow skill, and a Simulator MCP server. Needs a checkout of the Loupe template.",
   "author": { "name": "Abel Mendez" },
+  "homepage": "https://github.com/Abel1011/loupe",
+  "repository": "https://github.com/Abel1011/loupe",
   "license": "MIT",
   "keywords": [
     "loupe", "loupe app", "loupe feature", "phone lens", "magic lens", "phone as a lens",
