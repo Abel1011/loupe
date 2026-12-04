@@ -105,7 +105,8 @@ Rules that apply to every task:
 
   - [x] 3.4 Add `buildCase(THREE)`
     - In Scene_Space (x right, y down, z toward the player): the back wall, side walls, top plane, wooden board, wooden base, wood and wall textures and the six point lights at the exact places, sizes and colours of Requirement 6.2 to 6.5.
-    - _Requirements: 6.2, 6.3, 6.4, 6.5_
+    - The room lights of Requirement 6.8 (hemisphere, front and cool side light), so an object in the hand stays lit.
+    - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.8_
 
 - [x] 4. Screen part of `app.js`
   - [x] 4.1 Create the app module, the Features list and the painted Shelf

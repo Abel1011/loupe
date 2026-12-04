@@ -136,6 +136,7 @@ Scope limits: the Museum_Lens work touches only `.kiro/specs/museum-lens/` and `
 5. THE Case SHALL have six warm point lights in #ffd9a8 at intensity 1.1 with no fall-off, at x 380, 760 and 1140, y 200 and 520, z −170.
 6. THE Case SHALL rest each Museum_Object on the wooden board at (x, y, −330) of its Object_Place, standing upright in Scene_Space (the models are built with y up, so the app turns them for y down).
 7. WHILE a Museum_Object is out of the Case and in front of the screen glass, THE Case SHALL draw a soft dark shadow on the board line under it: a disc of radius 0.8 times the object's radius, black, opacity 0.55 fading to 0 as the object rises more than 150 units above the board, with a radial gradient texture.
+8. THE Case SHALL light the room, so an object held in front of the screen stays lit: a hemisphere light #dfe8ff over #302820 at intensity 1.4, a white directional light at intensity 2.4 from (−700, −1400, 1600) and a directional light #88aaff at intensity 0.9 from (1800, 400, 400), in Scene_Space.
 
 ### Requirement 7: Taking out an object and the Action_Button
 

@@ -527,5 +527,14 @@ export function buildCase(THREE, doc) {
       group.add(light);
     }
   }
+  // The room's light, so an object taken out of the case and held in front of the screen stays lit:
+  // a sky-and-floor fill, a white light from the front and above, and a cool light from the right.
+  group.add(new THREE.HemisphereLight(0xdfe8ff, 0x302820, 1.4));
+  const front = new THREE.DirectionalLight(0xffffff, 2.4);
+  front.position.set(-700, -1400, 1600);
+  group.add(front);
+  const rim = new THREE.DirectionalLight(0x88aaff, 0.9);
+  rim.position.set(1800, 400, 400);
+  group.add(rim);
   return group;
 }
