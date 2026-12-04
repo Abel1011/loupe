@@ -6,7 +6,7 @@ Loupe is a template for apps where a phone becomes a magic lens over a big scree
 
 This spec covers the five basic features of the template: the Screen_Page, the Lens_Page, the Relay (room server), the Simulator and the App_Contract. It also covers `npm start`, `npm test`, the template tests with their small test apps under `tests/`, and the "touch what you see" controls (tap, drag, pinch, twist).
 
-Out of scope: aim with the phone (crosshair), thumb buttons, the laptop-style touchpad, and every capability listed under "capabilities to add later" in BRIEF.md (tracking by picture, sharp copy of the screen, wand, drawing board, microphone, motion sensors, 3D layer, UI components).
+Out of scope: aim with the phone (crosshair), thumb buttons, the laptop-style touchpad, and every capability planned for later (tracking by picture, sharp copy of the screen, wand, drawing board, microphone, motion sensors, 3D layer, UI components).
 
 The code is plain JavaScript with ES modules, runs on Node 22 or later and in Chrome, and has no build step and no package dependencies. The one third-party file is a vendored copy of the ES module build of qrcode-generator (MIT), `lib/vendor/qrcode.mjs`, approved explicitly by the user; it is checked into the repository, imported directly by the Loupe_Library, and is not an npm dependency.
 
