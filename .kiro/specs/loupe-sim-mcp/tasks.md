@@ -65,7 +65,7 @@ The code is plain JavaScript ES modules for Node 22+, with no build step and no 
 
   - [x] 3.2 Update `.kiro/agents/loupe-app-builder.md`
     - `@loupe-sim` in `tools` and `includeMcpJson: true`
-    - Permission rules: write allowed in `apps/**` and `.tmp/**`, denied in `lib/**`, `.kiro/**`, `tests/**`, `server.mjs`, `package.json` and `*.html`; install commands and the git commands that change history or state denied
+    - Permission rules: write allowed in `apps/**` and `.tmp/**`, denied in `lib/**`, `.kiro/**`, `tests/**`, `server.mjs`, `package.json` and `*.html`; install commands and every git command that changes state denied (add, commit, push, pull, fetch, reset, checkout, switch, restore, rebase, merge, cherry-pick, revert, stash, clean, rm, mv, apply, am, tag, branch, worktree, submodule, config, init), with `git status`, `diff`, `log` and `show` allowed
     - Workflow step 5 (the Simulator step) and the matching report and definition-of-done lines
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
 

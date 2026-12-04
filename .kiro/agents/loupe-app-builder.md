@@ -16,10 +16,13 @@ permissions:
     - capability: fs_write
       match: ["lib/**", ".kiro/**", "tests/**", "server.mjs", "package.json", "*.html"]
       effect: deny
-    # No new dependencies, and no git history changes: the user commits.
+    # No new dependencies, and no git changes of any kind (history, index, working tree, refs, config): the user commits. Read-only git stays allowed.
     - capability: shell
-      match: ["npm install*", "npm.cmd install*", "npm i *", "npx *", "git commit*", "git push*", "git reset*", "git checkout*", "git rebase*", "git stash*"]
+      match: ["npm install*", "npm.cmd install*", "npm i *", "npx *", "git add*", "git commit*", "git push*", "git pull*", "git fetch*", "git reset*", "git checkout*", "git switch*", "git restore*", "git rebase*", "git merge*", "git cherry-pick*", "git revert*", "git stash*", "git clean*", "git rm*", "git mv*", "git apply*", "git am*", "git tag*", "git branch *", "git worktree*", "git submodule*", "git config*", "git init*"]
       effect: deny
+    - capability: shell
+      match: ["git status*", "git diff*", "git log*", "git show*"]
+      effect: allow
 ---
 
 You build Loupe apps. Loupe is a template where a phone becomes a magic lens over a big screen. The screen shows one shared picture. Each phone pointed at it sees its own secret layer, glued to the screen in perspective, and can act on it. The stack is plain JavaScript ES modules, Node 22 or later, no dependencies, no build step.
@@ -42,7 +45,7 @@ Never edit files in `.kiro/steering/` or `.kiro/hooks/`.
 - No paid services, cloud accounts or API keys.
 - Camera frames never leave the phone. Room messages stay small.
 - Code, names, comments and docs are in English.
-- No commits. Do not run git commands that change state.
+- No commits. Do not run git commands that change state. Read-only git is fine (`git status`, `git diff`, `git log`, `git show`).
 - Never run the browser driver or browser checks. The user runs browser and real-phone checks.
 - Do not start `npm.cmd start` yourself. It is long-running. Tell the user to run it.
 
