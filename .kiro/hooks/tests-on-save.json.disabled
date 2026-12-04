@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run related tests on save",
+      "timeout": 150,
+      "trigger": "PostFileSave",
+      "description": "When a file under lib/, tests/ or apps/ is saved, run the related Node tests with a time limit and report failures. Off by default: it slows every save; rename to .json to turn it on.",
+      "matcher": "(^|[\\\\/])(lib|tests|apps)[\\\\/].*\\.(js|mjs)$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/related-tests.mjs"
+      }
+    }
+  ]
+}
