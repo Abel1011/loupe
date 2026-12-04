@@ -267,3 +267,47 @@ test('the models build without throwing', async (t) => {
     });
   }
 });
+
+test('the big button reads "In use" on the empty place of an object in another hand, and "Pull out" takes an object on the shelf', async () => {
+  const THREE = await loadThree();
+  const ctx = new Proxy(function noop() {}, {
+    get: (target, key) => (key === 'measureText' ? () => ({ width: 100 }) : key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : target),
+    set: () => true,
+    apply: () => undefined,
+  });
+  // A view of 800 x 450 CSS px that shows the scene at half size, so its centre is the scene point (800, 450).
+  const win = { innerWidth: 800, innerHeight: 450, devicePixelRatio: 1 };
+  const doc = { defaultView: win, createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => ctx, parentNode: null }) };
+  const half = (p) => ({ x: p.x / 2, y: p.y / 2 });
+  const states = { amphora: 'rest', rosetta: 'taken', khipu: 'rest' };
+  const asked = [];
+  const buttons = [];
+  const api = {
+    document: doc,
+    addElement(el) {
+      el.parentNode = { clientWidth: 800, clientHeight: 450 };
+      return () => {};
+    },
+    tracking: () => true,
+    toCss: half,
+    buttonSlot(spec) {
+      buttons.push(spec);
+      return () => buttons.splice(buttons.indexOf(spec), 1);
+    },
+    features: {
+      layer3d: { THREE, webgl: true, state: 'on', add() {}, project: half },
+      showcase: { add: (id, object, rest) => object.position.set(rest.x, rest.y, rest.z), holding: () => null, stateOf: (id) => states[id], ask: (id) => asked.push(id), giveBack() {} },
+      language: { language: () => 'en', onChange: () => () => {} },
+    },
+  };
+  app.lens.setup(api);
+  app.lens.draw(ctx, api, 1);
+  assert.deepEqual(buttons.map((b) => b.label), ['In use'], 'the Rosetta Stone is in another hand');
+  buttons[0].onPress();
+  assert.deepEqual(asked, [], '"In use" does nothing');
+  states.rosetta = 'rest';
+  app.lens.draw(ctx, api, 2);
+  assert.deepEqual(buttons.map((b) => b.label), ['Pull out']);
+  buttons[0].onPress();
+  assert.deepEqual(asked, ['rosetta']);
+});

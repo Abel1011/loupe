@@ -448,23 +448,22 @@ function frame(st, time) {
     let best = Infinity;
     for (const id of OBJECT_IDS) {
       const entry = st.objects[id];
-      const p = entry.group.position;
+      const state = showcase.stateOf(id);
+      // An object in another phone's hand is hidden here: aim at its empty place on the shelf,
+      // where the screen shows "Taken out".
+      const p = state === 'taken' ? { x: entry.place.x, y: entry.place.y, z: REST_Z } : entry.group.position;
+      const scale = state === 'taken' ? 1 : entry.group.scale.x;
       const at = layer.project({ x: p.x, y: p.y, z: p.z });
       if (!at) continue;
-      const edge = layer.project({ x: p.x + entry.place.radius * entry.group.scale.x, y: p.y, z: p.z });
+      const edge = layer.project({ x: p.x + entry.place.radius * scale, y: p.y, z: p.z });
       const reach = Math.max(36, edge ? dist(at, edge) : 0);
       const d = dist(at, centre);
-      if (d > reach) continue;
-      const state = showcase.stateOf(id);
-      if (state === 'taken') {
-        if (st.aimed === null) st.aimedTaken = true;
-      } else if (d < best) {
-        best = d;
-        st.aimed = id;
-        st.aimedTaken = false;
-      }
+      if (d > reach || d >= best) continue;
+      // The nearest object under the reticle; one in another phone's hand makes the button read "In use".
+      best = d;
+      st.aimed = id;
+      st.aimedTaken = state === 'taken';
     }
-    if (st.aimed !== null) st.aimedTaken = false;
   }
 
   for (const id of OBJECT_IDS) {

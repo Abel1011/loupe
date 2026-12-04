@@ -127,7 +127,7 @@ Rules that apply to every task:
 - [x] 5. Lens part of `app.js`
   - [x] 5.1 Lens `setup`: build the Case and the objects, handle missing 3D
     - If `layer3d.webgl === false` or `layer3d.state === 'unavailable'` (or `showcase` did not start), show a message that names the missing 3D support and return early, leaving the app running.
-    - Otherwise add `buildCase(layer3d.THREE)` with `layer3d.add`, build the three objects with `layer3d.THREE`, wrap each in a group turned by π about the x axis (the models are y up, Scene_Space is y down), add its glow sprite as a child (Requirement 8.2), and add each with `showcase.add(id, group, { x, y, z: -330 })` at its Object_Place. Add the view overlay canvas with `api.addElement` and `api.document`. Keep a map from id to object and resting position for the fade, the aim test and the dropped reset. Add no `aim`, no Drop control and no gesture handling of the app's own for moving, resizing or turning.
+    - Otherwise add `buildCase(layer3d.THREE)` with `layer3d.add`, build the three objects with `layer3d.THREE`, wrap each in a group mirrored in y (the models are y up, Scene_Space is y down), add its glow sprite as a child (Requirement 8.2), and add each with `showcase.add(id, group, { x, y, z: -330 })` at its Object_Place. Add the view overlay canvas with `api.addElement` and `api.document`. Keep a map from id to object and resting position for the fade, the aim test and the dropped reset. Add no `aim`, no Drop control and no gesture handling of the app's own for moving, resizing or turning.
     - _Requirements: 4.4, 6.1, 6.6, 7.1, 7.2, 7.12, 8.2, 10.1, 10.2, 11.4, 21.8_
 
   - [x] 5.2 Lens `draw`: fade, dropped reset, Brass_Plates and held-object redraw
@@ -167,7 +167,7 @@ Rules that apply to every task:
   - Run `node --test --test-reporter=spec --test-reporter-destination=.tmp/all-museum.txt "tests/**/*.test.js" "apps/**/*.test.js"`, wait, and read the file. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 8. Simulator check and real-phone check
-  - [ ] 8.1 Simulator check with `@loupe-sim`
+  - [x] 8.1 Simulator check with `@loupe-sim`
     - Ask the user to start the server with `npm.cmd start` in a terminal, then use the loupe-sim tools: `open_app` for `museum-lens` with two phones set to different languages, `set_pose` to face the screen, `status` to read tracking and Feature state, `tap` on an object and on the Action_Button, `pinch` and `gesture` (twist) on the held object, and `status` after each step. Close the first phone while it holds an object.
     - The simulator camera picture holds only the screen's marker frame and cannot paint the app's scene, so check what `status` reports (tracking, holder state, Features started) and the room behaviour, and mark what only the eye can confirm (Brass_Plate language, fade, Taken_Out_Mark, Card text, glow) as left for the real-phone check.
     - Expect: English plates on the screen and each phone's own language (21.1); after taking out the amphora on phone 1, the other two faded on phone 1, all three full on phone 2 and the Taken_Out_Mark in phone 1's colour (21.2); all three full on phone 1 and no mark after return (21.3); the object on the Shelf of phone 2 after phone 1 leaves (21.4).

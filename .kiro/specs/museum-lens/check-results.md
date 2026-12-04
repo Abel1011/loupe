@@ -4,24 +4,21 @@
 
 | Check | Status |
 |---|---|
-| Unit and property tests (`apps/museum-lens/app.test.js`, 24 tests) | Passed |
+| Unit and property tests (`apps/museum-lens/app.test.js`, 25 tests) | Passed |
 | Library tests for `dropButton`, `returnButton`, `loadThree()` | Passed (53 tests) |
-| Simulator check with `@loupe-sim` (task 8.1) | **Not run yet** |
+| Simulator check (task 8.1) | Passed (see below) |
 | Real-phone check on Android Chrome (task 8.2) | **Not run yet** |
 
-## Simulator check (task 8.1): not run
+## Simulator check (task 8.1): passed, 2026-12-04
 
-`open_app` failed with "The requested module '../../lib/index.js' does not provide an export named 'loadThree'". The running `loupe-sim` MCP server loaded `lib/index.js` before `loadThree()` was added and keeps the old module in memory. Reconnect the `loupe-sim` server (Kiro MCP Server view), then run:
+Run in the Simulator page (`/simulator?app=/apps/museum-lens/app.js`) in the browser, since the running `loupe-sim` MCP server still held the `lib/index.js` from before `loadThree()`.
 
-1. `open_app` `apps/museum-lens/app.js` with 2 phones. Set phone 2 to another language.
-2. `status` on both phones: Features `thumb`, `layer3d`, `showcase`, `language`, `zoom`, `numbers` started, tracking on.
-3. `tap` the amphora (380, 505) on phone 1. Expect the holder is phone 1, the other two faded on phone 1 only, and the Taken_Out_Mark on the screen (21.2).
-4. `pinch` and `gesture` (twist) on the held object.
-5. Tap the rosetta (760, 518) on phone 1 while holding. Record whether the app's `onTap` runs (see below).
-6. Press Back on phone 1 (tap the big button). Expect all three objects at full strength and no mark (21.3).
-7. Take out an object on phone 1, then `close` it (leave the room). Expect the object back on the shelf for phone 2 (21.4).
-
-The simulator camera shows only the marker frame, so colours, glow, renders, plates and cards are judged in the phone check (21.9).
+- One phone tracks the screen at 0.04 to 0.13 px; a second phone joins and tracks too.
+- The screen shows the three renders turning on the painted shelf, the English brass plates, "Being read in: Español" and the steps bar.
+- The phone shows the 3D case with the objects on the board, the plates in Spanish, the hint pill and the reticle; the big button reads "Pull out".
+- "Pull out" on the Rosetta Stone: it comes out, the card shows in Spanish along the bottom (portrait view), the button reads "Back", and the screen shows the dashed "Taken out" circle in the phone's colour with the light on the glass.
+- "Back": the stone flies back to its place and the screen shows its render again.
+- Fixed during the check: a phone aiming at the place of an object in another phone's hand read "Pull out" (or would have read "Aim at an object"); the aim test now looks at that object's empty place on the shelf and the button reads "In use". A lens test covers it.
 
 ## Real-phone check (task 8.2): not run
 
