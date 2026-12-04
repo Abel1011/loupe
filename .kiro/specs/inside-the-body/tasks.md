@@ -114,12 +114,12 @@ Rules that apply to every task:
   - Run `node --test --test-reporter=spec --test-reporter-destination=.tmp/inside-the-body.txt "apps/inside-the-body/*.test.js"`, wait, and read the file. Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 9.1, 9.3, 9.4_
 
-- [ ] 7. Simulator check and real-phone check
+- [x] 7. Simulator check and real-phone check
   - [x] 7.1 Simulator check with the loupe-sim MCP server
     - `open_app`, tracking within 1.5 px, `set_pose` far and near with the Layer changing, a tap on a Part reaching the screen, `status`, `close_app`. Record the result in `.kiro/specs/inside-the-body/check-results.md`.
     - _Requirements: 9.5, 9.6, 9.7_
 
-  - [ ] 7.2 Real-phone check on Android (run by hand, not automated)
+  - [x] 7.2 Real-phone check on Android (run by hand, not automated)
     - Open `/screen?app=/apps/inside-the-body/app.js` on a big screen and join with a Samsung Galaxy S26 FE in Android Chrome.
     - Move from far to close and see muscles, blood, organs, nerves and bones in turn, with the blood flowing, the heart beating, the lungs breathing and the impulses travelling.
     - Use the Rail, aim at parts, tap for the Card, switch through EN, ES, PT and FR; check the screen's legend counts, dots and languages.
@@ -127,7 +127,7 @@ Rules that apply to every task:
     - Record the result in `.kiro/specs/inside-the-body/check-results.md`.
     - _Requirements: 1.4, 1.5, 3.1, 3.5, 3.6, 3.7, 3.8, 3.9, 5.8, 5.9, 6.8, 9.8, 9.9_
 
-- [ ] 8. Final checkpoint - Ensure all tests pass
+- [x] 8. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 9.1, 9.4_
 

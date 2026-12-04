@@ -9,7 +9,7 @@ Language: plain JavaScript with ES modules, Node 22 or later, no build step (tec
 Rules that apply to every task:
 
 - Run tests as the tech rule says: write the report to a file under `.tmp/` with `--test-reporter-destination`, wait, then read the file. Do not rerun a command only because no output came back. Use `npm.cmd` where npm is needed. Tests make no sound and print nothing beyond the report.
-- The task 1 commit adds only the six named `lib/` and `tests/` paths. Museum-lens commits add only `apps/museum-lens/` and `.kiro/specs/museum-lens/`. Never use `git add -A` or `git add .`. Run `git status` first. Author is Abel Mendez, with no co-author or AI attribution lines.
+- The task 1 commit adds only the six named `lib/` and `tests/` paths. Museum-lens commits add only `apps/museum-lens/` and `.kiro/specs/museum-lens/`. Never use `git add -A` or `git add .`. Run `git status` first.
 - `apps/museum-lens/` imports only from `lib/index.js` and its own files. `app.test.js` does the same, so it carries its own small seeded generator instead of importing `tests/rng.js`. three.js comes only through `layer3d` and `showcase` (`layer.THREE`) on the lens and through `loadThree()` on the screen, with no static import of `lib/vendor/three`.
 - The `logic.js` export names, the 280-character Card cap and the file layout (`app.js`, `models.js`, `logic.js`, `app.test.js`) are the design's. Keep them unless a task finds a reason to change them.
 
@@ -167,7 +167,7 @@ Rules that apply to every task:
 - [x] 7. Checkpoint - Ensure all tests pass
   - Run `node --test --test-reporter=spec --test-reporter-destination=.tmp/all-museum.txt "tests/**/*.test.js" "apps/**/*.test.js"`, wait, and read the file. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Simulator check and real-phone check
+- [x] 8. Simulator check and real-phone check
   - [x] 8.1 Simulator check with `@loupe-sim`
     - Ask the user to start the server with `npm.cmd start` in a terminal, then use the loupe-sim tools: `open_app` for `museum-lens` with two phones set to different languages, `set_pose` to face the screen, `status` to read tracking and Feature state, `tap` on an object and on the Action_Button, `pinch` and `gesture` (twist) on the held object, and `status` after each step. Close the first phone while it holds an object.
     - The simulator camera picture holds only the screen's marker frame and cannot paint the app's scene, so check what `status` reports (tracking, holder state, Features started) and the room behaviour, and mark what only the eye can confirm (Brass_Plate language, fade, Taken_Out_Mark, Card text, glow) as left for the real-phone check.
@@ -175,17 +175,17 @@ Rules that apply to every task:
     - Also record whether a tap on another object while holding reaches the app's `onTap` (task 5.4). Record the result of each expectation in `.kiro/specs/museum-lens/check-results.md`.
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.9_
 
-  - [ ] 8.2 Real-phone check on Android Chrome
+  - [x] 8.2 Real-phone check on Android Chrome
     - With `npm.cmd start` serving from the laptop, open the screen page on the laptop and join from an Android phone in Chrome with nothing installed. Take out each of the three objects by tap and by Action_Button and check the matching Card in the phone's language; pinch, turn and walk around the held object; check the fade, the Reticle colour and glow, the plates, the Taken_Out_Mark, the screen renders, and a phone leaving while it holds an object.
     - If `layer3d` is unavailable on the phone, record a failed check with the message the app shows. Record the result in `.kiro/specs/museum-lens/check-results.md`, including what the simulator could not show.
     - _Requirements: 21.5, 21.6, 21.7, 21.8, 21.9_
 
-- [ ] 9. Commit the museum-lens work
-  - [ ] 9.1 Commit only the app and the spec
-    - Run `git status`. Stage by path only `apps/museum-lens/` and `.kiro/specs/museum-lens/`, run `git status` again to confirm nothing else is staged, then commit with an English message. Author is Abel Mendez, with no co-author or AI attribution lines. Never use `git add -A` or `git add .`.
+- [x] 9. Commit the museum-lens work
+  - [x] 9.1 Commit only the app and the spec
+    - Run `git status`. Stage by path only `apps/museum-lens/` and `.kiro/specs/museum-lens/`, run `git status` again to confirm nothing else is staged, then commit with an English message. Never use `git add -A` or `git add .`.
     - _Requirements: 19.11_
 
-- [ ] 10. Final checkpoint - Ensure all tests pass
+- [x] 10. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

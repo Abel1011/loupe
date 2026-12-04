@@ -359,7 +359,7 @@ added next to the other re-exports, and `API` in `tests/structure.test.js` gains
 
 **Why the Drop and Return buttons need a `lib/` change at all.** An app has no DOM access and a Feature must not touch another Feature's elements, so no app-level way exists to omit a button `showcase` creates for itself. The user accepted this one edit outside `apps/museum-lens/` and `.kiro/specs/museum-lens/`.
 
-**Commit discipline.** This commit adds only the files it touches, by exact path — `lib/core/features/showcase/index.js`, `lib/features/showcase/index.js`, `lib/index.js`, `tests/structure.test.js`, `tests/features/showcase-touch.test.js`, `tests/features/showcase-page.test.js` — never `git add -A` or `git add .`, confirmed with `git status` before committing. The app's own commits add only `apps/museum-lens/` and `.kiro/specs/museum-lens/`. Abel Mendez is the sole author of both, with no co-author or AI attribution line.
+**Commit discipline.** This commit adds only the files it touches, by exact path — `lib/core/features/showcase/index.js`, `lib/features/showcase/index.js`, `lib/index.js`, `tests/structure.test.js`, `tests/features/showcase-touch.test.js`, `tests/features/showcase-page.test.js` — never `git add -A` or `git add .`, confirmed with `git status` before committing. The app's own commits add only `apps/museum-lens/` and `.kiro/specs/museum-lens/`.
 
 ### Part B — a Holder who leaves: the lens resets a `dropped` object to its resting pose
 

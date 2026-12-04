@@ -603,7 +603,7 @@ Each implementation task re-exports its app-facing functions from `lib/index.js`
 - Phone resume: a dropped phone keeps its id for a 30 s Phone_Grace_Period and resumes silently with a relay-issued token (tasks 13.12, 13.13, 15.1, 17.4, 20.3). Block_Count 5 is accepted: a sixth live screen shares a block.
 - Decisions this plan adds on top of the design: `startServer` takes test-only `graceMs` and `timers` options and returns a test-only `dropConnections()`; the screen page exposes a `dropLink()` test hook only with the `test` URL parameter; the lens exposes its status and tracked block on a `data-` attribute; `lib/core/tracking.js` holds the pure lens logic for Properties 17–19; `lib/core/sim/render-frame.js` is the core renderer behind `lib/sim/frame-generator.js`; pages are `screen.html`, `lens.html` and `simulator.html`, served at `/screen`, `/lens` and `/simulator`.
 - Requirement 16.1 (30 updates per second on a phone) is addressed by the ~540×960 detection size and the frame pairing in task 17.3; it is not checked by automated tests.
-- Commits: Abel Mendez is the sole author. No `Co-authored-by:` trailers and no AI or tool attribution in commit messages. All code, comments, documents and commits are in English.
+- All code, comments, documents and commits are in English.
 
 ### Spec coverage
 

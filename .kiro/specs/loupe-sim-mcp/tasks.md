@@ -101,7 +101,7 @@ The code is plain JavaScript ES modules for Node 22+, with no build step and no 
     - Test `mcp.json matches the schema and starts the power's launcher, which runs the repo's server`: schema valid, type `stdio`, command `node`, args exactly `["${PLUGIN_ROOT}/bin/loupe-sim.mjs"]`, `power/bin/loupe-sim.mjs` exists, the workspace config's script exists, and the launcher source names `tools/loupe-sim-mcp.mjs`
     - _Requirements: 9.1, 12.1, 12.6_
 
-- [ ] 5. Real-use check of @loupe-sim with the loupe-app-builder agent in Kiro (run by the user, not automated)
+- [x] 5. Real-use check of @loupe-sim with the loupe-app-builder agent in Kiro (run by the user, not automated)
   - Open the workspace in Kiro and check that the `loupe-sim` server starts from `.kiro/settings/mcp.json` (if the relative path does not resolve, put the absolute path in `args`) and that Kiro accepts its `tools/list` (no "Invalid result for tools/list")
   - Check that `~/.loupe/checkout` holds the path of the Loupe folder after that start
   - Install the power from `power/` and check that its `loupe-sim` server connects while the Loupe folder is open in Kiro, because the repo's own server noted where the checkout is; with no checkout found it must fail with the launcher's stderr message, and `loupe-sim-launch.log` in the temp folder must show the line of each start

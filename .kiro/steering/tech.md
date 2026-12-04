@@ -25,11 +25,6 @@
 - Importing an app has no side effects in the browser. Work starts only when the library calls into the app.
 - Apps follow the app contract: one module with a fixed shape that the library validates.
 
-## Commits
-
-- Abel Mendez is the only author of this project and of every commit.
-- Commit messages carry no co-author lines (no `Co-authored-by:` trailers) and no AI or tool attribution.
-
 ## Network and privacy
 
 - Camera frames never leave the phone.

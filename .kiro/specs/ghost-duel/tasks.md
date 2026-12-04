@@ -348,12 +348,12 @@ Conventions for every task:
     - Fix any defect found in the app and rerun the check. Finish with `close_app`
     - _Requirements: 1.1, 1.2, 2.2, 2.5, 4.1, 4.3, 5.5, 7.2, 8.1, 8.6, 8.7, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.11, 10.5, 10.7, 11.1, 11.3, 11.4, 11.5, 11.9, 13.2, 13.4, 13.5, 13.6, 13.8, 13.9, 13.10, 13.11, 13.12, 14.2, 14.3, 14.4, 14.6, 14.7, 15.6, 15.7, 15.8, 15.9, 15.12, 15.13_
 
-- [ ] 20. Check the app on two real phones
+- [x] 20. Check the app on two real phones
   - [x] 20.1 Make the app reachable for the phone check
     - If `tests/manual.html` lists apps, add a link to Ghost Duel the same way as the others; otherwise note in the task result the URL to open (`npm.cmd start`, then the screen page with `?app=ghost-duel` as the other apps do)
     - _Requirements: 1.1, 16.2_
 
-  - [ ] 20.2 Manual check with two Android phones in Chrome (done by the user)
+  - [x] 20.2 Manual check with two Android phones in Chrome (done by the user)
     - Start the server with `npm.cmd start` and open the screen page on a laptop or TV; join with both phones by the QR code
     - Check: the screen shows no ghost at any time. It shows the dark hall with candles, the top bar with the title, the Aim and Arrows buttons, the time left and one entry per phone (typed name or `Player N`, in the phone's colour, with its points); the **C** key and the buttons switch the aim mode on both phones; with no phones joined it reads "Scan the code to join the duel"
     - Check: during the countdown the screen shows 3, 2, 1, GO! and "The ghosts only show up on your phone"; the time turns red in the last 10 seconds
@@ -365,7 +365,7 @@ Conventions for every task:
     - Check: pick another language on one phone and see its texts change while the screen stays in English; sound stays off until turned on
     - _Requirements: 2.3, 4.3, 5.4, 7.2, 9.4, 9.6, 9.11, 10.4, 11.1, 11.2, 11.4, 11.5, 11.6, 11.8, 11.9, 12.1, 12.2, 12.4, 13.2, 13.4, 13.5, 13.6, 13.8, 13.9, 13.11, 13.12, 13.13, 14.2, 14.3, 14.4, 14.6, 14.7, 15.1, 15.2, 15.5, 15.6, 15.7, 15.8, 15.9, 15.11, 15.12, 15.13_
 
-- [ ] 21. Final checkpoint - Ensure all tests pass
+- [x] 21. Final checkpoint - Ensure all tests pass
   - Run `npm.cmd test` with output written to a file under `.tmp/` and read it.
   - Ensure all tests pass, ask the user if questions arise.
 
