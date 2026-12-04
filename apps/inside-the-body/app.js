@@ -200,13 +200,69 @@ function sendView(api, st) {
   api.sendToHost(viewMessage(layer, st.selected));
 }
 
-/** The rail: Auto (the big button, under the thumb) and the five layers, labelled in the phone's language. */
+/** The page's document when the lens is the real /lens page, or null (Node tests, the Simulator, where the phone is not its own page). */
+const pageDocument = () => (typeof document !== 'undefined' && document?.body && /^\/lens(\.html)?\/?$/.test(globalThis.location?.pathname ?? '') ? document : null);
+
+/** The rail's look: a column of pills on the edge away from the holding thumb, each with its layer's colour dot. */
+const RAIL_CSS = `
+.body-rail { position: fixed; left: calc(6px + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 4; }
+.body-rail.right { left: auto; right: calc(6px + env(safe-area-inset-right, 0px)); }
+.body-rail button { position: relative; height: 34px; padding: 0 12px 0 26px; border-radius: 17px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.5); color: #fff; font: 600 13px var(--loupe-font, Inter, system-ui, sans-serif); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.body-rail button i { position: absolute; left: 9px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 5px; background: var(--c); }
+.body-rail button.on { border-color: var(--c); box-shadow: 0 0 0 2px var(--c) inset; }
+.body-rail button.here { color: #000; background: var(--c); }
+`;
+
+/** Picks a rail mode: the layer to show, or Auto to follow the distance. */
+function pickMode(api, st, mode) {
+  st.mode = mode;
+  st.selected = null;
+  sendView(api, st);
+  Promise.resolve().then(() => refreshRail(api, st)); // after the press handler returns
+}
+
+/**
+ * The rail: Auto and the five layers, labelled in the phone's language. On a real page it is a
+ * column of pills on the edge away from the holding thumb (the shown layer filled while on Auto,
+ * the chosen mode ringed); without a page (Node) it falls back to Button_Slot buttons.
+ */
 function refreshRail(api, st) {
   const code = languageOf(api);
   const shown = LAYER_IDS[shownIndex(st)];
-  const signature = `${code}|${st.mode}|${st.mode === 'auto' ? shown : ''}`;
+  const side = api.features?.thumb?.holdingSide?.() === 'left' ? 'right' : 'left';
+  const signature = `${code}|${st.mode}|${st.mode === 'auto' ? shown : ''}|${side}`;
   if (signature === st.railSignature) return;
   st.railSignature = signature;
+  const doc = pageDocument();
+  if (doc) {
+    if (!st.railBox) {
+      if (!doc.getElementById('body-rail-css')) {
+        const style = doc.createElement('style');
+        style.id = 'body-rail-css';
+        style.textContent = RAIL_CSS;
+        doc.head.appendChild(style);
+      }
+      st.railBox = doc.createElement('div');
+      st.railBox.className = 'body-rail';
+      doc.body.appendChild(st.railBox);
+      st.railButtons = MODES.map((mode) => {
+        const button = doc.createElement('button');
+        button.type = 'button';
+        button.style.setProperty('--c', LAYERS.find((l) => l.id === mode)?.color ?? ACCENT);
+        button.addEventListener('click', () => pickMode(api, st, mode));
+        st.railBox.appendChild(button);
+        return [mode, button];
+      });
+    }
+    st.railBox.classList.toggle('right', side === 'right');
+    for (const [mode, button] of st.railButtons) {
+      button.innerHTML = `<i></i>${UI[code][mode]}`;
+      button.setAttribute('aria-label', UI[code][mode]);
+      button.classList.toggle('on', mode === st.mode);
+      button.classList.toggle('here', st.mode === 'auto' && mode === shown);
+    }
+    return;
+  }
   for (const remove of st.rail.splice(0)) remove();
   for (const mode of MODES) {
     const layer = LAYERS.find((l) => l.id === mode);
@@ -216,18 +272,13 @@ function refreshRail(api, st) {
       icon,
       size: mode === 'auto' ? 'big' : 'small',
       color: layer ? layer.color : ACCENT,
-      onPress: () => {
-        st.mode = mode;
-        st.selected = null;
-        sendView(api, st);
-        Promise.resolve().then(() => refreshRail(api, st)); // after the press handler returns
-      },
+      onPress: () => pickMode(api, st, mode),
     }));
   }
 }
 
 function setupLens(api) {
-  const st = { mode: 'auto', depth: 0, last: null, selected: null, sent: null, rail: [], railSignature: null, aimed: null };
+  const st = { mode: 'auto', depth: 0, last: null, selected: null, sent: null, rail: [], railSignature: null, railBox: null, railButtons: [], aimed: null };
   lenses.set(api, st);
   refreshRail(api, st);
   const language = api.features?.language;

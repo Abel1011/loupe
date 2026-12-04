@@ -20,7 +20,7 @@ The code is plain JavaScript ES modules for Node 22+, with no build step and no 
     - _Requirements: 7.4, 1.3, 8.4_
 
 - [x] 2. Port the shapes and parts in `anatomy.js`
-  - Skin outline, 12 muscles, 9 vessels, 15 organs, 5 nerves and 13 bones, with English ids
+  - Skin outline, 12 muscles, 15 organs, 13 bones, 9 vessels and 5 nerves, with English ids
   - Mirror the Paired_Parts, shorten the arms, measure each Shape; share the heart and the brain Shapes; export `LAYERS`, `ALL_PARTS`, `PART_IDS`, `partById`
   - Nothing runs on import except pure data
   - _Requirements: 2.2, 8.2_
@@ -73,4 +73,4 @@ The code is plain JavaScript ES modules for Node 22+, with no build step and no 
 ## Notes
 
 - Not checked in Node: what is painted (the fake canvas paints nothing), the animations' look and the Rail's glyphs. Task 7 covers them.
-- The French fact of the arm nerves describes the funny bone plainly instead of using its slang name.
+- The French fact of the arm nerves uses a plain description of the funny bone instead of a slang name.

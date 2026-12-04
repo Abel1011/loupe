@@ -2,9 +2,9 @@
 
 ## Introduction
 
-Inside the Body is a Loupe App for a class. The big screen shows an anatomy mannequin for everybody: the body's outline, labels in English, a legend of the layers and the languages being read. Each phone pointed at the screen sees inside the body, glued to the screen, five layers deep: muscles, blood vessels, organs, nerves and bones. The layer follows how close the phone is, or the player picks one on a rail of thumb-reach buttons. The player aims the crosshair at a part to see its name and taps it to read its card. Every phone text is in English, Spanish, Portuguese or French.
+Inside the Body is a Loupe App for a class. The big screen shows an anatomy mannequin for everybody: the body's outline, labels in English, a legend of the layers and the languages being read. Each phone pointed at the screen sees inside the body, glued to the screen, five layers deep: muscles, blood vessels, organs, nerves and bones. The layer follows how close the phone is, or the player picks one on a rail of buttons on the edge of the phone's view. The player aims the crosshair at a part to see its name and taps it to read its card. Every phone text is in English, Spanish, Portuguese or French.
 
-The App is written in this repository's style. It lives in `apps/inside-the-body/`, imports nothing from the library but what an App may, and is tested with `node:test`.
+It lives in `apps/inside-the-body/`, imports nothing from the library but what an App may, and is tested with `node:test`.
 
 ### Assumptions
 
@@ -49,7 +49,7 @@ Terms from `loupe-core` and `loupe-features` keep their meaning: **App**, **Scre
 #### Acceptance Criteria
 
 1. WHILE the Lens_Page tracks the screen, THE Lens_Page SHALL draw over the scene a dark X-ray film, the skin as a glowing outline and the Shown_Layer glued to the screen.
-2. THE App SHALL hold 12 muscles, 9 blood vessels, 15 organs, 5 nerves and 13 bones, Paired_Parts mirrored across the midline and the arms shortened so the fingertips reach mid-thigh.
+2. THE App SHALL hold 12 muscles, 9 blood vessels, 15 organs, 5 nerves and 13 bones, with their drawn shapes, Paired_Parts mirrored across the midline and the arms shortened so the fingertips reach mid-thigh.
 3. WHILE the muscles Layer is shown, THE Lens_Page SHALL draw each muscle with its fibres and white tendons.
 4. WHILE the vessels Layer is shown, THE Lens_Page SHALL draw arteries in red and veins in blue with the blood flowing away from the heart in the arteries and back in the veins, pulsing with the heartbeat, and the heart beating.
 5. WHILE the organs Layer is shown, THE Lens_Page SHALL draw the organs in their colours, with the heart beating and the lungs breathing.
@@ -73,7 +73,7 @@ Terms from `loupe-core` and `loupe-features` keep their meaning: **App**, **Scre
 
 #### Acceptance Criteria
 
-1. THE Lens_Page SHALL show the Rail through the Button_Slot with the `thumb` Feature: Auto as the big button under the holding thumb and the five Layers as small buttons around it, each in its Layer's colour.
+1. THE Lens_Page SHALL show the Rail as a column of buttons on the edge away from the holding thumb (the `thumb` Feature's Holding_Side), each with its Layer's colour dot and its label; where the phone is not its own page (the Simulator, Node) it SHALL fall back to Button_Slot buttons.
 2. WHEN a Layer button is pressed, THE Lens_Page SHALL show that Layer at once (for aiming and tapping), crossfade to it, and keep it at any distance.
 3. WHEN Auto is pressed, THE Lens_Page SHALL let the distance choose the Layer again.
 4. THE Rail SHALL mark the chosen button, and on Auto the Layer shown now.

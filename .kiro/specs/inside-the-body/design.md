@@ -28,7 +28,7 @@ A Shape is `{ d, w?, deco?, marrow?, axis? }`. `d` is a list of commands `['M',x
 
 - `depthFromDistance(distance)`: `clamp((2.4 - distance / 860) / 0.35, 0, 4)`, null for a non-finite distance. `layerIndex(depth)` rounds to the Shown_Layer. `targetDepth(mode, distance)` is the chosen Layer's index, or the distance's Depth on Auto. `approachDepth(depth, target, dt)` moves by `1 - exp(-dt / 220 ms)` of the gap; a null target keeps the Depth.
 - `mirrorX(x) = 1600 - x`, `mirrorCommand`, `mirrorShape` (also mirrors `deco`, `marrow` and `axis`).
-- `flatten(d)` samples curves (10 steps) and ellipses (24 points) into polylines. `shapeContains(shape, x, y, tol)`: a thick line contains points within `w / 2 + 4 + tol` of its centre line (as `isPointInStroke` with a width of `w + 8`); a filled Shape contains points inside it (even-odd) or within `tol` of its edge. Flattened Shapes are cached per Shape object. `hitPart(parts, x, y, tol)` returns the last Part right under the point, else the last Part within `tol` (an exact hit wins, so the ribs' tolerance band does not hide the sternum). `partBounds(part)` gives the Part's box for the Card and the screen's dot.
+- `flatten(d)` samples curves (10 steps) and ellipses (24 points) into polylines. `shapeContains(shape, x, y, tol)`: a thick line contains points within `w / 2 + 4 + tol` of its centre line (the width of a stroke of `w + 8`); a filled Shape contains points inside it (even-odd) or within `tol` of its edge. Flattened Shapes are cached per Shape object. `hitPart(parts, x, y, tol)` returns the last Part right under the point, else the last Part within `tol` (an exact hit wins, so the ribs' tolerance band does not hide the sternum). `partBounds(part)` gives the Part's box for the Card and the screen's dot.
 - `textFor(table, code, key)` and `partText(parts, id, code)` fall back to English.
 - `viewMessage`, `parseView(body, partIds)` (null unless a known Layer and a known Part or null) and `layerCounts(viewers)`.
 
@@ -40,7 +40,7 @@ State per screen api in a `WeakMap`: `viewers`, a Map from phone id to `{ layer,
 
 State per lens api in a `WeakMap`: `mode` (`auto` or a Layer), `depth`, the open Part, the last sent View_Message, the Rail's remove functions and its signature, and the aimed Part (for tests through `lensView(api)`).
 
-- `setup` builds the Rail and refreshes it on `language.onChange`.
+- `setup` builds the Rail and refreshes it on `language.onChange`. On the real `/lens` page the Rail is a column of pills on the edge away from the holding thumb (the chosen mode ringed, the Layer shown on Auto filled); elsewhere it is six Button_Slot buttons.
 - `draw(g, api, time)` (only while tracking): steps the Depth from `api.pose().distance`, closes a Card the Shown_Layer no longer holds, refreshes the Rail when its signature (language, mode, Shown_Layer on Auto) changes, sends a View_Message when it changes, then draws the film, the skin, the two Layers around the Depth with their alpha, the highlights, the name label, the Card or the hint. Text sizes are multiplied by the scene units per CSS px at the view's centre (from `viewCenter`, `toCss` and `toScene`).
 - `onTap(e, api)` hit-tests `e.x, e.y` against the Shown_Layer and toggles the Card.
 - Every gradient is made through a helper that falls back to a plain colour when the context returns none (the fake canvas of the tests and the Simulator tool).
