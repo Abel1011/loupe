@@ -40,7 +40,7 @@ State per screen api in a `WeakMap`: `viewers`, a Map from phone id to `{ layer,
 
 State per lens api in a `WeakMap`: `mode` (`auto` or a Layer), `depth`, the open Part, the last sent View_Message, the Rail's remove functions and its signature, and the aimed Part (for tests through `lensView(api)`).
 
-- `setup` builds the Rail and refreshes it on `language.onChange`. On the real `/lens` page the Rail is a column of pills on the edge away from the holding thumb (the chosen mode ringed, the Layer shown on Auto filled); elsewhere it is six Button_Slot buttons.
+- `setup` builds the Rail and refreshes it on `language.onChange`. Where the lens `api` has `addElement` (the phone and the Simulator) the Rail is a column of pills added over the view, on the edge away from the holding thumb (the chosen mode ringed, the Layer shown on Auto filled); with a bare `api` it is six Button_Slot buttons. The column goes away with the lens.
 - `draw(g, api, time)` (only while tracking): steps the Depth from `api.pose().distance`, closes a Card the Shown_Layer no longer holds, refreshes the Rail when its signature (language, mode, Shown_Layer on Auto) changes, sends a View_Message when it changes, then draws the film, the skin, the two Layers around the Depth with their alpha, the highlights, the name label, the Card or the hint. Text sizes are multiplied by the scene units per CSS px at the view's centre (from `viewCenter`, `toCss` and `toScene`).
 - `onTap(e, api)` hit-tests `e.x, e.y` against the Shown_Layer and toggles the Card.
 - Every gradient is made through a helper that falls back to a plain colour when the context returns none (the fake canvas of the tests and the Simulator tool).
@@ -89,7 +89,7 @@ State per lens api in a `WeakMap`: `mode` (`auto` or a Layer), `depth`, the open
 
 ### Property 6: On real pages the rail works in the phone's language
 
-*For any* phone that joins the real Screen_Page, its Lens_Page starts `thumb`, `aim`, `language`, `zoom` and `numbers`, shows the six Rail buttons labelled in the Phone_Language, relabels them when the language changes, and a press on a Layer button reaches the screen's record as a View_Message.
+*For any* phone that joins the real Screen_Page, its Lens_Page starts `thumb`, `aim`, `language`, `zoom` and `numbers`, shows the six Rail buttons labelled in the Phone_Language, relabels them when the language changes, and a press on a Layer button reaches the screen's record as a View_Message, and the Rail goes away when the lens stops.
 
 **Validates: Requirements 4.1, 4.2, 7.3**
 

@@ -73,7 +73,7 @@ Terms from `loupe-core` and `loupe-features` keep their meaning: **App**, **Scre
 
 #### Acceptance Criteria
 
-1. THE Lens_Page SHALL show the Rail as a column of buttons on the edge away from the holding thumb (the `thumb` Feature's Holding_Side), each with its Layer's colour dot and its label; where the phone is not its own page (the Simulator, Node) it SHALL fall back to Button_Slot buttons.
+1. THE Lens_Page SHALL show the Rail as a column of buttons on the edge away from the holding thumb (the `thumb` Feature's Holding_Side), each with its Layer's colour dot and its label; the Simulator SHALL show the same column, and where the lens `api` has no `addElement` (a bare api in Node) it SHALL fall back to Button_Slot buttons.
 2. WHEN a Layer button is pressed, THE Lens_Page SHALL show that Layer at once (for aiming and tapping), crossfade to it, and keep it at any distance.
 3. WHEN Auto is pressed, THE Lens_Page SHALL let the distance choose the Layer again.
 4. THE Rail SHALL mark the chosen button, and on Auto the Layer shown now.

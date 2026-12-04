@@ -40,7 +40,7 @@ The code is plain JavaScript ES modules for Node 22+, with no build step and no 
     - Film, glowing skin, crossfade of the two Layers around the Depth; muscles with fibres and tendons, vessels with flowing blood and the beating heart, organs with the beating heart and breathing lungs, nerves with travelling impulses, bones with marrow and the skull's face; gradient fallbacks
     - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.6, 2.7, 3.3, 8.5_
   - [x] 4.4 Rail, aim, tap, card and hint
-    - Six Button_Slot buttons (Auto big, Layers small in their colours), marked choice, relabelled on a language change; Aim_Point from `aim` or `viewCenter`; name label, Card beside the Part, hint; text size kept in phone pixels; one View_Message per change
+    - The Rail as a column of pills added with `api.addElement` (six Button_Slot buttons without it), marked choice, relabelled on a language change; Aim_Point from `aim` or `viewCenter`; name label, Card beside the Part, hint; text size kept in phone pixels; one View_Message per change
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.4, 6.1, 6.2, 6.3, 6.4, 6.5, 7.3_
 
 - [x] 5. Write `app.test.js` and `README.md`

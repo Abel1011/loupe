@@ -296,8 +296,6 @@ function page(windowOptions = {}) {
   return { win, doc, root, location, search: new URLSearchParams() };
 }
 
-const pointer = (type, t) => ({ type, pointerId: 1, clientX: 0, clientY: 0, timeStamp: t, preventDefault() {}, stopPropagation() {} });
-
 test('Feature: inside-the-body, Property 6: on real pages the rail has six buttons in the phone\'s language and a press reaches the screen', async () => {
   let screenApi = null;
   const watched = { ...app, screen: { ...app.screen, setup(api) { screenApi = api; app.screen.setup(api); } } };
@@ -312,16 +310,19 @@ test('Feature: inside-the-body, Property 6: on real pages the rail has six butto
     assert.equal(lens.ok, true, lens.error);
     await until(() => lens.client.state === 'connected', WAIT, 'the lens joins the room');
     for (const name of ['thumb', 'aim', 'language', 'zoom', 'numbers']) assert.notEqual(lens.features[name]?.state, 'unavailable', `${name} started`);
-    const buttons = () => p.root.findAll('loupe-button');
+    const buttons = () => p.root.findAll('body-rail-button');
     const labels = () => buttons().map((b) => b.getAttribute('aria-label'));
     assert.deepEqual(labels(), MODES.map((m) => UI.en[m]));
     lens.features.language.setLanguage('es');
     await until(() => labels().includes(UI.es.bones), WAIT, 'the rail speaks Spanish');
     assert.deepEqual(labels(), MODES.map((m) => UI.es[m]));
-    buttons().find((b) => b.getAttribute('aria-label') === UI.es.bones).fire('pointerdown', pointer('pointerdown', 10));
+    buttons().find((b) => b.getAttribute('aria-label') === UI.es.bones).click();
     await until(() => screenViewers(screenApi).some(([, v]) => v.layer === 'bones'), WAIT, 'the screen records the phone on the bones');
     assert.deepEqual(screenViewers(screenApi).map(([, v]) => v), [{ layer: 'bones', part: null }]);
     await until(() => screenApi.features.language.languages().some((l) => l.code === 'es'), WAIT, 'the screen sees Spanish being read');
+    lens.stop();
+    lens = null;
+    assert.deepEqual(p.root.findAll('body-rail'), [], 'the rail goes with the lens');
   } finally {
     lens?.stop();
     screen.stop();
