@@ -276,7 +276,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user freezes, turns the phone away, taps the frozen layer, and zooms to 6 to confirm the layer stays glued
     - _Requirements: 12.3, 12.8_
 
-- [ ] 11. Build thumb-reach controls (`thumb`)
+- [x] 11. Build thumb-reach controls (`thumb`)
   - [x] 11.1 Implement `lib/core/features/thumb/layout.js` and `index.js`
     - `thumbLayout({ viewW, viewH, holdingSide, buttonCount, toolCount })` returning the Big_Button, the Arc_Buttons and the Tool_Column along the Holding_Side edge above the arc
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.9_
@@ -296,11 +296,11 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/thumb-page.test.js`
     - _Requirements: 11.4, 11.5, 11.6, 11.7, 11.8, 22.6_
 
-  - [ ] 11.5 Real-phone check for `thumb` (run by the user, not automated)
+  - [x] 11.5 Real-phone check for `thumb` (run by the user, not automated)
     - The user holds the phone in one hand, reaches every button with the thumb, and switches the Holding_Side
     - _Requirements: 11.1, 11.6_
 
-- [ ] 12. Build the drawing board (`draw`)
+- [x] 12. Build the drawing board (`draw`)
   - [x] 12.1 Implement `lib/core/features/draw/strokes.js` and `index.js`
     - Touch-to-Stroke-point mapping through a given CSS Homography, a stroke buffer that flushes at least every 50 ms and rounds to 0.1 scene units, and drops points while Tracking_Lost holds with the Frozen_View off
     - _Requirements: 9.2, 9.3, 9.5, 9.9_
@@ -330,7 +330,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/browser/draw.js`; with the Simulated_Camera, a drawn Stroke lands under the finger
     - _Requirements: 22.10_
 
-  - [ ] 12.7 Real-phone check for `draw` (run by the user, not automated)
+  - [x] 12.7 Real-phone check for `draw` (run by the user, not automated)
     - Two players draw on the screen through their phones and confirm the line appears under the finger in each phone's colour
     - _Requirements: 9.3, 9.7_
 
@@ -353,7 +353,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user opens the panel on the phone and on the screen and sees the numbers change while moving the phone
     - _Requirements: 20.2_
 
-- [ ] 14. Build the microphone blow (`mic`)
+- [x] 14. Build the microphone blow (`mic`)
   - [x] 14.1 Implement `lib/core/features/mic/blow.js` and `index.js`
     - `detectBlow(block, sampleRate, state)` returning `{ event, strength, state }`: broadband energy mostly below 2 kHz above the threshold for 150 ms starts a Blow, strength 0..1, end after 150 ms below
     - _Requirements: 16.3, 16.4, 16.5, 16.6, 16.9_
@@ -378,7 +378,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/mic-page.test.js`
     - _Requirements: 16.1, 16.2, 16.7, 16.8, 7.3, 7.6, 22.6, 22.8_
 
-  - [ ] 14.6 Real-phone check for `mic` (run by the user, not automated)
+  - [x] 14.6 Real-phone check for `mic` (run by the user, not automated)
     - The user blows into the phone, then speaks and plays a tone, and confirms only the breath counts as a Blow
     - _Requirements: 16.3, 16.6_
 
@@ -406,7 +406,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user turns the phone like a steering wheel in portrait and landscape and confirms the readings after calibrating
     - _Requirements: 17.2, 17.4_
 
-- [ ] 16. Build the flashlight (`flashlight`)
+- [x] 16. Build the flashlight (`flashlight`)
   - [x] 16.1 Implement `lib/core/features/flashlight/index.js`
     - `torchSupported(capabilities)`
     - _Requirements: 17.7_
@@ -421,11 +421,11 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/flashlight-page.test.js`
     - _Requirements: 17.6, 17.7, 22.5, 22.6, 22.8_
 
-  - [ ] 16.4 Real-phone check for `flashlight` (run by the user, not automated)
+  - [x] 16.4 Real-phone check for `flashlight` (run by the user, not automated)
     - The user turns the Torch on and off, and checks the message on a phone without a Torch
     - _Requirements: 17.6, 17.7_
 
-- [ ] 17. Build the shared clock (`clock`)
+- [x] 17. Build the shared clock (`clock`)
   - [x] 17.1 Implement `lib/core/features/clock/offset.js` and `index.js`
     - `estimateOffset(pairs)` from the shortest round trip among the last 8 pairs, `offset = ((t1 − t0) + (t2 − t3)) / 2`
     - _Requirements: 17.9, 17.10, 17.11, 17.13_
@@ -445,7 +445,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/clock-page.test.js`
     - _Requirements: 17.8, 17.9, 17.12, 22.6, 22.9_
 
-  - [ ] 17.5 Real-phone check for `clock` (run by the user, not automated)
+  - [x] 17.5 Real-phone check for `clock` (run by the user, not automated)
     - The user schedules a flash on two phones and the screen and confirms they happen together
     - _Requirements: 17.12_
 
@@ -468,7 +468,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/realistic-camera-sim.test.js`
     - _Requirements: 21.1, 21.2, 21.3, 21.5, 21.8, 21.9, 22.6_
 
-- [ ] 19. Build adaptive marker size (`marker-size`)
+- [x] 19. Build adaptive marker size (`marker-size`)
   - [x] 19.1 Implement `lib/core/features/marker-size/decide.js` and `index.js`
     - `decideMarkerScale(state, event) -> { state, scale, changed }` of design §14, with events `report`, `leave`, `frameShown` and `tick`: start at 1; multiply by 1.2 up to 2.6 when any connected Phone reports `sinceMarkersMs ≥ 2500` while the Marker_Frame is shown, or a median Marker side below 18 pixels; otherwise divide by 1.12 down to 1 when every connected Phone tracks and its latest report since the last change has a median above 30 pixels; at most one change every 1.5 seconds; reports older than 5 seconds are ignored; the size is `markerSize(W, H, { scale })` of the window (design Adjustment 4)
     - Re-export `markerLayout` from `lib/core/markers/frame.js`
@@ -496,7 +496,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/marker-size-page.test.js`
     - _Requirements: 14.1, 14.4, 14.6, 14.7, 14.11, 22.6_
 
-  - [ ] 19.6 Real-phone check for `marker-size` (run by the user, not automated)
+  - [x] 19.6 Real-phone check for `marker-size` (run by the user, not automated)
     - The user walks away from the screen until the Markers grow, then comes close until they shrink, and confirms tracking holds through each change
     - _Requirements: 14.4, 14.5, 14.7_
 
@@ -561,7 +561,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user looks at objects inside and in front of the screen, turns the phone away and back, and confirms the bridge and the return
     - _Requirements: 8.6, 8.7, 8.8, 8.11_
 
-- [ ] 23. Build the wand, wand gestures and Touchpad (`wand`)
+- [x] 23. Build the wand, wand gestures and Touchpad (`wand`)
   - [x] 23.1 Implement `lib/core/features/wand/index.js`
     - Flick, Wand_Twist and Shake classifiers over timed samples, Wand_Twist from Homography roll when motion is missing, Touchpad movement with the A11 gain clamped to the scene, the Trail of the last 500 ms
     - _Requirements: 10.2, 10.4, 10.5, 10.6, 10.11, 10.13, 10.14_
@@ -591,11 +591,11 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/browser/wand.js`; with the Simulated_Camera, the Touchpad turns on after the camera loses the screen and stays on until turned off
     - _Requirements: 22.10_
 
-  - [ ] 23.7 Real-phone check for `wand` (run by the user, not automated)
+  - [x] 23.7 Real-phone check for `wand` (run by the user, not automated)
     - Two players point, flick, twist and shake, then turn away to use the Touchpad
     - _Requirements: 10.3, 10.4, 10.5, 10.6, 10.8_
 
-- [ ] 24. Build the sharp copy (`sharp`)
+- [x] 24. Build the sharp copy (`sharp`)
   - [x] 24.1 Implement `lib/core/features/sharp/index.js`
     - `SHARP_LONG_SIDE = 1600`, `SHARP_QUALITY = 0.82`, `SHARP_PART_CHARS = 60000`, `SHARP_KEY_PREFIX = 'sc:'`, and `sharpSize(W, H)` scaling the scene to 1600 px on its longer side
     - Re-export `splitParts`, `joinParts`, `createPartCollector`, `staleKeys`, `sceneHash` and `sceneChanged` from `lib/core/features/parts.js` (task 1.11); no part cap and no lower-quality fallback
@@ -628,11 +628,11 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/browser/sharp.js`; with the Simulated_Camera, the Sharp_Copy is drawn over the screen area
     - _Requirements: 22.10_
 
-  - [ ] 24.7 Real-phone check for `sharp` (run by the user, not automated)
+  - [x] 24.7 Real-phone check for `sharp` (run by the user, not automated)
     - The user reads small text on the screen from across the room with the copy on and off
     - _Requirements: 13.7, 13.10_
 
-- [ ] 25. Build tracking by picture (`picture-tracking`)
+- [x] 25. Build tracking by picture (`picture-tracking`)
   - [x] 25.1 Implement the Keypoint logic in `lib/core/features/picture-tracking/fast.js`, `brief.js` and `match.js`
     - `fast.js`: frame and scene pyramids, FAST-9 (threshold 20) with 3×3 non-maximum suppression, grid spreading and parabola sub-pixel refinement (design §15)
     - `brief.js`: intensity-centroid orientation and 256-bit steered BRIEF on a 31×31 patch, with a seeded constant sampling pattern and 30 precomputed 12° rotations
@@ -674,7 +674,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/picture-tracking-page.test.js`
     - _Requirements: 15.1, 15.2, 15.5, 15.6, 15.7, 15.18, 15.20, 15.21, 22.6_
 
-  - [ ] 25.8 Real-phone check for `picture-tracking` (run by the user, not automated)
+  - [x] 25.8 Real-phone check for `picture-tracking` (run by the user, not automated)
     - The user watches the Markers fade out while tracking holds, covers part of the screen to bring them back, and checks the timing numbers on the phone with the Numbers_Panel
     - _Requirements: 15.4, 15.6, 15.7_
 
@@ -726,7 +726,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user checks that faint Markers in the App's colours are found on a real phone at the default and at the minimum Faint_Contrast
     - _Requirements: 15.8, 15.12_
 
-- [ ] 27. Build the 3D showcase (`showcase`)
+- [x] 27. Build the 3D showcase (`showcase`)
   - [x] 27.1 Implement `lib/core/features/showcase/index.js`
     - Hold arbitration granting the first asker, Held_Object transform at pick-up distance, pinch scale clamped to 0.25..4, twist and drag turns, Dropped_Object pose, holder-leaves rule
     - _Requirements: 18.2, 18.3, 18.4, 18.5, 18.6, 18.9, 18.11_
@@ -746,11 +746,11 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/showcase-page.test.js`
     - _Requirements: 18.1, 18.2, 18.6, 18.7, 18.8, 18.9, 18.10, 22.6_
 
-  - [ ] 27.5 Real-phone check for `showcase` (run by the user, not automated)
+  - [x] 27.5 Real-phone check for `showcase` (run by the user, not automated)
     - The user pulls an object out of the screen, scales and turns it, drops it in the room, and a second phone sees it in the same place
     - _Requirements: 18.3, 18.6, 18.7_
 
-- [ ] 28. Build class mode (`class-mode`)
+- [x] 28. Build class mode (`class-mode`)
   - [x] 28.1 Implement `lib/core/features/class-mode/index.js`
     - Answer bookkeeping: latest Answer per Phone for an open Question, discard for a closed or unknown Question
     - _Requirements: 19.5, 19.6_
@@ -771,7 +771,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - File: `tests/features/class-mode-page.test.js`
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 19.9, 19.10, 22.6_
 
-  - [ ] 28.5 Real-phone check for `class-mode` (run by the user, not automated)
+  - [x] 28.5 Real-phone check for `class-mode` (run by the user, not automated)
     - Several players aim at an answer on the screen and the teacher closes the Question to see the dots
     - _Requirements: 19.4, 19.7_
 
@@ -854,7 +854,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The player aims at a numbered cell with the phone and shoots, then switches to Arrows and steers the Crosshair with the arrow buttons while the phone stays still; the Arrow_Pad sits under the other thumb than the Shoot button
     - _Requirements: 24.2, 24.3, 24.5, 24.7_
 
-- [ ] 32. Update the library and the Features built before the third wave
+- [x] 32. Update the library and the Features built before the third wave
   - [x] 32.1 Take the marker frame colours from the App
     - `screen.paper` (default `#ece6d8`) and `screen.background` (default `#10141c`) checked by the Contract_Validator and returned as `look`; the page paints the window in Paper, the inside of the strip in the App's background, then the scene and the Markers; `look` in both Feature_Contexts; `faint-markers` takes its colours from the background with `colorsFromBackground` (`#10141c` and `#343840` for the default) and falls back to those two for a colour it cannot read
     - Tests: `tests/contract.test.js`, `tests/screen-hooks.test.js`, `tests/features/faint-markers-check.test.js`, `faint-markers-page.test.js`, `faint-markers-detect.test.js`, `faint-markers-realistic.test.js`, `faint-markers-sim.test.js`
@@ -915,7 +915,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 22.16_
 
 - [ ] 33. Re-check changed behaviour on real phones
-  - [ ] 33.1 Real-phone check for `marker-size` (run by the user, not automated)
+  - [x] 33.1 Real-phone check for `marker-size` (run by the user, not automated)
     - The user walks away from the screen until the Markers grow, comes close until they shrink (at a median above 30 pixels), and presses `+` and `-` on the screen; tracking holds through each change
     - _Requirements: 14.5, 14.12_
 
@@ -923,15 +923,15 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user checks that the Markers in the colours taken from the App's background (the default `#10141c` and `#343840`) are found on a real phone
     - _Requirements: 15.8, 15.13_
 
-  - [ ] 33.3 Real-phone check for `showcase` (run by the user, not automated)
+  - [x] 33.3 Real-phone check for `showcase` (run by the user, not automated)
     - The user pulls an object out with a tap and with a drag, moves it with the finger, turns, pinches and twists it, drops it, returns another one and sees it fly back into the screen
     - _Requirements: 18.3, 18.5, 18.8_
 
-  - [ ] 33.4 Real-phone check for `wand` (run by the user, not automated)
+  - [x] 33.4 Real-phone check for `wand` (run by the user, not automated)
     - The user points at the screen, turns the phone away until the gyroscope carries the pointer, aims beyond the scene edge to see the Edge_Arrow, turns the wrist to see the Wrist_Line, and sees the Touchpad turn on after 3 seconds
     - _Requirements: 10.8, 10.16, 10.18, 10.19_
 
-  - [ ] 33.5 Real-phone check for `draw` (run by the user, not automated)
+  - [x] 33.5 Real-phone check for `draw` (run by the user, not automated)
     - The user draws in several sizes and colours, erases the phone's Strokes, and the `C` key on the screen clears the board
     - _Requirements: 9.10, 9.11, 9.13, 9.14_
 
@@ -939,7 +939,7 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - The user opens and closes the Numbers_Panel on the screen with the `D` key while a phone tracks
     - _Requirements: 20.12_
 
-  - [ ] 33.7 Real-phone check for `thumb` and the control look (run by the user, not automated)
+  - [x] 33.7 Real-phone check for `thumb` and the control look (run by the user, not automated)
     - The user checks the tools with their Short_Labels, the colour swatch, the pressed buttons and the controls clear of the browser toolbar, with an App that sets `lens.look`
     - _Requirements: 11.10, 27.2, 27.3, 27.4, 27.5, 27.7_
 
