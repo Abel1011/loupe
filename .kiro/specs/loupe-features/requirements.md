@@ -557,6 +557,7 @@ The timing bounds of this requirement are measured on the development laptop in 
 14. THE Simulator SHALL offer a button that, while held, makes the selected phone's microphone hear breath noise of a fixed strength so that the `mic` Feature detects a Blow, with the same breath noise for the same seed, and SHALL pass on the browser's own microphone when the button is not held and the browser allows it, and silence when it does not.
 15. THE Simulator SHALL offer a hand-shake control that makes the selected phone's view tremble a little and, when turned off, puts the view back, and a control that puts a hand in front of the screen in the selected phone's camera picture, with a slider for its position.
 16. WHEN the Simulator stops, THE Simulator SHALL remove every simulated phone, every control and every listener, and close every microphone the simulated sensors opened.
+17. THE Simulator SHALL offer a Landscape control that turns the selected phone on its side: the phone view becomes wide and its Simulated_Camera gives wide pictures (960 by 540 pixels instead of 540 by 960), and turning it off puts the phone upright again.
 
 ### Requirement 22: Feature tests
 

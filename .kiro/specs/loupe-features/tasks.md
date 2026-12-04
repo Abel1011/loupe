@@ -909,9 +909,9 @@ Tests reach the code only through `lib/index.js`, `loadFeatureLogic(name)`, page
     - _Requirements: 20.12_
 
   - [x] 32.10 Add the Simulator tools
-    - More phones in the same Room (up to three) with a selector and camera outlines, pose presets, gesture buttons, hand shake, a hand in front of the screen, Blow (hold) with its seeded breath noise, the mouse gestures, and the frame filters on every phone
+    - More phones in the same Room (up to three) with a selector and camera outlines, pose presets, gesture buttons, hand shake, Landscape (the phone on its side), a hand in front of the screen, Blow (hold) with its seeded breath noise, the mouse gestures, and the frame filters on every phone
     - Tests: `tests/simulator-tools.test.js`, `tests/simulator-frame.test.js`
-    - _Requirements: 21.11, 21.12, 21.13, 21.14, 21.15, 21.16_
+    - _Requirements: 21.11, 21.12, 21.13, 21.14, 21.15, 21.16, 21.17_
 
   - [x] 32.11 Make the Test_Apps usable by hand
     - Large status text and the buttons a check needs in the `clock`, `class-mode`, `mic`, `marker-size`, `picture-tracking`, `thumb`, `showcase`, `language` and `aim` Test_Apps (pure text functions such as `describeMic`), `tests/manual.html` with one link per Test_App and the `public` parameter passed on

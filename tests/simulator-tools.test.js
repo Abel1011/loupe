@@ -219,6 +219,28 @@ test('Hand shake trembles the view a little, and turning it off puts the phone b
   await s.close();
 });
 
+test('Landscape turns the selected phone on its side: a wide view and a wide camera picture, and back', async () => {
+  const s = await openSimulator('tools-landscape');
+  const phone = s.sim.selected;
+  assert.equal(phone.landscape, false);
+  assert.deepEqual([phone.camera.width, phone.camera.height], [540, 960], 'upright by default');
+  const box = byClass(s.root, 'loupe-sim-landscape').children[0];
+  box.checked = true;
+  box.fire('change', { type: 'change', target: box });
+  assert.equal(phone.landscape, true);
+  assert.deepEqual([phone.camera.width, phone.camera.height], [960, 540], 'the camera picture is wide');
+  assert.match(byClass(s.root, 'loupe-sim-phone').className, /(^| )landscape( |$)/, 'and so is the phone view');
+  s.frames(4);
+  const pose = phone.truePose();
+  assert.ok(pose, 'frames keep coming');
+  assert.deepEqual([pose.width, pose.height], [960, 540]);
+  phone.setLandscape(false);
+  assert.equal(box.checked, false, 'the box follows the handle');
+  assert.deepEqual([phone.camera.width, phone.camera.height], [540, 960]);
+  assert.doesNotMatch(byClass(s.root, 'loupe-sim-phone').className, /landscape/);
+  await s.close();
+});
+
 test('Blow (hold): while held, the selected phone\'s microphone hears a Blow; let go, it hears the browser\'s again', async () => {
   const s = await openSimulator('tools-blow');
   const mic = await s.sim.selected.sensors.openMicrophone();

@@ -28,6 +28,7 @@ The server listens on port 3000 (set `PORT` to change it) and prints two address
 - **Simulator:** `http://localhost:3000/simulator?app=/tests/apps/counter-app.js`. The screen and a simulated phone side by side, to develop without a phone. Drag on the phone to touch, Shift + drag to pinch, Alt + drag to twist, right drag or the wheel to move the camera. Pressing or turning the wheel on a phone selects it, and the panel below the phones drives the selected phone:
   - **+ Second phone** adds another phone in the same room, up to three, and a selector picks which one the panel drives.
   - **Distance**, **Turn**, **Tilt** and **Rotate** sliders move the camera, and the presets **Front**, **Close to a corner**, **Steep angle** and **Far** jump to a pose.
+  - **Landscape** turns the selected phone on its side: a wide view and a wide camera picture, as a real phone held sideways.
   - **Hand shake** adds a small tremor to the view. **Hand in front of the screen** hides part of the screen, and **Hand position** moves it.
   - **Flick ↑**, **Flick →**, **Twist ↻** and **Shake** move the phone like a hand does, for the `wand` Feature. **Blow (hold)** sends a blow to the phone's microphone, for the `mic` Feature.
   - **Realistic camera** (or `?realistic` in the address) adds blur, noise and vignette to the camera picture, each with its own control.
